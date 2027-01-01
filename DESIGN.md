@@ -10,11 +10,13 @@
 |---|---|---|---|---|---|---|
 | 1. Lava field | 420 m | 22° | 18 s | `#1A1414` `#FF5A1F` `#8C8480` | Glowing cracks across the track; jump them or steer around | Basalt slab kicker over a lava stream |
 | 2. Dead forest | 520 m | 25° | 20 s | `#C9CDD2` `#3B322C` `#E08A3C` | Burnt trees that fall across the path after a 1 s creak | Long fallen trunk to launch from |
-| 3. Ice cave | 480 m | 32° | 15 s | `#0B2A4A` `#5FD3F3` `#E8FBFF` | Icicles that drop where a shadow appears | Curved ice wall that works as a quarter pipe |
+| 3. Ice cave | 480 m | 32° | 15 s | `#0B2A4A` `#2FD3C7` `#E8FBFF` | Icicles that drop where a shadow appears | Curved ice wall that works as a quarter pipe |
 | 4. Harbor village | 430 m | 20° | 20 s | `#B23A2E` `#F6C667` `#2E4057` | Fishing carts rolling across the street | Snowy roof line with a gap between two houses |
 | 5. Ship deck finale | 340 m | 18° | 17 s | `#7A2E1F` `#F4F6F8` `#FFB000` | Cargo containers sliding side to side | Bow ramp: one last slow-motion jump over the sea |
 
 The ship is a grounded freighter tilted bow-down, so its deck continues the slope.
+
+**Sky:** gradient from `#FFB36B` at the horizon to `#5A3D8F`, with a low sun. Each zone fades into the next over 80 m. The forest has 3,000 snowy pines and a fog density of 0.012.
 
 ## Speed (12 to 38 m/s)
 
