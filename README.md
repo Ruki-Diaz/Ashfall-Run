@@ -17,20 +17,26 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Spin | Shift | Swipe left or right in the air |
 | Pause and go on | P or Esc, or the pause button | Pause button |
 | Restart | R, or the restart button | Pause, then Restart |
+| Daily run | D, or its button on the start screen | Its button on the start screen |
+| Next lap | Space, after you reached the bridge | Its button, after you reached the bridge |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 
 **Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.
 
-**Coins:** up to 150 on a run. Some hang so high that you have to jump, some lie at the edge of the track, and some appear on the ring of a bomb's mark. You keep every coin you touch, also when the avalanche gets you.
+**Daily run:** bombs and coins lie at places that change every day at midnight and are the same for everyone. It has its own best score for the day, and a flame counts the days in a row.
+
+**Laps:** after the ship's bridge you can go on with the next lap. Score and coins carry over, the avalanche gets faster and more bombs fall.
+
+**Coins:** up to 150 in a lap. Some hang so high that you have to jump, some lie at the edge of the track, and some appear on the ring of a bomb's mark. You keep every coin you touch, also when the avalanche gets you.
 
 **Locker:** spend coins on five more suits and four more boards, from 300 to 2,500 coins. Open it from the start screen, or press L. You can try everything on for free. They change how you look, not how you ride.
 
-**Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run. They are on the start and result screens.
+**Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens.
 
 **Sound:** it starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
 
-On a phone, use "Add to Home Screen" to play full screen. The best score, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
+On a phone, use "Add to Home Screen" to play full screen. The best score, daily run, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
 
 ## Run it on your computer
 

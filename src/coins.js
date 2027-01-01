@@ -2,7 +2,8 @@
 // All coins are drawn with one call. They spin, appear and fly to the rider in the shader, so a coin costs
 // the processor nothing until it is picked up.
 import * as THREE from 'three';
-import { CENTER, CRUISE_AT_18, CRUISE_AT_32, DEG, GRAVITY, JUMP_SPEED, PHONE, STEP, clamp, blend, mix, terrain, zoneMix } from './core.js';
+import { CENTER, GRAVITY, JUMP_SPEED, PHONE, STEP, clamp, blend, mix, terrain, zoneMix } from './core.js';
+import { LINE_GAP, WAVE_GAP, course, jumpAt } from './course.js';
 import { glowMaterial, scene } from './view.js';
 import { MIRROR_LAYER, drawnY } from './ground.js';
 import { play as playSound } from './sound.js';
@@ -11,7 +12,8 @@ import { load, save } from './store.js';
 /* ---------- Where they lie ---------- */
 // Meters down the run and meters right of the middle. A line goes from x to x2. A wave swings x2 to both
 // sides of x. An arc starts where you have to jump, and its three middle coins are too high to reach from the snow.
-const LINE_GAP = 3.4, WAVE_GAP = 6, LOW = 0.95;
+// These are the places of a normal run. course.js makes such a list for every daily run, with the same number of coins.
+const LOW = 0.95;
 const TRACK = [
   ['line', 45, 0, 3, 6], ['wave', 86, 4, 2.8, 9], ['line', 160, 12, 17, 6], ['arc', 206, 12, 11], ['line', 248, 2, -8, 7], ['arc', 302, -14, -14],      // lava field
   ['line', 362, -5, 3, 6], ['arc', 412, 7, 7], ['wave', 458, 4, 2.8, 9], ['line', 540, -10.6, -10.6, 7], ['arc', 604, -7, -6], ['line', 678, 4, 9.5, 5], ['line', 766, 3, -3, 5],      // forest
@@ -19,22 +21,22 @@ const TRACK = [
   ['line', 1284, 0, -6, 6], ['arc', 1396, -4, -4], ['wave', 1514, 3, 2.6, 7],      // harbor village
   ['line', 1704, 6, 11, 6], ['arc', 1792, 5, 5], ['line', 1882, -6, -11, 5],      // ship deck
 ];
-const RIM = 2.6, RIM_GROUPS = 6, RIM_FIRST = 3, RIM_EVERY = 5;      // three coins on the near-miss ring of bomb 3, 8, 13, 18, 23 and 28
-const fixed = [];
-for (const [kind, d, x, x2, n = 5] of TRACK) {
-  zoneMix(d);
-  const slope = blend('slope'), pace = CRUISE_AT_18 + (CRUISE_AT_32 - CRUISE_AT_18) * clamp((slope - 18) / 14, 0, 1) + 2;
-  const jump = pace * Math.cos(slope / DEG) * 2 * JUMP_SPEED / GRAVITY, top = JUMP_SPEED * JUMP_SPEED / (2 * GRAVITY);      // the arc is the jump itself
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), f = 0.1 + 0.8 * t;
-    if (kind === 'arc') fixed.push({ x: x + (x2 - x) * t, d: d + jump * f, up: 1.3 + top * 4 * f * (1 - f) });
-    else if (kind === 'wave') fixed.push({ x: x + x2 * Math.sin(t * 2 * Math.PI), d: d + i * WAVE_GAP, up: LOW });
-    else fixed.push({ x: x + (x2 - x) * t, d: d + i * LINE_GAP, up: LOW });
+const RIM = 2.6, RIM_GROUPS = 6;                 // three coins on the near-miss ring of six bombs, chosen in course.js
+function lay(track) {
+  const fixed = [];
+  for (const [kind, d, x, x2, n = 5] of track) {
+    const jump = jumpAt(d), top = JUMP_SPEED * JUMP_SPEED / (2 * GRAVITY);      // the arc is the jump itself
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), f = 0.1 + 0.8 * t;
+      if (kind === 'arc') fixed.push({ x: x + (x2 - x) * t, d: d + jump * f, up: 1.3 + top * 4 * f * (1 - f) });
+      else if (kind === 'wave') fixed.push({ x: x + x2 * Math.sin(t * 2 * Math.PI), d: d + i * WAVE_GAP, up: LOW });
+      else fixed.push({ x: x + (x2 - x) * t, d: d + i * LINE_GAP, up: LOW });
+    }
   }
+  return fixed.sort((a, b) => a.d - b.d);
 }
-fixed.sort((a, b) => a.d - b.d);
-const COUNT = fixed.length, MAX = COUNT + RIM_GROUPS * 3, NEVER = 1e6;
-export const coins = { fixed, count: COUNT, max: MAX, x: new Float32Array(MAX), y: new Float32Array(MAX), d: new Float32Array(MAX), out: new Uint8Array(MAX), next: 0, groups: 0, bombs: 0, chain: 0, chainLeft: 0 };      // out: 1 while it can be picked up
+const usual = lay(TRACK), COUNT = usual.length, MAX = COUNT + RIM_GROUPS * 3, NEVER = 1e6;
+export const coins = { fixed: usual, count: COUNT, max: MAX, x: new Float32Array(MAX), y: new Float32Array(MAX), d: new Float32Array(MAX), out: new Uint8Array(MAX), next: 0, groups: 0, chain: 0, chainLeft: 0 };      // out: 1 while it can be picked up
 
 /* ---------- Look ---------- */
 const RADIUS = 0.5, LOOKS = `
@@ -108,13 +110,15 @@ function put(i, x, d, up) {
   spot.needsUpdate = land.needsUpdate = true;
 }
 const time = (i, phase, shown, taken) => { when.setXYZ(i, phase, shown, taken); when.needsUpdate = true; };
-export function resetCoins() {                   // every run starts with all of them, except the ones behind its start
+export function resetCoins(goesOn) {             // every lap starts with all of them, except the ones behind its start
   bank();
   const here = -game.rider.pos.z;
-  fixed.forEach((c, i) => { put(i, CENTER + c.x, c.d, c.up); time(i, i * 0.5, -10, NEVER); coins.out[i] = c.d > here ? 1 : 0; });
+  coins.fixed = course.coins ? lay(course.coins) : usual;
+  coins.fixed.forEach((c, i) => { put(i, CENTER + c.x, c.d, c.up); time(i, i * 0.5, -10, NEVER); coins.out[i] = c.d > here ? 1 : 0; });
   for (let i = COUNT; i < MAX; i++) { coins.out[i] = 0; time(i, 0, NEVER, NEVER); }
-  Object.assign(coins, { next: 0, groups: 0, bombs: 0, chain: 0, chainLeft: 0 });
-  game.run.coins = coins.bonus = 0; counting = 0;
+  Object.assign(coins, { next: 0, groups: 0, chain: 0, chainLeft: 0 });
+  if (!goesOn) game.run.coins = coins.bonus = 0;
+  counting = 0;
 }
 const room = d => { zoneMix(d); return blend('limit') - 0.6; };
 // The mark of some bombs carries three coins on its ring: close enough to count as a near miss, just clear of the rock.
@@ -163,7 +167,7 @@ export function stepCoins() {                    // with every update of a run
   if (run.phase !== 'ride' || run.practice) return;
   if (coins.chainLeft > 0 && --coins.chainLeft <= 0) coins.chain = 0;
   for (const b of bombs) {
-    if (b.state === 'flying' && b.t === game.markAt && ++coins.bombs % RIM_EVERY === RIM_FIRST && coins.groups < RIM_GROUPS) rimCoins(b);
+    if (b.state === 'flying' && b.t === game.markAt && b.rim && coins.groups < RIM_GROUPS) rimCoins(b);
     else if (b.state === 'landed' && b.t === 0) shove(b);
   }
   const d = -rider.pos.z;
@@ -196,10 +200,10 @@ export function earn(n) { owed += n; coins.bonus += n; bank(); }      // a finis
 // The result: the coins of this run and its missions tick over into the wallet.
 export function showCoins() {
   const got = game.run.coins + coins.bonus, total = bank(), before = Math.max(0, total - got), mine = counting = performance.now();
-  const box = $('haul'), full = total > 99999 ? 'full ' : '', long = clamp(0.5 + got * 0.014, 0.6, 2) * 1000, wait = 550;
+  const box = $('haul'), full = total > 99999 ? 'long full ' : total > 9999 ? 'long ' : '', long = clamp(0.5 + got * 0.014, 0.6, 2) * 1000, wait = 550;
   const write = n => { $('haul-n').textContent = '+' + number(got); $('wallet-n').textContent = number(before + n); };
   box.setAttribute('aria-label', `${number(got)} coins this run, ${number(total)} in your wallet`);
-  box.className = full;                         // six digits need the room of the label on a narrow phone
+  box.className = full;                         // five or six digits need the room of a label
   if (!got || calm.matches) return write(got);
   write(0);
   let shown = 0, heard = 0;

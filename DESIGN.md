@@ -2,7 +2,7 @@
 
 **Pitch:** Ride a snowboard from the crater to the sea while the volcano wakes up behind you. The run is 2,190 m long, drops about 885 m, and takes 90 seconds at cruising speed.
 
-**Avalanche:** It starts 110 m behind you and moves at 90% of the top speed the slope allows (tucking speed). Tuck and you pull away, cruise and it reaches you about a third of the way down. If it catches you, the run ends. Reaching the ship's bridge wins.
+**Avalanche:** It starts 110 m behind you and moves at 90% of the top speed the slope allows (tucking speed). Tuck and you pull away, cruise and it reaches you about a third of the way down. If it catches you, the run ends. Reaching the ship's bridge wins, and from there you can go on with the next lap, where the avalanche is faster.
 
 **Clock (not built):** the first plan was a 90 s countdown. The avalanche does that job for now.
 
@@ -44,7 +44,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 
 ## Danger and feel
 
-- **Lava bombs:** fall in an arc in every zone except the ice cave. A glowing mark shows the spot 1 s before one lands. The edge of the mark is the near-miss distance. Landed rocks stay in the way for 8 s.
+- **Lava bombs:** fall in an arc in every zone except the ice cave. A glowing mark shows the spot 1 s before one lands. The edge of the mark is the near-miss distance. Landed rocks stay in the way for 8 s. On a normal run they are aimed at where you will be, give or take 4.2 m.
 - **Near miss:** 30% slow motion for 0.3 s, a white flash and +50.
 - **Speed:** the camera shakes more the faster you go, and wind lines show at the screen edges above 30 m/s.
 - **Vibration:** on hits and when the avalanche wins, on phones that support it. iPhones do not.
@@ -54,7 +54,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 
 ## Coins
 
-- **How many:** at most 150 on a full run. 132 lie at fixed places: lava field 44, forest 36, ice cave 18, harbor 18, ship deck 16. Up to 18 more come with bombs.
+- **How many:** at most 150 on a full run, and again in every lap. 132 lie at fixed places: lava field 44, forest 36, ice cave 18, harbor 18, ship deck 16. Up to 18 more come with bombs.
 - **Lines** (3.4 m between coins) lead to the track edges. **Waves** (6 m between coins) swing 2.6 to 2.8 m to both sides.
 - **Arcs** have the shape of a jump at the cruise speed of that slope. The three middle coins are too high to reach from the snow. There are seven arcs.
 - **Bomb marks:** bombs 3, 8, 13, 18, 23 and 28 carry three coins on the ring of their mark, 2.6 m from the middle: close enough for a near miss, just clear of the rock. They appear together with the mark. A bomb that lands on other coins throws them out to its ring.
@@ -62,6 +62,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Points:** coins do not count for the score or the combo. They are only money.
 - **Wallet:** a coin is yours when you touch it, also after Restart, Main menu or being buried. It is written down when the run ends or is left, and when the page is hidden or closes. The result screen counts this run's coins and mission rewards into the wallet.
 - **Not in** the practice ride, and not behind the title on the start screen.
+- **In the daily run** the same 132 coins per zone lie at other places every day.
 - **Look:** gold with the sign of a mountain with a crater, a pool of gold light below that shows how high a coin hangs. With reduced motion they do not spin.
 - **Test rides** started with `?zone` or `?speed` save nothing: no coins, no best score, no settings.
 
@@ -130,13 +131,44 @@ Three are active at a time, from a list of 28. Each pays 100 to 250 coins. The l
 - **First three:** 25 coins, 4 near misses and 2 spins. Every new player gets them.
 - **Harder with time:** the first two new missions come from level 1. From 3 finished missions on, levels 1 and 2. From 8 on, levels 2 and 3.
 - **Variety:** the three missions are of different kinds whenever the list allows it, and the last 10 finished ones do not come back.
-- **When it counts:** a finished mission pays at once, also if the avalanche gets you later. Its replacement is chosen at that moment but counts from the next run.
+- **When it counts:** a finished mission pays at once, also if the avalanche gets you later. Its replacement is chosen at that moment but counts from the next run or the next lap.
+- **Laps belong to one run:** what you did in lap 1 still counts in lap 2. Only "without a hit" looks at each lap by itself.
 - **In one run or in total:** most missions start from zero in every run. The ones "in total" add up over several runs, also after Restart, Main menu or being buried.
 - **What counts:** a jump is at least 0.6 s in the air with a clean landing. The seconds over 32 m/s and the seconds close to the avalanche do not have to be in one piece. A double score is one that got the ×2 combo.
 - **Zones:** something belongs to the zone you are in when it happens. The border is the middle of the 80 m fade.
 - **Toast:** slides in from the left for 3 s with the mission and its coins, three bells and a short buzz. Two finished at once take turns. With reduced motion it only fades.
 - **Not in** the practice ride. Test rides with `?zone` or `?speed` save nothing.
 - **Two tabs:** a mission finished in both pays once.
+
+## Daily run
+
+Bombs and coins come from the date, so the layout is the same all day for everyone. A new one starts at midnight, by the clock of the device.
+
+- **Coins:** as many as on a normal run in every zone, in groups of the same size. The order, the places and the shape of the lines change. Seven arcs, each on one steady slope so that a jump still fits. Every coin keeps 2 m from the edge of the track.
+- **Bombs:** the places are fixed, about 31 in the first lap, at least 24 m apart. 7 of 10 fall within 4.2 m of the line along the coins, the others anywhere near the middle. Each one is thrown so that it lands just before you get there, however fast you ride. Bombs 3, 8, 13, 18, 23 and 28 carry coins, as always.
+- **Best today:** separate from the best score, and gone at midnight. A daily run never changes the best score.
+- **Streak:** the days in a row with a daily run. A day counts when its run has ended, at the bridge or under the snow, with any score. Missing a day starts again at 1. Flying west, where it is still the day before, breaks nothing.
+- **Midnight during a run:** the run and its laps belong to the day they started on.
+- **The same:** coins, missions, points, avalanche and laps work as on a normal run. Try again and Restart stay in the daily run, Main menu leaves it.
+- **First time on a phone:** the practice ride comes first, then the daily run.
+- **Same again:** the forest, the ground and the shape of the track never change. Sparks, snow, sound and the choice of new missions are still random, and do not touch the layout.
+
+## Laps
+
+After the bridge, **Next lap** starts at the crater again, on the same mountain.
+
+| Lap | Avalanche, share of tucking speed | Bombs |
+|---|---|---|
+| 1 | 90% | As many as now, about 28 |
+| 2 | 94% | 1.25 times as often |
+| 3 | 98% | 1.5 times |
+| 4 | 102% | 1.75 times |
+| Each one more | 4 points more | 0.25 more |
+
+- **What goes on:** score, coins picked up, statistics and missions. The avalanche starts 110 m back again, all coins are back, and a combo does not last over the break.
+- **From lap 4 on** the avalanche is faster than tucking alone. Only jumping into spins, and on a phone tuck swipes, is faster than that.
+- **Starting over:** the round arrow next to Next lap, R, or Restart in Pause. That is always lap 1.
+- **Measured** with simulated riders, 10 each per lap. Always tucking and dodging everything: through laps 1 to 3, mostly through lap 4, never through lap 5. Tucking two thirds of the time: caught in lap 3. Never dodging: mostly through lap 1, rarely through lap 2. Spinning without a break, the fastest way to ride: through lap 5, never through lap 8. So every run ends.
 
 ## Sound
 
@@ -156,10 +188,11 @@ Three are active at a time, from a list of 28. Each pays 100 to 250 coins. The l
 - **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
-- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Locker shows the coins you have.
+- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Daily run says "New today" or today's best, and shows the streak next to a flame, which is only an outline until you have ridden today. Locker shows the coins you have. On a tall screen the Daily button has a row of its own above the other two.
 - **Locker:** the name and the wallet, a switch for suits and boards, a row of slanted samples with their prices, and one big button. The panel is on the left of a wide screen and at the bottom of a tall one.
-- **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
-- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px.
+- **During the ride:** a small slanted tag next to the name of the zone says "Daily" or the lap, yellow in the daily run and white otherwise. A normal first lap has none.
+- **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. At the bridge the big button is Next lap, and a round arrow starts over. After a daily run it shows today's best and the streak. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
+- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high.
 
 ## Controls
 
@@ -173,6 +206,8 @@ Three are active at a time, from a list of 28. Each pays 100 to 250 coins. The l
 | Grab (not built) | Hold Space in the air | To be decided |
 | Pause and go on | P or Esc, or the pause button | Pause button |
 | Restart | R, or the restart button | Pause, then Restart |
+| Daily run | D, or its button on the start screen | Its button on the start screen |
+| Next lap, or try again | Space or Enter on the result screen. R starts over from lap 1 | Buttons on the result screen |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 | Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
@@ -198,7 +233,8 @@ Three are active at a time, from a list of 28. Each pays 100 to 250 coins. The l
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three.
+- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, the day of the last daily run with its best score and the streak, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three. Days are stored as a whole number, the days since 1970 by the local calendar. A day, best or streak that cannot be right counts as never ridden.
+- **Chance:** `src/course.js` decides where bombs and daily coins go, with its own generator (Mulberry32). Its seed is the day and the lap, or a random number on a normal run. Sparks, snow and sound keep `Math.random()`, so how much is drawn never changes the game.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
@@ -236,7 +272,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | Done |
 | 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | Done |
 | 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of 28, 100 to 250 coins each | Done |
-| 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap has a faster avalanche and more bombs | |
+| 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap: avalanche 4 points faster, bombs 0.25 times more | Done |
 | 5 | Music made in code that follows the avalanche and the zone | Separate Music and Sound switches | |
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | |
 | 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Text 11 px or more. Auto lowers under 40 fps | |
@@ -263,9 +299,9 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | Coins near cracks and over kickers (step 1) | Neither exists. Cracks are only painted on the ground | Coins lead to what exists: arcs that need a jump, track edges, and the rim of bomb marks. Bumps were on this list too, but measuring showed that none of them lifts the rider off, even at full speed. Real kickers and cracks would be a step of their own |
 | Coins close to bomb marks (step 1) | Bombs are aimed at the rider about 2.5 s ahead, so their place is not known in advance | Done: six marks get three coins on their near-miss ring when they appear. All other coins have fixed places |
 | "5 near misses in the ice cave" (step 3) | No bombs fall in the cave | Done: near-miss missions use the other four zones. Cave missions use coins and spins |
-| A faster avalanche makes laps harder (step 4) | A simulated rider who jumps and spins without a break holds 38 m/s in every zone, scores about 41,800 and ends 459 m ahead of the avalanche. A careful one scores about 2,700 | Look at it in step 4: a faster avalanche alone may not catch that rider |
-| The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | In the daily run, bombs fall at places set by the seed. Hazards get their own generator. Normal runs keep aimed bombs |
-| Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | A separate "next lap" start keeps score, coins and statistics. Best score stays one number and includes laps |
+| A faster avalanche makes laps harder (step 4) | A simulated rider who jumps and spins without a break holds 38 m/s in every zone, scores about 41,800 and ends 459 m ahead of the avalanche. A careful one scores about 2,700 | Done: with 4 points more in every lap it catches that rider in lap 6 to 8 |
+| The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | Done: in the daily run, bombs fall at places set by the seed, and all hazards have their own generator. Normal runs keep aimed bombs. Bombs that fall where the coins lead are still a reason to steer: a rider who follows the coins and never dodges gets 10 hits, 12 on a normal run |
+| Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | Done: a next lap keeps score, coins and statistics. Best score stays one number and includes laps |
 | Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Settings opens on computers too, without the tilt part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on |
 | Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Keep that first stage. Add a second stage under 40 fps that draws fewer particles and smaller shadows. Low and High turn Auto off |
 | Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Watch for missing data during the run, and ask for a feature only where the page allows it |
@@ -280,6 +316,10 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **A new mission waits for the next run**, so what already happened in this run cannot finish it at once.
 - **Locker preview:** the start screen's own 3D picture with the camera moved closer. A second 3D picture would cost too much on phones.
 - **Looks change nothing else:** no speed, no points, no extra coins. So nobody has to buy anything to do well.
+- **The daily best is separate**, because a good layout would otherwise hold the best score for good. Old saved best scores stay as they are.
+- **Everyone can keep a streak:** it asks for a ride, not for a result.
+- **Laps come one at a time** and only after the bridge, so the first run stays as easy as it was.
+- **The streak pays nothing** for now. Coins for it would be a decision of their own.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

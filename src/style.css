@@ -45,7 +45,7 @@
   .line .me circle { fill: #fff; stroke: var(--plum); stroke-width: 4; }
   .line .me .dot { fill: var(--ember); stroke: none; }
   #way p { display: flex; justify-content: space-between; gap: 16px; margin: 0; }
-  #zone { margin-top: -18px !important; }
+  #here { display: flex; align-items: center; gap: 14px; margin-top: -18px; }
   #chase { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 8px !important; white-space: nowrap; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px rgba(42, 24, 52, .8); }
   #chase.danger { padding: 3px 14px; background: #fff; color: #b3123a; text-shadow: none; transform: translateX(-50%) skewX(-10deg); }
   #tally { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(28px, env(safe-area-inset-right)); text-align: right; }
@@ -114,7 +114,7 @@
   @media (max-width: 760px) {
     #way { left: max(16px, env(safe-area-inset-left)); right: 16px; width: auto; transform: none; }
     #tally { top: 92px; right: 16px; } #score-n { font-size: 46px; }
-    #zone { margin-top: -10px !important; font-size: 16px; }
+    #here { margin-top: -10px; gap: 10px; } #zone { font-size: 16px; }
     #chase { top: 182px; } #speed { left: 16px; width: 140px; } #speed-n { font-size: 74px; }
     #points { left: 0; right: 0; margin: 0; justify-items: center; } .pop { font-size: 18px; } .pop b { font-size: 32px; }
     #keys { display: none; } #end { font-size: 18px; } #end dl { flex-wrap: wrap; gap: 10px 24px; } #end-score { font-size: 64px; }
@@ -381,6 +381,33 @@
   @media (max-height: 590px) and (orientation: landscape) { #end-line { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { .mission.done { animation: none; } #toast.a { animation-name: fade-toast-a; } #toast.b { animation-name: fade-toast-b; } }
   @keyframes fade-toast-a { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } } @keyframes fade-toast-b { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+  /* A large wallet takes the room of its labels, so the missions beside it are never cut. */
+  #haul.long em { display: none; } @media (max-width: 960px) and (orientation: landscape) { #haul.long span { display: none; } } @media (max-width: 760px) and (orientation: landscape) { #haul span { display: none; } }
+  @media (min-width: 961px) { #haul.full #haul-n + span { display: none; } }
+  /* ---------- Daily run and laps ---------- */
+  /* Which ride this is, beside the name of the zone. */
+  #lap { padding: 2px 9px 3px; font: italic 800 17px/1.1 var(--face); font-variant-numeric: lining-nums; white-space: nowrap; color: var(--plum); background: #fff; transform: skewX(-10deg); } #lap.daily { background: #ffc53d; } #lap:empty { display: none; }
+  @media (max-width: 760px) { #lap { padding: 1px 7px 2px; font-size: 14px; } }
+  .flame { flex: none; width: 24px; height: 24px; } .flame path { fill: var(--ember); } .flame .core { fill: #ffe394; }
+  #daily { display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; } #daily-note { font: 600 18px/1 var(--face); font-variant-numeric: lining-nums; color: #8ff0e8; } #daily.rode #daily-note { color: #fff; }
+  #streak { display: none; align-items: center; gap: 5px; } #daily.streak #streak { display: flex; } #streak b { font: inherit; font-size: 24px; color: #ffb27a; font-variant-numeric: lining-nums; }
+  #daily:not(.rode) .flame path { fill: none; stroke: #ffb27a; stroke-width: 2.6; } #daily:not(.rode) .flame .core { display: none; }      /* only an outline until you have ridden today */
+  .bests { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; } #end-streak { display: flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; } #end-streak[hidden] { display: none; } #end-streak .flame { width: 20px; height: 20px; }
+  #over { display: flex; align-items: center; justify-content: center; padding-inline: 15px; } #over[hidden] { display: none; } #over svg { width: 32px; height: 32px; } #over .turn { fill: none; stroke: currentColor; stroke-width: 3.4; } #over .tip { fill: currentColor; }
+  @media (orientation: portrait) {
+    #start .doors { flex-wrap: wrap; } .touch #start .doors { display: grid; grid-template-columns: 1.5fr 1fr; } .touch #start .doors .action { justify-self: stretch; }
+    .touch #daily { grid-column: 1 / -1; order: -1; justify-content: flex-start; } .touch #start .doors #daily { min-height: 54px; padding: 0 18px; } .touch #daily-note { margin-left: auto; }
+    .touch #end .doors:has(#over:not([hidden])) { grid-template-columns: 1fr auto auto; gap: 12px; } .touch #end .doors #over { padding: 0 14px; } .touch #end #over:not([hidden]) + .to-menu { white-space: normal; width: min-content; padding: 0 18px; font-size: 21px; }
+  }
+  @media (min-width: 761px) and (orientation: portrait) { .touch #speed, .touch #tally { top: calc(var(--top) + 122px); } }      /* a tablet: the line above is taller */
+  @media (min-width: 761px) and (max-width: 900px) { #score-n { font-size: 54px; } }
+  @media (max-width: 960px) and (orientation: landscape) { #daily, #open-locker { padding-inline: 18px !important; gap: 11px; } }
+  @media (max-width: 760px) and (orientation: landscape) { #start .doors { gap: 11px; } .touch #start .doors #play { padding-inline: 24px; } #daily, #open-locker { padding-inline: 13px !important; gap: 9px; } #zone { white-space: nowrap; } .touch #end #over:not([hidden]) + .to-menu { white-space: normal; width: min-content; padding-inline: 16px !important; font-size: 20px; } }
+  @media (max-width: 620px) and (orientation: landscape) { #daily-note { display: none; } #zone, #lap { font-size: 13.5px; } #here { gap: 6px; } .touch #score-n { font-size: 38px; } }
+  @media (max-height: 560px) { #score-n { font-size: 46px; } #daily-note { font-size: 17px; } }
+  @media (max-height: 340px) { #end-streak { display: none !important; } }
+  @media (max-height: 740px) and (orientation: portrait) { .touch #start .doors { gap: 9px 12px; } .touch #start .doors #daily { min-height: 44px; } .touch #start .doors .action:not(#daily) { min-height: 62px; } }
+  @media (max-width: 340px) { .touch #start .doors #daily { gap: 9px; padding: 0 12px; font-size: 20px; } #daily-note { font-size: 16px; } #streak b { font-size: 20px; } .touch #score-n { font-size: 40px; } }
   /* Shown until every file is in and every zone has been drawn once: the whole run from the side, at dusk. */
   #loading { position: fixed; inset: 0; z-index: 8; overflow: hidden; color: #fff; font: 600 20px/1.3 var(--face); transition: opacity .5s, visibility .5s;
     background: radial-gradient(circle at 78% 30%, #ffe9c4 0 3.2vmax, rgba(255, 196, 120, .5) 3.4vmax, transparent 24vmax), linear-gradient(#3b2350, #8d4f7c 30%, #f08f5e 56%, #ffb673 66%); }

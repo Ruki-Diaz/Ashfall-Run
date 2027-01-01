@@ -1,4 +1,4 @@
-// Three missions at a time. A finished one pays at once and is replaced, but the new one only counts from the next run.
+// Three missions at a time. A finished one pays at once and is replaced, but the new one only counts from the next run or lap.
 // goals.js holds the list. This notes what happens in a run, pays, and draws the rows on the start and result screens.
 import { RUN_END, STEP, clamp, zoneMix } from './core.js';
 import { GOALS, START } from './goals.js';
@@ -9,7 +9,7 @@ import { play as playSound } from './sound.js';
 const FAST = 32, CLOSE = 25, KEEP = 10;          // m/s, meters, and how many finished missions may not come back yet
 const $ = id => document.getElementById(id), number = n => Math.floor(n).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const goal = id => GOALS.find(g => g.id === id);
-export const missions = { slots: [], stats: null, goals: GOALS, pick, draw: drawMissions, show: showMissions };
+export const missions = { slots: [], goals: GOALS, pick, draw: drawMissions, show: showMissions };
 let game;                                        // rider, run, avalanche and buzz, handed over by game.js
 
 /* ---------- Which three ---------- */
@@ -32,23 +32,36 @@ function current() {                             // what is saved, filled up to 
 /* ---------- During a run ---------- */
 const five = () => [0, 0, 0, 0, 0];
 const fresh = () => ({ near: 0, nearIn: five(), spins: 0, spinsIn: five(), coins: 0, coinsIn: five(), hits: 0, hitsIn: five(), jumps: 0, doubles: 0, score: 0, top: 0, fast: 0, close: 0, zone: 0, bridge: false });
-export function resetMissions() {                // every run starts to count from zero, except what counts over several runs
+const begin = m => ({ goal: goal(m.id), have: m.have, noted: 0, done: false, next: null, stats: fresh() });
+// What the run had at the last update. Every mission counts for itself what comes on top.
+const COUNTS = Object.entries({ near: 'nearMisses', spins: 'tricks', coins: 'coins', hits: 'hits', jumps: 'jumps', doubles: 'doubles', score: 'score' }), seen = {};
+// Every run starts to count from zero, except what counts over several runs. In the next lap of a run everything goes on,
+// and a mission that took the place of a finished one starts. Only "without a hit" looks at each lap by itself.
+export function resetMissions(goesOn) {
   bankMissions();
-  missions.stats = fresh();
-  missions.slots = current().map(m => ({ goal: goal(m.id), have: m.have, noted: 0, done: false, next: null }));
+  const list = current();
+  if (goesOn) missions.slots = missions.slots.map(s => { const m = s.done && list.find(m => m.id === s.next); s.stats.hits = 0; s.stats.hitsIn.fill(0); return m ? begin(m) : s; });
+  else { missions.slots = list.map(begin); for (const [key] of COUNTS) seen[key] = 0; }
   waiting.length = 0; clearTimeout(toastOver); toastOver = 0; clearTimeout(swapping); $('toast').className = '';
 }
-const value = slot => slot.have + slot.goal.count(missions.stats);
-function note(key, now, zone) { const s = missions.stats, more = now - s[key]; if (more > 0) { s[key] = now; s[key + 'In'][zone] += more; } }
+const value = slot => slot.have + slot.goal.count(slot.stats);
 export function stepMissions() {                 // with every update of a run
-  const { run, rider, avalanche } = game, s = missions.stats, d = -rider.pos.z;
+  const { run, rider, avalanche } = game, d = -rider.pos.z;
   if (run.phase !== 'ride' || run.practice) return;
-  const m = zoneMix(d), zone = s.zone = m.t > 0.5 ? m.bi : m.ai;
-  note('near', run.nearMisses, zone); note('spins', run.tricks, zone); note('coins', run.coins, zone); note('hits', run.hits, zone);
-  s.jumps = run.jumps; s.doubles = run.doubles; s.score = run.score; s.top = Math.max(s.top, rider.speed); s.bridge = d > RUN_END;
-  if (rider.speed > FAST) s.fast += STEP;
-  if (avalanche.gap < CLOSE) s.close += STEP;
-  for (const slot of missions.slots) if (!slot.done && value(slot) >= slot.goal.need) finish(slot);
+  const m = zoneMix(d), zone = m.t > 0.5 ? m.bi : m.ai;
+  for (const [key, from] of COUNTS) {
+    const more = run[from] - seen[key];
+    if (!more) continue;
+    seen[key] = run[from];
+    for (const { stats: s } of missions.slots) { s[key] += more; if (s[key + 'In']) s[key + 'In'][zone] += more; }
+  }
+  for (const slot of missions.slots) {
+    const s = slot.stats;
+    s.zone = zone; s.top = Math.max(s.top, rider.speed); s.bridge = d > RUN_END;
+    if (rider.speed > FAST) s.fast += STEP;
+    if (avalanche.gap < CLOSE) s.close += STEP;
+    if (!slot.done && value(slot) >= slot.goal.need) finish(slot);
+  }
 }
 function finish(slot) {
   const s = load(), at = s.missions.findIndex(m => m.id === slot.goal.id);
@@ -65,7 +78,7 @@ function finish(slot) {
 export function bankMissions() {
   for (const slot of missions.slots) {
     if (!slot.goal.total || slot.done) continue;
-    const now = slot.goal.count(missions.stats), more = now - slot.noted, list = more > 0 ? load().missions : [], m = list.find(m => m.id === slot.goal.id);
+    const now = slot.goal.count(slot.stats), more = now - slot.noted, list = more > 0 ? load().missions : [], m = list.find(m => m.id === slot.goal.id);
     if (!m) continue;
     m.have = Math.min(m.have + more, slot.goal.need - 1); slot.noted = now;
     save({ missions: list });
