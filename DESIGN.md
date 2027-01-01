@@ -33,7 +33,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Ice cave:** near-black teal ice with thin glowing veins, and 13 slanted beams of daylight that land as bright patches.
 - **Harbor village:** dark wet street, lit windows, strings of lights, two cranes, smoke drifting over from the volcano. The reference video has no village, so this zone borrows its colors from the coast and ship scenes.
 - **Ship deck:** wet blue steel that mirrors the ship and its lights, a helipad, lifeboats, yellow cranes, and a white bridge tower with a mast and red funnel.
-- **Rider:** orange suit with reflective bands, white helmet with a red stripe, dark backpack. A rigged body posed by code: it leans up to 35°, crouches with speed and before a jump, and stretches in the air.
+- **Rider:** orange suit with reflective bands, white helmet with a red stripe, dark backpack. Other suits and boards are in the Locker. A rigged body posed by code: it leans up to 35°, crouches with speed and before a jump, and stretches in the air.
 
 ## Speed (12 to 38 m/s)
 
@@ -65,15 +65,44 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Look:** gold with the sign of a mountain with a crater, a pool of gold light below that shows how high a coin hangs. With reduced motion they do not spin.
 - **Test rides** started with `?zone` or `?speed` save nothing: no coins, no best score, no settings.
 
+## Locker
+
+Opens from the start screen. Coins buy looks and nothing else: no suit or board changes how you ride.
+
+| Suit | Price | Look |
+|---|---|---|
+| Ember | Free | Orange, white helmet with a red stripe |
+| Glacier | 300 | Teal with white shoulders and a white line down the legs |
+| Harbor | 600 | Navy with yellow and black warning stripes, yellow helmet |
+| Ghostwood | 1,000 | Violet and gray camouflage, also on the helmet |
+| Afterglow | 1,500 | Cream and plum, with the five colors of the run around chest, arms and legs |
+| Magma | 2,500 | Black rock with glowing cracks that move slowly |
+
+| Board | Price | Deck | Light and trail |
+|---|---|---|---|
+| Cinder | Free | Dark with an orange stripe | Orange |
+| Frost | 400 | White ice with teal veins | Ice blue |
+| Buoy | 800 | Yellow and black arrows | Yellow |
+| Dusk | 1,400 | A sunset with the sun at the nose | Pink |
+| Spectrum | 2,200 | The five colors of the run | Goes through the five colors, 2.5 s each |
+
+- **Trying on is free.** What you choose is on the rider at once. Leaving without buying puts your own things back on.
+- **One big button** says what happens: Buy with the price, Equip, or Equipped. Buying also puts it on.
+- **Not enough coins:** the button is gray, a line says how many coins are missing, and a gold bar shows how far you are. Pressing it shakes the button and the wallet and gives two dull knocks. Nothing else happens.
+- **Preview:** the camera of the start screen glides to the rider in 0.7 s and fits them into the part of the screen that the panel leaves free, at any window size. Suits are seen from the front, boards from above. The rider turns slowly and can be turned with a finger or the mouse. Buying or equipping gives a quick whirl.
+- **Reduced motion:** the camera jumps, and the rider only turns when you turn them.
+- **The start button** to the Locker shows the wallet.
+
+
 ## Sound
 
 - **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
 - **Board:** a scrape that grows with the lean, a skid or the brake, and stops in the air. Sand, snow, ice, cobbles and steel each have their own pitch.
 - **Avalanche:** a murmur from about 100 m that becomes a roar right behind you.
-- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, and a beep for 3, 2, 1 with a chord for GO.
+- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, in the Locker a zip, counted coins and two dull knocks, and a beep for 3, 2, 1 with a chord for GO.
 - **Slow motion:** wind and board drop in pitch with it.
 - **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
-- **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident. The choice is remembered.
+- **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident, and the Locker on phones under 740 px high, where the wallet needs the room. The choice is remembered.
 
 ## Screens
 
@@ -83,7 +112,8 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
-- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown.
+- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown. Locker shows the coins you have.
+- **Locker:** the name and the wallet, a switch for suits and boards, a row of slanted samples with their prices, and one big button. The panel is on the left of a wide screen and at the bottom of a tall one.
 - **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons.
 
 ## Controls
@@ -100,6 +130,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 | Restart | R, or the restart button | Pause, then Restart |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
+| Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
 
 ### Phone rules
 
@@ -122,7 +153,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, the coins, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
+- **Storage:** the best score, the coins, what you own and wear, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
@@ -130,6 +161,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, coins, popups and 72 track chunks are fixed pools that get reused.
+- **Looks** are numbers in `src/looks.js`: colors and a pattern, painted per pixel by the shaders in `src/figure.js`. There are no extra models, pictures or draw calls, and a change of look compiles nothing.
 - Coins cost two draw calls, and one more where the ship's deck mirrors them. They spin, appear and fly to the rider in the shader.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.
 - **Lighter picture on phones and tablets:** pixel ratio at most 1.5, a quarter of the shadow pixels, glow blurred at quarter size, half the smoke, sparks, snow and dust, and simple trees from 95 m.
@@ -157,7 +189,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 |---|---|---|---|
 | 0 | Baseline and this plan | | Done |
 | 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | Done |
-| 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | |
+| 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | Done |
 | 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of at least 15, 100 to 250 coins each | |
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap has a faster avalanche and more bombs | |
 | 5 | Music made in code that follows the avalanche and the zone | Separate Music and Sound switches | |
@@ -199,6 +231,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **Coins are safe:** a coin counts as soon as it is picked up, also after Restart, Main menu or being buried. The practice ride has none.
 - **Prices:** everything in the Locker costs 10,700 coins. With every coin that is 71 full runs. A simulated rider who aims for every coin gets 104 to 123 a run (about 95 runs), one who only tucks and never steers gets 11. Missions should therefore bring in at least as much as the track does.
 - **Locker preview:** the start screen's own 3D picture with the camera moved closer. A second 3D picture would cost too much on phones.
+- **Looks change nothing else:** no speed, no points, no extra coins. So nobody has to buy anything to do well.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

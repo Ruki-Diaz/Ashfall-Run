@@ -22,11 +22,13 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.
 
-**Coins:** up to 150 on a run. Some hang so high that you have to jump, some lie at the edge of the track, and some appear on the ring of a bomb's mark. You keep every coin you touch, also when the avalanche gets you. There is nothing to buy with them yet.
+**Coins:** up to 150 on a run. Some hang so high that you have to jump, some lie at the edge of the track, and some appear on the ring of a bomb's mark. You keep every coin you touch, also when the avalanche gets you.
+
+**Locker:** spend coins on five more suits and four more boards, from 300 to 2,500 coins. Open it from the start screen, or press L. You can try everything on for free. They change how you look, not how you ride.
 
 **Sound:** it starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
 
-On a phone, use "Add to Home Screen" to play full screen. The best score, coins, settings and mute are kept in your browser. Nothing is sent anywhere.
+On a phone, use "Add to Home Screen" to play full screen. The best score, coins, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
 
 ## Run it on your computer
 

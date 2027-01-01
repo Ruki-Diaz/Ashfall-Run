@@ -51,8 +51,20 @@
   <div id="mast"><h1 id="title">Ashfall <br>Run</h1><div id="slope" aria-hidden="true"></div></div>
   <div>
     <p><span>Ride from the crater to the sea.</span><span>Tuck to stay ahead of the avalanche.</span></p>
-    <div class="doors"><button id="play" class="action" type="button">Play</button><button class="action quiet open-settings for-touch" type="button">Settings</button></div>
+    <div class="doors"><button id="play" class="action" type="button">Play</button><button id="open-locker" class="action quiet" type="button" title="Locker (L)">Locker<span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="door-n">0</b></span></button><button class="action quiet open-settings for-touch" type="button">Settings</button></div>
     <div class="how for-keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span><span><kbd>P</kbd>Pause</span><span><kbd>R</kbd>Restart</span></div>
+  </div>
+  <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
+</section>
+<section id="locker" role="dialog" aria-labelledby="locker-title" hidden>
+  <header><h1 id="locker-title">Locker</h1><div id="purse" role="img"><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="purse-n">0</b></div></header>
+  <div id="stage" aria-hidden="true"></div>
+  <div id="rack">
+    <div id="kinds" role="radiogroup" aria-label="Show"><label><input type="radio" name="kind" value="suit"><span>Suits</span></label><label><input type="radio" name="kind" value="board"><span>Boards</span></label></div>
+    <div id="pegs" role="radiogroup"></div>
+    <div id="tag"><h2 id="look-name"></h2><p id="look-note" role="status"></p><div class="track" aria-hidden="true"><span id="saved"></span></div></div>
+    <div class="doors"><button id="deal" type="button"><svg class="tick" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17L13 25L27 7"/></svg><span id="deal-text"></span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="deal-n"></b></button><button id="locker-back" class="action quiet" type="button">Back</button></div>
+    <p class="hint for-keys"><span><kbd>←</kbd><kbd>→</kbd>Choose</span><span><kbd>↑</kbd><kbd>↓</kbd>Switch</span><span><kbd>Enter</kbd>Buy or equip</span><span><kbd>Esc</kbd>Back</span></p>
   </div>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>

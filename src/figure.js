@@ -1,4 +1,4 @@
-// The rider: a rigged body (Quaternius, CC0) in an orange suit, with a white helmet and a dark backpack.
+// The rider: a rigged body (Quaternius, CC0) in a padded suit, with a helmet and a dark backpack. looks.js holds the colors.
 // The skeleton is moved by code from a few pose numbers, so leaning and crouching feel as they always did.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -7,10 +7,14 @@ import { GLSL, scene, shared, softDot, standard } from './view.js';
 import { Parts } from './world.js';
 import { MIRROR_LAYER } from './ground.js';
 import { files } from './assets.js';
+import { boardPaint, glow, suitPaint } from './looks.js';
 
 // Local space of the whole figure: -z is the nose of the board, +y is up.
 export const BOARD_HALF = 0.78, BOARD_EDGE = 0.15;
-const THIGH = 0.471, SHIN = 0.437, ORANGE = 0xff5a10, DARK = 0x1b1b22, GLOW = 0xff7a1a;
+const THIGH = 0.471, SHIN = 0.437, DARK = 0x1b1b22, GLOW = 0xff7a1a;
+// Marks in the vertex colors, for parts that change with the look: accent(1) takes the accent color, deck(n) is lane n of the board.
+const accent = k => new THREE.Color(1 + k, 0, 1 + k), deckLane = n => new THREE.Color(n, 9, 0);
+const ACCENT_GLSL = 'if (vColor.g < .001 && vColor.r > 1.001) diffuseColor.rgb = uAccent * (vColor.r - 1.);';
 function capsule(r, length, scaleX = 1, scaleZ = 1) {   // from y = 0 to y = length, plus a round cap at each end
   const points = [];
   for (let i = 0; i <= 6; i++) points.push(new THREE.Vector2(Math.sin(i / 6 * Math.PI / 2) * r, -Math.cos(i / 6 * Math.PI / 2) * r));
@@ -22,7 +26,11 @@ const move = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotati
 
 export const figure = new THREE.Group(), spinner = new THREE.Group(), leaner = new THREE.Group();
 scene.add(figure); figure.add(spinner); spinner.add(leaner);
-const gearPaint = standard({ vertexColors: true, roughness: 0.55 });
+const gearPaint = standard({ vertexColors: true, roughness: 0.55 }, s => {
+  s.uniforms.uAccent = suitPaint.uAccent;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uAccent;').replace('#include <color_fragment>', '#include <color_fragment>\n' + ACCENT_GLSL);
+});
+const FIVE_GLSL = 'vec3 five(float i) { return i < 1. ? vec3(1., .102, .014) : i < 2. ? vec3(.738, .776, 1.) : i < 3. ? vec3(.028, .651, .571) : i < 4. ? vec3(1., .558, .047) : vec3(.823, .044, .084); }\n';
 let board;
 
 /* ---------- Body ---------- */
@@ -56,22 +64,51 @@ for (const name in bonesByName) { const b = bonesByName[name], p = new THREE.Vec
   g.computeVertexNormals();
 }
 const SUIT_GLSL = `
-  varying vec3 vRest; uniform sampler2D uNoise; uniform float uFill;
-  float strip(float v, float at, float half_) { float s = fwidth(v) + .0008; return 1. - smoothstep(half_ - s, half_ + s, abs(v - at)); }
+  varying vec3 vRest; uniform sampler2D uNoise; uniform float uFill, uTime; uniform vec3 uA, uB, uC, uHelmet, uStripe; uniform int uPattern;
+  ${FIVE_GLSL}  float strip(float v, float at, float half_) { float s = fwidth(v) + .0008; return 1. - smoothstep(half_ - s, half_ + s, abs(v - at)); }
   vec3 dented(vec3 n, float h) {                 // bends the normal by a height, without a texture
     vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
     return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+  }
+  float over(float v) { float s = fwidth(v) + .0008; return smoothstep(-s, s, v); }
+  float stripes(float v) { float f = abs(fract(v) - .5) - .25, s = fwidth(v) + .01; return smoothstep(-s, s, f); }
+  // Blotches in two sizes, for the camouflage.
+  vec3 blotches(vec2 q) { vec3 c = mix(uA, uB, over(texture2D(uNoise, q * 1.9).r - .50)); return mix(c, uC, over(texture2D(uNoise, q * 2.6 + .37).r - .62)); }
+  // Cracks that glow and cool in turn, as if something flowed under them. Returns how hot it is here.
+  float cracks(vec2 q) { float vein = 1. - smoothstep(.015, .13, texture2D(uNoise, q * 1.15).g); return vein * (.30 + 1.1 * smoothstep(.35, .70, texture2D(uNoise, q * .5 + vec2(0., uTime * .035)).r)); }
+  // The color of the cloth. q runs around and along the part, so a pattern has no stretched sides.
+  vec3 cloth5(vec3 r, float ax, float armed, float leg, out float hot) {
+    float around = armed > .5 ? atan(r.z, r.y - 1.43) * .05 : leg > .5 ? atan(r.z, ax - .088) * .085 : atan(r.x, r.z) * .17, along = armed > .5 ? ax : r.y, torso = (1. - armed) * (1. - leg);
+    vec2 q = vec2(around, along); hot = 0.;
+    if (uPattern == 1) {
+      float yoke = armed > .5 ? .50 - ax : r.y - 1.245 - abs(r.x) * .45;
+      vec3 c = mix(uA, uB, (1. - leg) * over(yoke)); c = mix(c, uC, (1. - leg) * strip(yoke, 0., .008));
+      return mix(c, uB, leg * strip(atan(r.z, ax - .088), 0., .30) * over(r.y - .34));
+    }
+    if (uPattern == 2) {
+      float slant = stripes((along + around * 1.2) * 11.), band = armed * strip(ax, .560, .085) + leg * (strip(r.y, .400, .055) + strip(r.y, .845, .050)), vee = r.y + ax * .9;
+      vec3 c = mix(uA, mix(uB, uC, slant), clamp(band, 0., 1.));
+      return mix(c, uB, torso * clamp(strip(vee, 1.400, .026) + strip(vee, 1.325, .011), 0., 1.));
+    }
+    if (uPattern == 3) return blotches(q + vec2(0., armed * .31));
+    if (uPattern == 4) {
+      float at = armed > .5 ? (ax - .455) / .038 : leg > .5 ? (.915 - r.y) / .031 : (1.375 - r.y - ax * .35) / .036;
+      vec3 c = mix(uA, uB, leg * over(.76 - r.y));
+      return mix(c, five(floor(at)), over(at) * over(5. - at));
+    }
+    if (uPattern == 5) { hot = cracks(q + vec2(armed * .4, 0.)); return mix(uA, uB, texture2D(uNoise, q * 3.).r); }
+    return uA;
   }`;
 export const fill = { value: 0.2 };              // soft light from behind the camera, like a film crew's reflector
 // Everything on the suit is painted per pixel from the place on the resting body, so lines stay sharp.
 body.material = standard({ color: 0xffffff, roughness: 0.78 }, s => {
-  s.uniforms.uFill = fill;
+  Object.assign(s.uniforms, suitPaint, { uFill: fill });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRest; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = aRest;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + SUIT_GLSL)
   .replace('#include <color_fragment>', `
     vec3 r = vRest; float ax = abs(r.x), armed = step(1.25, r.y) * step(.205, ax), leg = 1. - step(.93, r.y);
     float cloth = texture2D(uNoise, r.xy * 1.3 + r.z * .7).r, weave = texture2D(uNoise, r.xy * 9. + r.z * 7.).a;
-    vec3 col = vec3(.80, .098, .012) * (.72 + .5 * cloth) * (.90 + .2 * weave);
+    float hot; vec3 col = cloth5(r, ax, armed, leg, hot) * (.72 + .5 * cloth) * (.90 + .2 * weave);
     float dark = 0., bright = 0., deep = 0.;
     deep += (1. - armed) * (1. - leg) * step(1.40, r.y) * .8 + armed * step(ax, .30) * .5;                      // darker shoulders
     dark += (1. - armed) * strip(r.y, 1.012, .020) + leg * strip(atan(r.x - sign(r.x) * .09, r.z), sign(r.x) * 1.57, .16) * step(.34, r.y) * .0;
@@ -94,7 +131,7 @@ body.material = standard({ color: 0xffffff, roughness: 0.78 }, s => {
       float seam = strip(r.x, 0., .003) * (1. - leg) * (1. - armed);
       normal = dented(normal, (h - seam * .002) * (1. - clamp(dark, 0., 1.) * .6));
     }`)
-  .replace('#include <emissivemap_fragment>', 'float toward = max(dot(normal, normalize(vViewPosition)), 0.); totalEmissiveRadiance += col * (.07 + uFill * pow(toward, 1.5)) * mix(1., .6, clamp(dark, 0., 1.));');      // keeps the suit readable in dark places
+  .replace('#include <emissivemap_fragment>', 'float toward = max(dot(normal, normalize(vViewPosition)), 0.); totalEmissiveRadiance += col * (.07 + uFill * pow(toward, 1.5)) * mix(1., .6, clamp(dark, 0., 1.)) + uC * hot * 2.6 * (1. - clamp(dark + bright, 0., 1.));');      // keeps the suit readable in dark places
 });
 body.frustumCulled = false; body.castShadow = true; body.receiveShadow = true;
 leaner.add(armature);
@@ -115,17 +152,22 @@ function wear(bone, object) {
   }
   shell.computeVertexNormals();
   wear('Head', new THREE.Mesh(shell, standard({ color: 0xffffff, roughness: 0.28 }, s => {
+    Object.assign(s.uniforms, suitPaint, { uFill: fill });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + SUIT_GLSL).replace('#include <color_fragment>', `
       vec3 r = vRest - vec3(0., 1.690, .008);
-      vec3 col = vec3(.78, .78, .80) * (.90 + .16 * texture2D(uNoise, r.xy * 2.).r);
+      vec2 q = vec2(atan(r.x, r.z) * .14, r.y); float hot = uPattern == 5 ? cracks(q * 1.5 + .2) : 0.;
+      vec3 col = (uPattern == 3 ? blotches(q * 1.3 + .6) : uHelmet) * (.90 + .16 * texture2D(uNoise, r.xy * 2.).r);
       float stripe = strip(r.x, 0., .020), edge = strip(abs(r.x), .0245, .0045), wing = strip(r.y - abs(r.x) * .35, .062, .007) * step(.055, abs(r.x));
-      col = mix(col, vec3(.85, .10, .012), clamp(stripe + wing, 0., 1.)); col = mix(col, vec3(.015), edge);
+      col = mix(col, uStripe, clamp(stripe + wing, 0., 1.)); col = mix(col, vec3(.015), edge);
+      if (uPattern == 4) { float lane = (r.x + .045) / .018; col = mix(col, five(floor(lane)), over(lane) * over(5. - lane)); }
+      hot *= 1. - clamp(stripe + edge, 0., 1.);
       float strap = strip(r.y, -.010, .021), rim = 1. - smoothstep(-.090, -.086, r.y), glass = strip(r.y, -.012, .047) * smoothstep(.045, .060, r.z);
       col = mix(col, vec3(.018, .018, .022), clamp(strap + rim + glass, 0., 1.));
-      diffuseColor.rgb = col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.28, .85, clamp(strap + rim, 0., 1.)), .08, glass);');
+      diffuseColor.rgb = col;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.28, .85, clamp(strap + rim, 0., 1.)), .08, glass);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += uC * hot * 2.6 * (1. - clamp(strap + rim + glass, 0., 1.));');
   })));
-  const collar = new Parts(); collar.add(new THREE.CylinderGeometry(0.076, 0.100, 0.10, 20), 0x23252b, move(0, 1.555, 0.002, 0.12), true).add(new THREE.TorusGeometry(0.084, 0.022, 8, 22).rotateX(Math.PI / 2), 0x8f2c0c, move(0, 1.530, 0.0, 0.12), true); wear('neck_01', collar.mesh(gearPaint));
+  const collar = new Parts(); collar.add(new THREE.CylinderGeometry(0.076, 0.100, 0.10, 20), 0x23252b, move(0, 1.555, 0.002, 0.12), true).add(new THREE.TorusGeometry(0.084, 0.022, 8, 22).rotateX(Math.PI / 2), accent(.27), move(0, 1.530, 0.0, 0.12), true); wear('neck_01', collar.mesh(gearPaint));
   const goggles = new Parts();
   for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.05; for (const y of [1.726, 1.628]) goggles.add(new RoundedBoxGeometry(0.042, 0.014, 0.022, 1, 0.005), DARK, move(Math.sin(a) * 0.136, y, 0.014 + Math.cos(a) * 0.166, 0, a, 0), true); }
   wear('Head', goggles.mesh(gearPaint));
@@ -138,7 +180,7 @@ function wear(bone, object) {
     soft(DARK, 0.022, 0.44, 0.012, s * 0.085, 1.27, -0.318, 0.005); soft(0x8d8f94, 0.030, 0.018, 0.016, s * 0.085, 1.40, -0.326, 0.005); soft(0x8d8f94, 0.030, 0.018, 0.016, s * 0.085, 1.10, -0.362, 0.005);
     soft(DARK, 0.052, 0.036, 0.26, s * 0.105, 1.522, -0.045, 0.012, -0.10); soft(DARK, 0.050, 0.30, 0.022, s * 0.112, 1.365, 0.158, 0.010, -0.12); soft(DARK, 0.022, 0.020, 0.30, s * 0.182, 1.13, -0.02, 0.006);
   }
-  soft(DARK, 0.20, 0.022, 0.016, 0, 1.345, 0.178, 0.006); soft(ORANGE, 0.036, 0.030, 0.020, 0, 1.345, 0.182, 0.006);
+  soft(DARK, 0.20, 0.022, 0.016, 0, 1.345, 0.178, 0.006); soft(accent(1), 0.036, 0.030, 0.020, 0, 1.345, 0.182, 0.006);
   pack.add(new THREE.CapsuleGeometry(0.043, 0.27, 6, 16), TAN, move(-0.198, 1.345, -0.235), true).add(new THREE.CylinderGeometry(0.020, 0.020, 0.05, 12), 0x3a3a40, move(-0.198, 1.545, -0.235), true);
   for (const y of [1.25, 1.43]) pack.add(new THREE.TorusGeometry(0.046, 0.008, 6, 18).rotateX(Math.PI / 2), DARK, move(-0.198, y, -0.235), true);
   soft(0xa8201a, 0.060, 0.040, 0.010, 0.045, 1.445, -0.312, 0.004); soft(0xc9ccd0, 0.10, 0.012, 0.010, 0, 1.285, -0.349, 0.003);
@@ -146,8 +188,25 @@ function wear(bone, object) {
   wear('spine_03', pack.mesh(gearPaint));
 }
 
-// The board: a dark deck with a stripe, and a base and rim that glow orange.
-const glowing = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.62, 0.05), fog: false });
+// The board: a painted deck, and a base and rim that glow.
+const glowing = new THREE.MeshBasicMaterial({ fog: false }); glowing.color = glow.base;
+const deckPaint = standard({ vertexColors: true, roughness: 0.55 }, s => {
+  Object.assign(s.uniforms, boardPaint);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform sampler2D uNoise; uniform vec3 uA, uB, uC, uAccent; uniform int uPattern;\n' + FIVE_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
+    ${ACCENT_GLSL}
+    if (vColor.g > 5.) {
+      float lane = floor(vColor.r + .5), t = (vRest.z + ${BOARD_HALF}) / ${(BOARD_HALF * 2).toFixed(2)}; vec3 c = lane == 2. ? uC : lane == 1. || lane == 3. ? uB : uA;      // t: 0 at the nose, 1 at the tail
+      if (uPattern == 1) { float g = texture2D(uNoise, vRest.xz * 1.5 + .13).g; c = mix(mix(uA, uB, texture2D(uNoise, vRest.xz * 1.1).r), uC, 1. - smoothstep(.03, .03 + fwidth(g) + .05, g)); }
+      if (uPattern == 2) { float v = (vRest.z + abs(vRest.x)) * 5.5, f = abs(fract(v) - .5) - .25, s = fwidth(v) + .01; c = mix(uB, uA, smoothstep(-s, s, f)); }
+      if (uPattern == 3) {
+        float sun = length(vec2(vRest.x, vRest.z + .50)), s = fwidth(sun) + .001, hill = vRest.z - .06 - .9 * abs(fract(vRest.x * 5.5 + .2) - .5) * .18, far = fwidth(hill) + .001;
+        c = mix(mix(uC, uB, smoothstep(.10, .52, t)), uA, smoothstep(.50, .98, t)); c = mix(c, vec3(1., .86, .62), 1. - smoothstep(.066 - s, .066 + s, sun)); c = mix(c, uA * .45, smoothstep(-far, far, hill));
+      }
+      if (uPattern == 4) { float v = (t + vRest.x * .5) * 5.; c = mix(five(clamp(floor(v), 0., 4.)), uA, lane == 0. || lane == 4. ? 1. : 0.); }
+      diffuseColor.rgb = c;
+    }`);
+});
 {
   const deck = new Parts(), base = new Parts(), ROWS = 30, COLS = [-1, -0.62, -0.2, 0.2, 0.62, 1], rows = [];
   for (let i = 0; i <= ROWS; i++) {
@@ -159,7 +218,7 @@ const glowing = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.62, 
     const p = rows[i], q = rows[i + 1], low = 0.006, high = 0.030;
     for (let c = 0; c < 5; c++) {
       const u = COLS[c], v = COLS[c + 1];
-      quad(deck, c === 2 ? ORANGE : c % 2 ? 0x2b2836 : 0x1b1924, [u * p.w, p.y + high, p.z], [u * q.w, q.y + high, q.z], [v * q.w, q.y + high, q.z], [v * p.w, p.y + high, p.z]);
+      quad(deck, deckLane(c), [u * p.w, p.y + high, p.z], [u * q.w, q.y + high, q.z], [v * q.w, q.y + high, q.z], [v * p.w, p.y + high, p.z]);
     }
     quad(base, GLOW, [-p.w, p.y + low, p.z], [p.w, p.y + low, p.z], [q.w, q.y + low, q.z], [-q.w, q.y + low, q.z]);
     for (const s of [-1, 1]) {
@@ -169,10 +228,10 @@ const glowing = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.62, 
   }
   for (const [z, turn] of [[-0.27, 0.28], [0.27, -0.08]]) {   // bindings; the boots belong to the rider
     deck.frame.copy(move(0, 0, z, 0, turn, 0));
-    deck.box(0x3b3845, 0.27, 0.018, 0.15, 0, 0.038, 0).box(ORANGE, 0.05, 0.022, 0.135, 0.065, 0.128, 0).box(0x3b3845, 0.05, 0.022, 0.135, -0.02, 0.172, 0);
+    deck.box(0x3b3845, 0.27, 0.018, 0.15, 0, 0.038, 0).box(accent(1), 0.05, 0.022, 0.135, 0.065, 0.128, 0).box(0x3b3845, 0.05, 0.022, 0.135, -0.02, 0.172, 0);
     for (const k of [-1, 1]) deck.box(DARK, 0.22, 0.045, 0.012, -0.01, 0.065, k * 0.066);
   }
-  const top = deck.mesh(gearPaint), under = new THREE.Mesh(base.geometry(), glowing);
+  const top = deck.mesh(deckPaint), under = new THREE.Mesh(base.geometry(), glowing);
   top.receiveShadow = false; top.frustumCulled = under.frustumCulled = false;
   leaner.add(top, under);
   board = { top, under };
@@ -182,12 +241,13 @@ const glowing = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.62, 
 // Spots on the snow under the board: a soft shadow, and the glow from the base.
 const spot = (size, color, order, glow) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
-    color: new THREE.Color(color), map: softDot, transparent: true, depthWrite: false, fog: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    map: softDot, transparent: true, depthWrite: false, fog: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.material.color = color.isColor ? color : new THREE.Color(color);      // a shared color changes with the board
   m.userData.size = size; m.renderOrder = order; m.frustumCulled = false;
   scene.add(m);
   return m;
 };
-export const shadow = spot([1.5, 2.5], 0x0b0712, 2), underglow = spot([1.1, 2.3], 0xff4206, 3, true), spots = [shadow, underglow];
+export const shadow = spot([1.5, 2.5], 0x0b0712, 2), underglow = spot([1.1, 2.3], glow.under, 3, true), spots = [shadow, underglow];
 
 
 for (const o of [figure]) o.traverse(c => c.layers.enable(MIRROR_LAYER));

@@ -13,6 +13,8 @@ import './harbor.js';
 import './ship.js';
 import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, shadow, spinner, spots, underglow } from './figure.js';
 import { dust } from './dust.js';
+import { boardPaint, glow, stepLooks, suitPaint } from './looks.js';
+import { closeLocker, drawDoor, locker, lockerKey, openLocker, stepLocker, useLocker } from './locker.js';
 import { coins, drawCoins, resetCoins, showCoins, stepCoins, useCoins } from './coins.js';
 import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dropFingers, framePhone, goOn, lesson, pauseRun, phone, playOnPhone, restart, stayAwake, stepPhone, usePhone } from './phone.js';
 import { motion } from './motion.js';
@@ -31,6 +33,7 @@ addEventListener('keydown', e => {
   const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat;
   if (press && button && button !== $('play') && button !== $('again')) return;      // presses that button, nothing else
   if (e.code === 'KeyM') { if (once) toggleMute(); return; }
+  if (lockerKey(e)) return;
   if (!$('settings').hidden) { if (e.code === 'Escape' && once) closeSettings(); return; }
   if (phone.paused) {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (once) goOn(); e.preventDefault(); }
@@ -40,7 +43,7 @@ addEventListener('keydown', e => {
   }
   touching(false);
   if (run.phase === 'menu') {
-    if (press) { if (once) play(); e.preventDefault(); }
+    if (press) { if (once) play(); e.preventDefault(); } else if (e.code === 'KeyL' && once) openLocker();
     return;
   }
   if (run.phase === 'over') {
@@ -337,9 +340,9 @@ const trails = { at: new Float32Array(TRAIL_POINTS * 6), on: new Uint8Array(TRAI
   trails.mesh = new THREE.Mesh(g, glowMaterial(`
     attribute float aFade; varying float vFade;
     void main() { vFade = aFade * smoothstep(4.2, 7.4, length(position - cameraPosition)); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `
-    varying float vFade;
-    void main() { gl_FragColor = vec4(mix(vec3(.30, .030, .012), vec3(1.5, .30, .03), vFade * vFade), smoothstep(0., .9, vFade) * .5); }`, {
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    varying float vFade; uniform vec3 uHot, uCool;
+    void main() { gl_FragColor = vec4(mix(uCool, uHot, vFade * vFade), smoothstep(0., .9, vFade) * .5); }`, {
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uHot: glow.hot, uCool: glow.cool } }));
   trails.mesh.frustumCulled = false; trails.mesh.renderOrder = 4;
   scene.add(trails.mesh);
 }
@@ -837,6 +840,7 @@ function showMenu() {
   run.phase = 'menu';
   avalanche.d = avalanche.was = -1e4; avalanche.gap = 1e4;
   rider.vel.set(0, 0, 0); rider.speed = 0;
+  closeLocker(false); drawDoor();
   menuCamera();
   record(before); record(after);
   $('start').hidden = false; $('hud').classList.add('away');
@@ -911,6 +915,7 @@ const view = {
   offset: new THREE.Vector3(), aim: new THREE.Vector3(), air: 0, fov: FOV_MIN,
   pos: new THREE.Vector3(), look: new THREE.Vector3(),
 };
+useLocker({ rider, view, pose, terrain, ready: () => run.phase === 'menu' && !leaving });
 const travel = new THREE.Vector3(), camGround = {};
 const tallness = () => clamp((1 - camera.aspect) / 0.45, 0, 1);     // 0 on any screen that is wider than tall
 function stepCamera(smooth) {
@@ -1011,6 +1016,7 @@ function draw(mix, dt = 0) {
   drawCountdown(mix);
   drawBombs(mix);
   drawCoins(at, warmUp);
+  stepLooks(clock);
   drawAvalanche(mix, clock);
   drawWind();
   drawHud(dt);
@@ -1050,7 +1056,7 @@ const stats = { steps: 0, workMs: 0 };
 let last = 0, owed = 0, frames = 0, readoutAt = 0, stillAt = 0;
 // One update of the whole game: 1/60 s.
 function tick() {
-  if (run.phase === 'menu') { stepFigure(); stepFeel(); menuCamera(); return; }
+  if (run.phase === 'menu') { stepFigure(); stepFeel(); menuCamera(); stepLocker(); return; }
   if (phone.active) stepPhone(countdown);
   if (countdown > 0) { if (--countdown === 0) going = GO_TIME; }
   else {
@@ -1135,7 +1141,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
+  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;
