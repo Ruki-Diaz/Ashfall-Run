@@ -1,0 +1,5 @@
+- Never run git add, commit or push. I do all commits myself.
+- Save the game design to DESIGN.md.
+- Build one step at a time, then stop.
+- Test in a real browser with Playwright and show screenshots.
+- Start screen, HUD and game over screen must look very polished.
