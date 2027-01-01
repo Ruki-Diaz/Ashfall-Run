@@ -32,7 +32,7 @@ The ship is a grounded freighter tilted bow-down, so its deck continues the slop
 | Steer | A/D or left/right | Left thumb: drag sideways |
 | Tuck / brake | W/S or up/down | Left thumb: drag up / down |
 | Jump | Hold Space, then release | Right thumb: hold, then release |
-| Spin (in the air) | A/D or left/right | Left thumb: drag sideways |
+| Spin 360 (0.7 s) | Shift, in the air or from the snow | Left thumb: drag sideways in the air |
 | Grab (in the air) | Hold Space | Right thumb: hold |
 | Pause / restart | P / R | Corner buttons |
 

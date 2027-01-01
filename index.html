@@ -22,6 +22,22 @@
     padding: 9px 14px; border-radius: 10px; background: rgba(22, 24, 27, .84); color: #f3f4f5;
     font: 500 13px/1.3 system-ui, sans-serif; pointer-events: none;
   }
+  #count {
+    position: fixed; top: 31%; left: 50%; width: clamp(150px, 27vmin, 250px); aspect-ratio: 1;
+    transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none;
+    color: #fff; container-type: inline-size;
+  }
+  #count[hidden] { display: none; }
+  #count svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  #count circle { fill: none; stroke-width: 5; }
+  #count .disc { fill: rgba(28, 16, 38, .46); stroke: rgba(255, 255, 255, .2); }
+  #count-ring { stroke: #ff7a1a; stroke-linecap: round; stroke-dasharray: 1; }
+  #count-text {
+    position: relative; font: italic 800 62cqw/1 "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+    font-variant-numeric: lining-nums; text-indent: -.06em; will-change: transform, opacity;
+  }
+  #count.go svg { display: none; }
+  #count.go #count-text { font-size: 84cqw; text-indent: 0; white-space: nowrap; text-shadow: 0 .03em .28em rgba(60, 16, 40, .6); }
   #error {
     position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center;
     background: #16181b; color: #f3f4f5; font: 500 16px/1.5 system-ui, sans-serif;
@@ -30,7 +46,11 @@
 </head>
 <body>
 <div id="readout"></div>
-<div id="keys">Steer A/D &nbsp; Tuck W &nbsp; Brake S &nbsp; Jump Space &nbsp; Restart R &nbsp; Zone 1-5</div>
+<div id="keys">Steer A/D &nbsp; Tuck W &nbsp; Brake S &nbsp; Jump Space &nbsp; Spin Shift &nbsp; Restart R &nbsp; Zone 1-5</div>
+<div id="count" role="status" hidden>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="disc" cx="50" cy="50" r="47"/><circle id="count-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
+  <span id="count-text"></span>
+</div>
 <div id="error">Three.js could not be loaded. Check your internet connection and reload.</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -53,6 +73,9 @@ const STEER_RATE = 2.5;       // steering builds from 0 to 1 in 0.4 s while a ke
 const TURN_SLOW = 1.9, TURN_FAST = 1.15;  // turn rate in rad/s at lowest and highest speed
 const HEADING_MAX = 1.2;      // the board never points back uphill (radians)
 const JUMP_SPEED = 9;
+const CROUCH_TIME = 0.12;     // shortest crouch before the board leaves the snow
+const SPIN_STEPS = 42;        // a 360 takes 0.7 s
+const LEAN_MAX = 35 * Math.PI / 180, LEAN_SPRING = 10;
 const CAM_BACK = 6, CAM_UP = 3, CAM_SMOOTH = 0.08;
 const FOV_MIN = 60, FOV_MAX = 85;
 const CHUNK = 64, CELLS = 32; // one chunk is 64 x 64 m, one vertex every 2 m
@@ -612,10 +635,10 @@ class Parts {
     this.frame.makeRotationFromEuler(new THREE.Euler(-blend('tilt') / DEG, 0, 0)).multiply(new THREE.Matrix4().makeRotationY(turn)).setPosition(x, y, -d);
     return this;
   }
-  add(geo, color, local) {
+  add(geo, color, local, smooth = false) {
     const g = geo.index ? geo.toNonIndexed() : geo, m = new THREE.Matrix4().multiplyMatrices(this.frame, local || new THREE.Matrix4());
     g.applyMatrix4(m);
-    g.computeVertexNormals();
+    if (!smooth) g.computeVertexNormals();
     const c = linear(color), n = g.attributes.position.count;
     for (const v of g.attributes.position.array) this.pos.push(v);
     for (const v of g.attributes.normal.array) this.nor.push(v);
@@ -998,7 +1021,7 @@ const X_AXIS = new THREE.Vector3(1, 0, 0), lightDir = new THREE.Vector3(), light
 const towards = (out, side, height, tilt) => out.set(Math.sin(side) * Math.cos(height), Math.sin(height), -Math.cos(side) * Math.cos(height)).applyAxisAngle(X_AXIS, -tilt);
 let worldTime = 0;
 function updateWorld(now) {
-  const passed = clamp(now - worldTime, 0, 0.1), d = -box.position.z, u = dust.material.uniforms;
+  const passed = clamp(now - worldTime, 0, 0.1), d = -figure.position.z, u = dust.material.uniforms;
   worldTime = now;
   zoneMix(d);
   const a = mood[mix.ai], b = mood[mix.bi], t = mix.t;
@@ -1128,19 +1151,19 @@ const chunks = {
   },
 };
 
-/* ---------- Rider ---------- */
-const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 1.3), new THREE.MeshLambertMaterial({ color: linear(0x8a9097) }));
-box.geometry.translate(0, 0.8, 0);
-box.castShadow = true;
-scene.add(box);
-const shadow = new THREE.Mesh(   // soft spot right under the rider, to judge jumps by
-  new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0x0c0810, map: softDot, transparent: true, opacity: 0.6, depthWrite: false, fog: false })
-);
-shadow.renderOrder = 2;
-scene.add(shadow);
+// Height of the ground as drawn. Chunks are flat triangles between points 2 m apart, so this can
+// differ from terrain() by a centimeter or two. Anything that must touch the snow uses it.
+function drawnY(x, z) {
+  if (-z >= DECK_START) return baseY(-z);
+  const cell = CHUNK / CELLS, c = Math.floor(x / cell), r = Math.floor(-z / cell), u = x / cell - c, v = -z / cell - r;
+  const right = landY((c + 1) * cell, -r * cell), next = landY(c * cell, -(r + 1) * cell);
+  if (u + v <= 1) { const y = landY(c * cell, -r * cell); return y + u * (right - y) + v * (next - y); }
+  const y = landY((c + 1) * cell, -(r + 1) * cell);
+  return y + (1 - u) * (next - y) + (1 - v) * (right - y);
+}
 
-const input = { left: false, right: false, tuck: false, brake: false, jump: 0 };
+/* ---------- Rider ---------- */
+const input = { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0 };
 const KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
@@ -1148,26 +1171,32 @@ const KEYS = {
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.code]) input[KEYS[e.code]] = true;
-  else if (e.code === 'Space') { if (!e.repeat) input.jump = 7; }  // remembered for 7 updates, about 0.12 s
+  else if (e.code === 'Space') { if (!e.repeat) { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; } }
+  else if (e.key === 'Shift') { if (!e.repeat) input.spin = 8; }   // remembered for 8 updates, about 0.13 s
   else if (e.code === 'KeyR') { if (!e.repeat) reset(); }
   else if (/^Digit[1-5]$/.test(e.code)) { if (!e.repeat) reset(zoneEntry(e.code.slice(-1))); }
   else return;
   e.preventDefault();
 });
-addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
-addEventListener('blur', () => { input.left = input.right = input.tuck = input.brake = false; input.jump = 0; });
+addEventListener('keyup', e => {
+  if (KEYS[e.code]) input[KEYS[e.code]] = false;
+  else if (e.code === 'Space') input.jumpHeld = false;
+});
+function clearInput() { Object.assign(input, { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0 }); }
+addEventListener('blur', clearInput);
 
 // Add ?speed=38 to the address to hold a fixed speed while testing.
 const askedSpeed = parseFloat(new URLSearchParams(location.search).get('speed'));
 const rider = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(),
   yaw: 0, steer: 0, grip: GRIP, speed: SPEED_MIN, slip: 0, slope: 0,
-  grounded: true, drifting: false, airTime: 0, liftOffs: 0,
+  grounded: true, drifting: false, airTime: 0, liftOffs: 0, slowest: SPEED_MIN,
+  crouch: 0, spinNext: false, spinStep: -1, spinSide: 1, spinAngle: 0, impact: 0, leftGround: false,
   lockSpeed: askedSpeed ? clamp(askedSpeed, SPEED_MIN, SPEED_MAX) : 0,
 };
 const ground = { h: 0, hx: 0, hz: 0 };
 const normal = new THREE.Vector3(), forward = new THREE.Vector3(), side = new THREE.Vector3();
-const basis = new THREE.Matrix4(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), boxQ = new THREE.Quaternion();
+const basis = new THREE.Matrix4(), tmp = new THREE.Vector3();
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
 
 // Ground under the rider, plus the forward and side directions lying on it.
@@ -1182,7 +1211,7 @@ function readGround() {
 
 function limitSpeed() {
   const v = rider.vel.length();
-  rider.speed = rider.lockSpeed || clamp(v, SPEED_MIN, SPEED_MAX);
+  rider.speed = rider.lockSpeed || clamp(v, rider.slowest, SPEED_MAX);
   if (v > 1e-6) rider.vel.multiplyScalar(rider.speed / v);
   else rider.vel.copy(forward).multiplyScalar(rider.speed);
 }
@@ -1200,12 +1229,25 @@ function keepOnTrack() {
   if (r.grounded || r.pos.y < ground.h) r.pos.y = ground.h;
 }
 
+function startSpin() {
+  const r = rider;
+  if (r.spinStep >= 0) return;
+  r.spinStep = 0; r.spinSide = r.steer < -0.05 ? -1 : 1;
+}
+
 function stepRider() {
   const r = rider;
+  r.slowest = Math.min(SPEED_MIN, r.slowest + 24 * STEP);   // push off from standing to 12 m/s in half a second
   const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   r.steer += clamp(want - r.steer, -STEER_RATE * STEP * (want ? 1 : 2), STEER_RATE * STEP * (want ? 1 : 2));
-  const fast = (r.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
-  if (input.jump > 0) input.jump--;
+  const fast = clamp((r.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1);
+  // Space: crouch while held, jump on release. Shift: spin in the air, or jump into a spin from the snow.
+  if (input.spin > 0) {
+    input.spin--;
+    if (!r.grounded) { if (r.spinStep < 0) { startSpin(); input.spin = 0; } }
+    else { input.spin = 0; r.spinNext = true; if (!input.jumpAsked) { input.jumpAsked = true; input.jumpAge = 0; } }
+  }
+  if (!r.grounded && input.jumpAsked && !input.jumpHeld && ++input.jumpAge > 7) input.jumpAsked = false;
 
   let flying = !r.grounded;
   if (r.grounded) {
@@ -1230,8 +1272,10 @@ function stepRider() {
     r.vel.copy(forward).multiplyScalar(Math.max(along, 0)).addScaledVector(side, slip);
     limitSpeed();
 
-    if (input.jump > 0) {
-      input.jump = 0;
+    if (input.jumpAsked) r.crouch += STEP;
+    if (input.jumpAsked && !input.jumpHeld && r.crouch >= CROUCH_TIME - 1e-6) {
+      input.jumpAsked = false; r.crouch = 0; r.leftGround = true;
+      if (r.spinNext) { r.spinNext = false; startSpin(); }
       r.vel.y += JUMP_SPEED;
       r.grounded = false; r.airTime = 0;
       flying = true;
@@ -1257,18 +1301,377 @@ function stepRider() {
     readGround();
     if (r.pos.y <= ground.h) {
       r.pos.y = ground.h;
-      r.vel.addScaledVector(normal, -r.vel.dot(normal)); // landing keeps the speed along the slope
+      r.impact = -r.vel.dot(normal);
+      r.vel.addScaledVector(normal, r.impact); // landing keeps the speed along the slope
       limitSpeed();
       r.grounded = true;
+      landingSpray(r.impact);
     }
   }
 
   keepOnTrack();
 
-  // Box lies along the slope and leans into the turn.
-  basis.makeBasis(side, normal, tmp.copy(forward).negate());
-  tmpQ.setFromAxisAngle(AXIS_Z, -r.steer * 0.45);
-  r.quat.slerp(boxQ.setFromRotationMatrix(basis).multiply(tmpQ), 0.25);
+  if (r.spinStep >= 0) {          // starts quickly, eases out; a late spin finishes on the snow
+    const from = spinTurn(r.spinStep), to = spinTurn(++r.spinStep);
+    r.spinAngle -= r.spinSide * (to - from);
+    if (r.spinStep >= SPIN_STEPS) { r.spinStep = -1; r.spinAngle = Math.round(r.spinAngle / (2 * Math.PI)) * 2 * Math.PI; }
+  }
+  // The board lies exactly on the slope. Lean, spin and bend are added by the figure.
+  r.quat.setFromRotationMatrix(basis.makeBasis(side, normal, tmp.copy(forward).negate()));
+}
+const spinTurn = n => { const t = n / SPIN_STEPS; return 2 * Math.PI * (0.45 * t + 0.55 * t * t * (3 - 2 * t)); };
+
+/* ---------- Rider figure ---------- */
+// Built from capsules and boxes. Every bone is one mesh that starts at its joint and points along +y,
+// with its front along +z. Local space of the whole figure: -z is the nose of the board, +y is up.
+const BOARD_HALF = 0.78, BOARD_EDGE = 0.15, THIGH = 0.42, SHIN = 0.42, UPPER_ARM = 0.28, FOREARM = 0.27, SPINE = 0.44;
+const ORANGE = 0xff6a13, ORANGE_DARK = 0xc9430a, WHITE = 0xf7f7f4, DARK = 0x23212b, GLOW = 0xff7a1a;
+
+function capsule(r, length, scaleX = 1, scaleZ = 1) {   // from y = 0 to y = length, plus a round cap at each end
+  const points = [];
+  for (let i = 0; i <= 6; i++) points.push(new THREE.Vector2(Math.sin(i / 6 * Math.PI / 2) * r, -Math.cos(i / 6 * Math.PI / 2) * r));
+  for (let i = 0; i <= 6; i++) points.push(new THREE.Vector2(Math.cos(i / 6 * Math.PI / 2) * r, length + Math.sin(i / 6 * Math.PI / 2) * r));
+  return new THREE.LatheGeometry(points, 18).scale(scaleX, 1, scaleZ);
+}
+const move = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
+
+const suit = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+suit.onBeforeCompile = s => {   // a little of its own color, so the suit stays orange against the low sun
+  s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor * .20;');
+};
+const figure = new THREE.Group(), spinner = new THREE.Group(), leaner = new THREE.Group();
+scene.add(figure); figure.add(spinner); spinner.add(leaner);
+const bones = {};
+function bone(name, build) {
+  const parts = new Parts();
+  build(parts);
+  const mesh = parts.mesh(suit);
+  mesh.receiveShadow = false; mesh.frustumCulled = false;
+  leaner.add(mesh);
+  return bones[name] = mesh;
+}
+bone('torso', p => p.add(capsule(0.15, 0.30, 1.16, 0.84), ORANGE, move(0, 0.09, 0), true)
+  .box(ORANGE_DARK, 0.31, 0.10, 0.262, 0, 0.13, 0).box(WHITE, 0.345, 0.035, 0.235, 0, 0.30, 0)
+  .box(DARK, 0.20, 0.25, 0.07, 0, 0.24, -0.135).box(GLOW, 0.13, 0.025, 0.075, 0, 0.30, -0.137)
+  .add(capsule(0.072, 0.06), ORANGE_DARK, move(0, 0.44, 0), true));
+bone('pelvis', p => p.add(capsule(0.118, 0.10, 1, 0.95), ORANGE, move(0.05, 0, 0, 0, 0, Math.PI / 2), true).box(DARK, 0.30, 0.045, 0.235, 0, 0.085, 0));
+for (const s of ['L', 'R']) {
+  bone('thigh' + s, p => p.add(capsule(0.088, THIGH), ORANGE, move(0, 0, 0), true).box(ORANGE_DARK, 0.10, 0.16, 0.05, 0, 0.22, 0.068));
+  bone('shin' + s, p => p.add(capsule(0.074, SHIN), ORANGE, move(0, 0, 0), true).box(DARK, 0.11, 0.13, 0.05, 0, SHIN - 0.03, 0.062));
+  bone('upper' + s, p => p.add(capsule(0.062, UPPER_ARM), ORANGE, move(0, 0, 0), true).add(capsule(0.078, 0.03), ORANGE_DARK, move(0, 0.0, 0), true));
+  bone('fore' + s, p => p.add(capsule(0.053, FOREARM - 0.06), ORANGE, move(0, 0, 0), true).box(WHITE, 0.115, 0.03, 0.115, 0, 0.19, 0)
+    .add(capsule(0.055, 0.06), DARK, move(0, 0.245, 0), true).box(DARK, 0.05, 0.07, 0.05, 0.045, 0.25, 0.03));
+}
+bone('head', p => p.add(capsule(0.138, 0.055, 0.98, 1.08), WHITE, move(0, 0.095, -0.012), true)
+  .add(capsule(0.095, 0.03), DARK, move(0, 0.045, 0.022), true)
+  .box(DARK, 0.276, 0.034, 0.27, 0, 0.10, -0.012).box(DARK, 0.225, 0.098, 0.075, 0, 0.105, 0.112).box(0xff9a3c, 0.19, 0.066, 0.02, 0, 0.107, 0.148)
+  .box(ORANGE, 0.055, 0.03, 0.17, 0, 0.277, -0.012));
+
+// The board: a dark deck with a stripe, and a base and rim that glow orange.
+const glowing = new THREE.MeshBasicMaterial({ color: linear(GLOW), fog: false });
+{
+  const deck = new Parts(), base = new Parts(), ROWS = 30, COLS = [-1, -0.62, -0.2, 0.2, 0.62, 1], rows = [];
+  for (let i = 0; i <= ROWS; i++) {
+    const t = i / ROWS * 2 - 1, a = Math.abs(t), tip = clamp((a - 0.74) / 0.26, 0, 1);
+    rows.push({ z: t * BOARD_HALF, w: Math.max(0.006, (0.122 + 0.022 * Math.min(a / 0.74, 1) ** 2) * Math.sqrt(1 - tip * tip)), y: 0.10 * Math.pow(clamp((a - 0.68) / 0.32, 0, 1), 1.7) });
+  }
+  const quad = (into, color, a, b, c, d) => into.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)), color);
+  for (let i = 0; i < ROWS; i++) {
+    const p = rows[i], q = rows[i + 1], low = 0.006, high = 0.030;
+    for (let c = 0; c < 5; c++) {
+      const u = COLS[c], v = COLS[c + 1];
+      quad(deck, c === 2 ? ORANGE : c % 2 ? 0x2b2836 : 0x1b1924, [u * p.w, p.y + high, p.z], [u * q.w, q.y + high, q.z], [v * q.w, q.y + high, q.z], [v * p.w, p.y + high, p.z]);
+    }
+    quad(base, GLOW, [-p.w, p.y + low, p.z], [p.w, p.y + low, p.z], [q.w, q.y + low, q.z], [-q.w, q.y + low, q.z]);
+    for (const s of [-1, 1]) {
+      const e = [[s * p.w, p.y + low, p.z], [s * p.w, p.y + high, p.z], [s * q.w, q.y + high, q.z], [s * q.w, q.y + low, q.z]];
+      quad(base, GLOW, ...(s > 0 ? e : e.reverse()));
+    }
+  }
+  for (const [z, turn] of [[-0.27, 0.28], [0.27, -0.08]]) {   // boots and bindings
+    deck.frame.copy(move(0, 0, z, 0, turn, 0));
+    deck.box(0x3b3845, 0.27, 0.018, 0.15, 0, 0.038, 0).add(new THREE.BoxGeometry(0.28, 0.085, 0.115), DARK, move(0.02, 0.088, 0))
+      .add(capsule(0.072, 0.09), DARK, move(-0.03, 0.13, 0), true).box(ORANGE, 0.035, 0.03, 0.13, 0.075, 0.135, 0).box(0x3b3845, 0.04, 0.17, 0.14, -0.125, 0.12, 0, 0, 0, 0.16);
+  }
+  const top = deck.mesh(suit), under = new THREE.Mesh(base.geometry(), glowing);
+  top.receiveShadow = false; top.frustumCulled = under.frustumCulled = false;
+  leaner.add(top, under);
+  bones.board = top; bones.base = under;
+}
+
+// Spots on the snow under the board: a soft shadow, and the glow from the base.
+const spot = (size, color, order) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+    color: linear(color), map: softDot, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.userData.size = size; m.renderOrder = order; m.frustumCulled = false;
+  scene.add(m);
+  return m;
+};
+const shadow = spot([1.5, 2.5], 0x0b0712, 2), underglow = spot([1.5, 2.7], 0xff5f0a, 3);
+
+// The pose is a few numbers. Physics updates them 60 times a second; drawing blends and applies them.
+const newPose = () => ({ lean: 0, bend: 0.4, spin: 0, pitch: 0, twist: 0, air: 0, tuck: 0, tight: 0, load: 0, pace: 0, clock: 0 });
+const pose = newPose(), shown = newPose(), poseSpeed = { lean: 0, bend: 0 };
+
+function stepFigure() {
+  const r = rider, f = pose, flying = !r.grounded, spinning = r.spinStep >= 0;
+  const fast = clamp((r.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1);
+  const height = (r.pos.y - ground.h) * normal.y, rising = r.vel.dot(normal);
+
+  // Lean: up to 35 degrees at full steering and full speed. This spring settles without overshooting.
+  const wanted = flying || spinning ? 0 : Math.sign(r.steer) * Math.sin(Math.min(Math.abs(r.steer), 1) * Math.PI / 2) * LEAN_MAX * (0.62 + 0.38 * fast);
+  poseSpeed.lean += (LEAN_SPRING * LEAN_SPRING * (wanted - f.lean) - 2 * LEAN_SPRING * poseSpeed.lean) * STEP;
+  f.lean = clamp(f.lean + poseSpeed.lean * STEP, -LEAN_MAX, LEAN_MAX);
+
+  // Knees: bend with speed, deep crouch before a jump, stretched in the air, soft just before landing.
+  let bend = 0.20 + 0.36 * fast + 0.18 * f.tuck + 0.12 * Math.abs(f.lean) / LEAN_MAX;
+  if (countdown > 0) bend = 0.34 + 0.05 * Math.sin(f.clock * 2.4) + 0.22 * clamp(1 - countdown / 50, 0, 1);
+  if (r.crouch > 0) bend = 0.92;
+  if (flying) bend = rising < 0 && height < -rising * 0.16 ? 0.30 : 0.02;
+  if (r.leftGround) poseSpeed.bend = -9;
+  if (r.impact > 0) poseSpeed.bend += Math.min(r.impact, 14) * 0.95;
+  const spring = r.crouch > 0 ? 24 : 15;
+  poseSpeed.bend += (spring * spring * (bend - f.bend) - 2 * 0.72 * spring * poseSpeed.bend) * STEP;
+  f.bend += poseSpeed.bend * STEP;
+  if (f.bend < 0 || f.bend > 1) { f.bend = clamp(f.bend, 0, 1); poseSpeed.bend = 0; }
+
+  // In the air the nose lifts a little, but never so far that the tail could touch the snow.
+  const nose = flying ? 0.34 * clamp(1 - r.airTime / 0.42, 0, 1) : 0;
+  f.pitch = Math.min(f.pitch + (nose - f.pitch) * 0.22, Math.asin(clamp(height * 0.8 / BOARD_HALF, 0, 1)));
+
+  const ease = (key, to, rate) => { f[key] += (to - f[key]) * rate; };
+  ease('twist', spinning ? r.spinSide : r.steer, 0.14);
+  ease('air', flying ? 1 : 0, 0.16);
+  ease('tuck', input.tuck && !flying && countdown === 0 ? 1 : 0, 0.10);
+  ease('tight', spinning ? 1 : 0, 0.20);
+  ease('load', r.crouch > 0 ? 1 : 0, 0.25);
+  ease('pace', fast, 0.10);
+  f.spin = r.spinAngle;
+  f.clock += STEP;
+  r.impact = 0; r.leftGround = false;
+}
+
+const J = {};
+for (const k of ['hip', 'chest', 'up', 'faceHip', 'faceChest', 'left', 'hipL', 'hipR', 'footL', 'footR', 'kneeL', 'kneeR', 'armL', 'armR', 'elbowL', 'elbowR', 'handL', 'handR', 'neck', 'pole', 'a', 'b', 'x', 'y', 'z']) J[k] = new THREE.Vector3();
+J.footL.set(-0.02, 0.17, -0.27); J.footR.set(-0.03, 0.17, 0.27);
+const boneBasis = new THREE.Matrix4();
+function setBone(mesh, from, to, front) {       // put a bone at `from`, pointing at `to`, its front side toward `front`
+  J.y.copy(to).sub(from).normalize();
+  J.z.copy(front).addScaledVector(J.y, -front.dot(J.y)).normalize();
+  J.x.crossVectors(J.y, J.z);
+  mesh.position.copy(from);
+  mesh.quaternion.setFromRotationMatrix(boneBasis.makeBasis(J.x, J.y, J.z));
+}
+// Two-bone reach: finds the knee or elbow between a and b, bending toward `pole`. Pulls b in if it is too far.
+function reach(a, b, l1, l2, pole, middle) {
+  J.a.copy(b).sub(a);
+  let d = J.a.length();
+  const far = (l1 + l2) * 0.998;
+  J.a.divideScalar(d);
+  if (d > far) { d = far; b.copy(a).addScaledVector(J.a, d); }
+  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+  J.b.copy(pole).addScaledVector(J.a, -pole.dot(J.a)).normalize();
+  middle.copy(a).addScaledVector(J.a, along).addScaledVector(J.b, Math.sqrt(Math.max(0, l1 * l1 - along * along)));
+}
+const face = (out, angle) => out.set(Math.cos(angle), 0, -Math.sin(angle));   // 0 faces the right edge, 90 degrees faces the nose
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function poseFigure(p) {
+  const leanShare = Math.abs(p.lean) / LEAN_MAX, edge = Math.sign(p.lean) * BOARD_EDGE;
+  // Roll the whole figure over the edge that is cutting the snow, so the board rises instead of sinking.
+  spinner.rotation.set(0, p.spin, 0);
+  leaner.rotation.set(p.pitch, 0, -p.lean);
+  leaner.position.set(edge - edge * Math.cos(p.lean), edge * Math.sin(p.lean) + 0.021 + 0.004 * leanShare, 0);
+
+  // Hips sink and move back as the knees bend, and push toward the inside of the turn.
+  const fold = clamp(p.bend, 0, 1);
+  J.hip.set(-0.03 - 0.17 * fold + Math.sin(p.lean) * 0.07, 0.17 + lerp(0.79, 0.35, fold), -0.02 - 0.05 * p.tuck);
+  face(J.faceHip, 0.32 + p.twist * 0.10);
+  face(J.faceChest, 0.80 - p.twist * 0.30 + p.tuck * 0.15);
+  // The back tips forward with the crouch, and stays a little more upright than the legs in a turn.
+  const tip = lerp(0.10, 0.92, fold) * (1 - 0.45 * p.air) + 0.22 * p.tuck - 0.10 * p.air;
+  J.up.set(0, Math.cos(tip), 0).addScaledVector(J.faceChest, Math.sin(tip)).applyAxisAngle(AXIS_Z, p.lean * 0.38);
+  J.chest.copy(J.hip).addScaledVector(J.up, SPINE);
+  setBone(bones.torso, J.hip, J.chest, J.faceChest);
+  J.pole.copy(J.up).add(J.a.set(0, 1.4, 0)).add(J.hip);
+  setBone(bones.pelvis, J.hip, J.pole, J.faceHip);
+
+  // Legs: feet stay strapped in, knees point over the toes.
+  J.left.set(J.faceHip.z, 0, -J.faceHip.x);
+  J.hipL.copy(J.hip).addScaledVector(J.left, 0.092); J.hipR.copy(J.hip).addScaledVector(J.left, -0.092);
+  for (const s of ['L', 'R']) {
+    J.pole.copy(J.faceHip).addScaledVector(J.left, s === 'L' ? 0.42 : -0.42);
+    J.neck.copy(J['foot' + s]);
+    reach(J['hip' + s], J.neck, THIGH, SHIN, J.pole, J['knee' + s]);
+    J.chest.copy(J.pole);
+    setBone(bones['thigh' + s], J['hip' + s], J['knee' + s], J.chest);
+    setBone(bones['shin' + s], J['foot' + s], J['knee' + s], J.chest);
+  }
+  J.chest.copy(J.hip).addScaledVector(J.up, SPINE);
+
+  // Arms: spread wider as the lean grows and tilted the other way, like someone on a tightrope.
+  J.left.crossVectors(J.up, J.faceChest).normalize();
+  for (const s of ['L', 'R']) {
+    const k = s === 'L' ? 1 : -1, arm = J['arm' + s], hand = J['hand' + s];
+    arm.copy(J.chest).addScaledVector(J.up, -0.055).addScaledVector(J.left, 0.185 * k);
+    const wide = lerp(0.33, 0.47, Math.max(leanShare, p.air)) - 0.16 * p.tuck;
+    const sway = Math.sin(p.clock * 8 + k) * 0.014 * p.pace + Math.sin(p.clock * 2.1 + k * 2) * 0.012;
+    hand.copy(J.left).multiplyScalar(wide * k).addScaledVector(J.faceChest, 0.17 - 0.30 * p.load);
+    hand.y += lerp(-0.24, -0.06, leanShare) + 0.36 * p.air - 0.12 * p.load + 0.05 * p.tuck + sway;
+    hand.applyAxisAngle(AXIS_Z, p.lean * 1.45);
+    J.pole.copy(J.faceChest).multiplyScalar(0.27).addScaledVector(J.left, -0.02 * k).addScaledVector(J.up, -0.16);   // pulled in for a spin
+    hand.lerp(J.pole, p.tight * 0.85).add(arm);
+    J.pole.copy(J.faceChest).multiplyScalar(-0.5); J.pole.y -= 1; J.pole.addScaledVector(J.left, 0.35 * k);
+    reach(arm, hand, UPPER_ARM, FOREARM, J.pole, J['elbow' + s]);
+    setBone(bones['upper' + s], arm, J['elbow' + s], J.faceChest);
+    setBone(bones['fore' + s], J['elbow' + s], hand, J.faceChest);
+  }
+
+  // Head: eyes down the hill, kept closer to level than the body. It looks ahead into a spin.
+  J.neck.copy(J.chest).addScaledVector(J.up, 0.085);
+  J.pole.set(0, 1, 0).applyAxisAngle(AXIS_Z, p.lean * 0.55).addScaledVector(J.up, 0.35).add(J.neck);
+  face(J.a, Math.PI / 2 - 0.16 - p.twist * 0.28);
+  J.hipL.copy(J.a); J.hipL.y = 0.02;
+  setBone(bones.head, J.neck, J.pole, J.hipL);
+}
+
+/* ---------- Snow spray and trails ---------- */
+const SPRAY_COLOR = [0xb9a29a, 0xffffff, 0xd2fffa, 0xf3e2d8, 0xffe9d6].map(c => new THREE.Color(c));   // one per zone
+const SPRAY_MAX = 1200;
+const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_MAX * 3), life: new Float32Array(SPRAY_MAX), fade: new Float32Array(SPRAY_MAX), size: new Float32Array(SPRAY_MAX), next: 0, owed: 0 };
+{
+  const g = new THREE.BufferGeometry();
+  for (const [name, n] of [['position', 3], ['aLook', 2]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(SPRAY_MAX * n), n).setUsage(THREE.DynamicDrawUsage));
+  spray.mesh = new THREE.Points(g, glowMaterial(`
+    attribute vec2 aLook; uniform float uPixels; varying float vA;
+    void main() {
+      vec4 eye = viewMatrix * vec4(position, 1.);
+      float age = 1. - aLook.x, dist = length(eye.xyz);
+      vA = aLook.x > 0. ? smoothstep(0., .08, age) * pow(aLook.x, 1.2) * smoothstep(.9, 3.2, dist) * (aLook.y > .1 ? .42 : 1.) : 0.;
+      gl_Position = vA > 0. ? projectionMatrix * eye : vec4(2., 2., 2., 1.);
+      vec4 nearer = projectionMatrix * vec4(eye.xyz * (1. - min(aLook.y * 1.5 / dist, .5)), 1.);
+      if (vA > 0.) gl_Position.z = nearer.z / nearer.w * gl_Position.w;     // keeps the snow from slicing soft puffs
+      gl_PointSize = max(1.5, aLook.y * (1. + age * 1.6) * uPixels * projectionMatrix[1][1] / dist);
+    }`, `
+    uniform vec3 uColor; varying float vA;
+    void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(uColor, smoothstep(1., .15, r) * vA); }`, {
+    transparent: true, depthWrite: false, uniforms: { uPixels: { value: 400 }, uColor: { value: new THREE.Color() } } }));
+  spray.mesh.frustumCulled = false; spray.mesh.renderOrder = 6;
+  scene.add(spray.mesh);
+}
+const any = (lo, hi) => lo + Math.random() * (hi - lo);
+function throwSnow(along, across, outward, upward, carry) {
+  const i = spray.next, k = i * 3, r = rider;
+  spray.next = (i + 1) % SPRAY_MAX;
+  tmp.copy(r.pos).addScaledVector(forward, along).addScaledVector(side, across).addScaledVector(normal, 0.04).toArray(spray.at, k);
+  tmp.copy(r.vel).multiplyScalar(carry).addScaledVector(side, outward).addScaledVector(normal, upward).toArray(spray.v, k);
+  spray.life[i] = 1; spray.fade[i] = 1 / any(0.30, 0.75);
+  spray.size[i] = Math.random() < 0.45 ? any(0.20, 0.60) : any(0.03, 0.08);       // soft clouds and small grains
+}
+function stepSpray() {
+  const { at, v, life, fade } = spray, r = rider;
+  for (let i = 0, k = 0; i < SPRAY_MAX; i++, k += 3) {
+    if (life[i] <= 0) continue;
+    life[i] -= fade[i] * STEP;
+    v[k] *= 0.975; v[k + 1] = v[k + 1] * 0.975 - 11 * STEP; v[k + 2] *= 0.975;
+    at[k] += v[k] * STEP; at[k + 1] += v[k + 1] * STEP; at[k + 2] += v[k + 2] * STEP;
+  }
+  if (!r.grounded || countdown > 0) return;
+  const fast = clamp(r.speed / SPEED_MAX, 0, 1), edge = Math.abs(pose.lean) / LEAN_MAX, skid = Math.min(Math.abs(r.slip) / 8, 1), s = Math.sign(pose.lean) || 1;
+  spray.owed += fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0);
+  for (; spray.owed >= 1; spray.owed--) {
+    // Snow leaves the edge that is cutting and flies to the outside of the turn.
+    const power = 0.25 + edge + skid * 0.6;
+    throwSnow(any(-0.75, edge > 0.3 ? 0.55 : -0.3), s * 0.12 * edge + any(-0.06, 0.06), -s * any(0.5, 5.2) * power * (0.35 + edge), any(0.6, 4.2) * power, any(0.45, 0.82));
+  }
+}
+function landingSpray(impact) {
+  for (let i = 0, n = Math.min(90, impact * 9); i < n; i++) throwSnow(any(-0.8, 0.7), any(-0.15, 0.15), any(-3.6, 3.6), any(0.6, 3.4), any(0.5, 0.95));
+}
+
+// Two glowing lines left by the board's edges. Each keeps its last points and fades with distance.
+const TRAIL_POINTS = 60, TRAIL_GAP = 0.4;
+const trails = { at: new Float32Array(TRAIL_POINTS * 6), on: new Uint8Array(TRAIL_POINTS), head: 0, last: new THREE.Vector3() };
+{
+  const g = new THREE.BufferGeometry(), rows = TRAIL_POINTS + 1, index = [];
+  for (let t = 0; t < 2; t++) for (let i = 0; i < rows - 1; i++) { const a = (t * rows + i) * 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setIndex(index);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * 12), 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(rows * 4), 1).setUsage(THREE.DynamicDrawUsage));
+  trails.mesh = new THREE.Mesh(g, glowMaterial(`
+    attribute float aFade; varying float vFade;
+    void main() { vFade = aFade; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `
+    varying float vFade;
+    void main() { gl_FragColor = vec4(mix(vec3(.62, .17, .10), vec3(1., .56, .16), vFade), smoothstep(0., .75, vFade) * .92); }`, {
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  trails.mesh.frustumCulled = false; trails.mesh.renderOrder = 4;
+  scene.add(trails.mesh);
+}
+const trailSide = new THREE.Vector3(), trailSpot = new THREE.Vector3();
+function trailPoint(pos, vel, tail, out, o) {     // where the two lines touch the snow, `tail` meters behind the middle
+  trailSide.set(-vel.z, 0, vel.x);
+  if (trailSide.lengthSq() < 1e-6) trailSide.set(1, 0, 0);
+  trailSide.normalize();
+  const apart = 0.115 + 0.35 * Math.abs(Math.sin(rider.yaw - Math.atan2(vel.x, -vel.z)));   // a sideways board leaves wider lines
+  trailSpot.set(pos.x - trailSide.z * tail, 0, pos.z + trailSide.x * tail);
+  for (const s of [-1, 1]) {
+    const x = trailSpot.x + trailSide.x * apart * s, z = trailSpot.z + trailSide.z * apart * s;
+    out[o++] = x; out[o++] = drawnY(x, z) + 0.02; out[o++] = z;
+  }
+}
+function stepTrails() {
+  const r = rider;
+  if (r.pos.distanceTo(trails.last) < TRAIL_GAP && trails.on[trails.head] === +r.grounded) return;
+  trails.last.copy(r.pos);
+  trails.head = (trails.head + 1) % TRAIL_POINTS;
+  trails.on[trails.head] = r.grounded && countdown === 0 ? 1 : 0;
+  trailPoint(r.pos, r.vel, 0.62, trails.at, trails.head * 6);
+}
+const trailNow = new Float32Array(6);
+function drawTrails(pos) {
+  const g = trails.mesh.geometry, p = g.attributes.position.array, f = g.attributes.aFade.array, rows = TRAIL_POINTS + 1;
+  trailPoint(pos, rider.vel, 0.45, trailNow, 0);
+  for (let t = 0; t < 2; t++) for (let i = 0; i < rows; i++) {
+    const k = (trails.head - i + 1 + TRAIL_POINTS) % TRAIL_POINTS, from = i ? trails.at : trailNow, a = (i ? k * 6 : 0) + t * 3, v = (t * rows + i) * 2;
+    const on = i ? trails.on[k] : rider.grounded && countdown === 0 ? 1 : 0, fade = on * (1 - i / rows), w = 0.034 * (0.5 + 0.5 * (1 - i / rows));
+    for (const s of [0, 1]) {
+      p[(v + s) * 3] = from[a] + trailSide.x * w * (s * 2 - 1); p[(v + s) * 3 + 1] = from[a + 1]; p[(v + s) * 3 + 2] = from[a + 2] + trailSide.z * w * (s * 2 - 1);
+      f[v + s] = fade;
+    }
+  }
+  g.attributes.position.needsUpdate = g.attributes.aFade.needsUpdate = true;
+}
+function drawSpray(part) {
+  const g = spray.mesh.geometry, p = g.attributes.position.array, l = g.attributes.aLook.array, back = (1 - part) * STEP, { at, v, life, size } = spray;
+  for (let i = 0, k = 0; i < SPRAY_MAX; i++, k += 3) {
+    l[i * 2] = Math.max(0, life[i]); l[i * 2 + 1] = size[i];
+    if (life[i] > 0) { p[k] = at[k] - v[k] * back; p[k + 1] = at[k + 1] - v[k + 1] * back; p[k + 2] = at[k + 2] - v[k + 2] * back; }
+  }
+  g.attributes.position.needsUpdate = g.attributes.aLook.needsUpdate = true;
+  const u = spray.mesh.material.uniforms;
+  const zone = zoneMix(-figure.position.z);
+  u.uColor.value.copy(SPRAY_COLOR[zone.ai]).lerp(SPRAY_COLOR[zone.bi], zone.t);
+  u.uPixels.value = renderer.domElement.height / 2;
+}
+
+/* ---------- Countdown ---------- */
+const COUNT_STEP = 60, GO_TIME = 48;             // updates per number, and how long GO stays up
+let countdown = 0, going = 0;
+const countBox = document.getElementById('count'), countText = document.getElementById('count-text'), countRing = document.getElementById('count-ring');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function drawCountdown(mix) {
+  const on = countdown > 0 || going > 0;
+  if (countBox.hidden === on) countBox.hidden = !on;
+  if (!on) return;
+  const label = countdown > 0 ? String(Math.ceil(countdown / COUNT_STEP)) : 'GO!';
+  if (countText.textContent !== label) countText.textContent = label;
+  const t = countdown > 0 ? clamp(1 - ((countdown - 1) % COUNT_STEP + 1 - mix) / COUNT_STEP, 0, 1) : clamp(1 - (going - mix) / GO_TIME, 0, 1);
+  const arrive = 1 - Math.pow(1 - clamp(t / 0.28, 0, 1), 3), leave = clamp((t - 0.78) / 0.22, 0, 1);
+  countText.style.opacity = Math.min(clamp(t / 0.10, 0, 1), 1 - leave);
+  countText.style.transform = calm.matches ? 'none' : `scale(${(1.7 - 0.7 * arrive - 0.12 * leave).toFixed(3)})`;
+  countBox.classList.toggle('go', countdown <= 0);
+  countBox.style.opacity = countdown > 0 ? 1 : 1 - leave;
+  countRing.style.strokeDashoffset = countdown > 0 ? t : 0;
 }
 
 /* ---------- Camera ---------- */
@@ -1280,13 +1683,13 @@ const view = {
 };
 const travel = new THREE.Vector3(), camGround = {};
 function stepCamera(smooth) {
-  travel.copy(rider.vel);
+  travel.copy(rider.speed > 0.01 ? rider.vel : forward);
   travel.y = ground.hx * travel.x + ground.hz * travel.z;   // direction of travel along the slope
   travel.normalize();
   view.offset.lerp(tmp.copy(travel).multiplyScalar(-CAM_BACK).addScaledVector(normal, CAM_UP), smooth);
   view.aim.lerp(tmp.copy(travel).multiplyScalar(9).addScaledVector(normal, 1), smooth);
   view.air += (rider.pos.y - ground.h - view.air) * smooth;
-  const fast = (rider.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+  const fast = clamp((rider.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1);
   view.fov += (FOV_MIN + (FOV_MAX - FOV_MIN) * fast - view.fov) * smooth;
 
   tmp.set(rider.pos.x, ground.h + view.air, rider.pos.z);
@@ -1299,25 +1702,30 @@ function stepCamera(smooth) {
 // Physics always runs at 60 updates a second. Each frame is drawn between the last two updates,
 // so motion stays smooth on any screen refresh rate.
 const snapshot = () => ({
-  pos: new THREE.Vector3(), quat: new THREE.Quaternion(), cam: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0,
+  pos: new THREE.Vector3(), quat: new THREE.Quaternion(), cam: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0, pose: newPose(),
 });
 const before = snapshot(), after = snapshot();
 function record(s) {
   s.pos.copy(rider.pos); s.quat.copy(rider.quat); s.cam.copy(view.pos); s.look.copy(view.look); s.fov = view.fov;
+  Object.assign(s.pose, pose);
 }
 
 // Where a zone starts once its 80 m fade is over.
 const zoneEntry = n => n > 1 ? FADES[n - 2][1] + 4 : 0;
-function reset(from = 0) {
-  Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0 });
+function reset(from = 0) {       // from the top there is a countdown; zone keys start moving at once
+  Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
+    crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
+  countdown = from ? 0 : 3 * COUNT_STEP; going = 0;
   rider.pos.set(CENTER, 0, -from);
   readGround();
   rider.pos.y = ground.h;
-  rider.vel.copy(forward).multiplyScalar(SPEED_MIN);
-  limitSpeed();
+  rider.vel.copy(forward).multiplyScalar(rider.slowest);
+  if (from) limitSpeed(); else rider.speed = 0;
   basis.makeBasis(side, normal, tmp.copy(forward).negate());
   rider.quat.setFromRotationMatrix(basis);
-  input.jump = 0;
+  input.jumpAsked = input.jumpHeld = false; input.spin = 0;
+  Object.assign(pose, newPose()); poseSpeed.lean = poseSpeed.bend = 0;
+  spray.life.fill(0); spray.owed = 0; trails.on.fill(0); trails.last.copy(rider.pos);
   view.air = 0;
   stepCamera(1);
   chunks.update(rider.pos.x, rider.pos.z, true);
@@ -1326,17 +1734,32 @@ function reset(from = 0) {
 
 const look = new THREE.Vector3(), shadowGround = {};
 function draw(mix) {
-  box.position.lerpVectors(before.pos, after.pos, mix);
-  box.quaternion.copy(before.quat).slerp(after.quat, mix);
+  figure.position.lerpVectors(before.pos, after.pos, mix);
+  figure.quaternion.copy(before.quat).slerp(after.quat, mix);
+  for (const k in shown) shown[k] = before.pose[k] + (after.pose[k] - before.pose[k]) * mix;
+  poseFigure(shown);
   camera.position.lerpVectors(before.cam, after.cam, mix);
   camera.lookAt(look.lerpVectors(before.look, after.look, mix));
   camera.fov = before.fov + (after.fov - before.fov) * mix;
   camera.updateProjectionMatrix();
 
-  terrain(box.position.x, box.position.z, shadowGround);
+  const at = figure.position;
+  drawTrails(at);
+  terrain(at.x, at.z, shadowGround);
+  const snow = drawnY(at.x, at.z), high = Math.max(0, at.y - shadowGround.h);
   tmp.set(-shadowGround.hx, 1, -shadowGround.hz).normalize();
-  shadow.position.set(box.position.x, shadowGround.h, box.position.z).addScaledVector(tmp, 0.05);
-  shadow.quaternion.setFromUnitVectors(THREE.Object3D.DefaultUp, tmp);
+  at.y += snow - shadowGround.h;
+  // Both spots follow the slope under the board, and get wider and fainter as it climbs.
+  for (const s of [shadow, underglow]) {
+    const grow = 1 + high * 0.45;
+    s.position.set(at.x, snow, at.z).addScaledVector(tmp, 0.03);
+    s.quaternion.copy(figure.quaternion).multiply(spinner.quaternion);
+    s.scale.set(s.userData.size[0] * grow, 1, s.userData.size[1] * grow);
+  }
+  shadow.material.opacity = 0.78 / (1 + high * 0.35);
+  underglow.material.opacity = 0.55 / (1 + high * 0.45);
+  drawSpray(mix);
+  drawCountdown(mix);
   updateWorld(performance.now() / 1000);
   renderer.render(scene, camera);
 }
@@ -1360,7 +1783,7 @@ function updateReadout(fps) {
   cells['Speed'].textContent = rider.speed.toFixed(1) + ' m/s';
   cells['Slope'].textContent = rider.slope.toFixed(1) + '°';
   cells['Steering'].textContent = rider.steer.toFixed(2);
-  cells['Board'].textContent = !rider.grounded ? 'air' : rider.drifting ? 'drift' : 'carve';
+  cells['Board'].textContent = countdown > 0 ? 'ready' : rider.spinStep >= 0 ? 'spin' : !rider.grounded ? 'air' : rider.drifting ? 'drift' : 'carve';
   cells['Chunks ahead'].textContent = rowsAhead();
   cells['Distance'].textContent = Math.round(metersRidden(-rider.pos.z)) + ' m';
 }
@@ -1374,7 +1797,11 @@ function frame(now) {
   last = now;
   while (owed >= STEP) {
     record(before);
-    stepRider();
+    if (countdown > 0) { if (--countdown === 0) going = GO_TIME; }
+    else { stepRider(); if (going > 0) going--; }
+    stepFigure();
+    stepSpray();
+    stepTrails();
     stepCamera(CAM_SMOOTH);
     record(after);
     if (-rider.pos.z > RUN_END) reset();        // over the bow: start again at the top
@@ -1391,7 +1818,7 @@ function frame(now) {
   stats.workMs = performance.now() - start;
 }
 
-window.game = { rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, box, ground };
+window.game = { rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, pose, ground };
 // Draw every zone once before the clock starts, so nothing has to compile or upload mid-run.
 for (let n = 5; n >= 1; n--) { reset(zoneEntry(n)); warmUp = true; draw(1); warmUp = false; }
 const askedZone = parseInt(new URLSearchParams(location.search).get('zone'), 10);
