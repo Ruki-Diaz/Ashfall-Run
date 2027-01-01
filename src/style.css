@@ -54,6 +54,10 @@
   #combo-n { font: italic 800 30px/1 var(--face); }
   #combo .track { grid-column: 1 / -1; height: 5px; margin-top: 4px; background: rgba(255, 255, 255, .22); transform: skewX(-24deg); visibility: hidden; }
   #combo-left { display: block; height: 100%; background: #ffc53d; transform-origin: right; }
+  .coin { display: block; flex: none; }
+  #coins { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; font: italic 800 34px/1 var(--face); font-variant-numeric: tabular-nums lining-nums; } #coins .coin { width: 28px; height: 28px; }
+  #coins.a .coin { animation: clink-a .26s ease-out; } #coins.b .coin { animation: clink-b .26s ease-out; }
+  @keyframes clink-a { 30% { transform: scale(1.38) rotate(-14deg); filter: brightness(1.5); } } @keyframes clink-b { 30% { transform: scale(1.38) rotate(-14deg); filter: brightness(1.5); } }
   #combo.on { opacity: 1; } #combo.on #combo-n { color: #ffc53d; } #combo.on .track { visibility: visible; }
   #speed { position: absolute; left: max(28px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 190px; }
   #speed-n { font: italic 800 104px/.8 var(--face); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.02em; margin-left: -4px; }
@@ -81,7 +85,7 @@
   @media (max-width: 1240px) { #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } }
   kbd { display: inline-block; min-width: 1.1em; margin-right: 5px; padding: 2px 7px; text-align: center; font: 700 16px/1.25 var(--face); color: var(--plum); background: #fff; border-radius: 4px; text-shadow: none; }
 
-  #end { position: fixed; inset: 0; display: grid; align-content: center; overflow: auto; touch-action: pan-y; z-index: 2; padding: 24px max(24px, calc(50vw - 430px)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
+  #end { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; overflow: auto; touch-action: pan-y; z-index: 2; padding: 24px max(24px, calc(50vw - 430px)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
   #end.safe { color: #fff; background: linear-gradient(100deg, rgba(42, 24, 52, .93), rgba(42, 24, 52, .72) 60%, rgba(42, 24, 52, .35)); }
   @keyframes arrive { from { opacity: 0; } }
   #end header { position: relative; z-index: 0; }
@@ -99,6 +103,12 @@
   #end-score { display: block; font: italic 800 86px/.85 var(--face); font-variant-numeric: lining-nums tabular-nums; }
   #end dl { display: flex; gap: 30px; margin: 0; }
   #end dt { font-size: 18px; opacity: .82; } #end dd { margin: 0; font: italic 800 32px/1.1 var(--face); }
+  /* This run's coins roll over into the wallet, on a slanted strip like the buttons. */
+  #haul { position: relative; justify-self: start; display: flex; align-items: center; gap: 9px; height: 58px; margin: 0 0 26px 5px; padding: 0 24px 0 18px; color: #fff; white-space: nowrap; font-size: 18px; isolation: isolate; }
+  #haul::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); background: linear-gradient(90deg, #4a2a5c, var(--plum)); box-shadow: inset 5px 0 0 #ffc53d; } #end.safe #haul::before { background: rgba(250, 247, 253, .13); box-shadow: inset 5px 0 0 #ffc53d, inset 0 0 0 2px rgba(255, 255, 255, .16); }
+  #haul .coin { width: 34px; height: 34px; } #haul b { font: italic 800 34px/1 var(--face); font-variant-numeric: lining-nums tabular-nums; } #haul-n { color: #ffd257; } #haul em { font-style: normal; } #haul i { flex: none; width: 11px; height: 11px; margin: 0 11px 0 7px; border: solid #ffc53d; border-width: 4px 4px 0 0; transform: rotate(45deg); }
+  #haul.rolling .coin { animation: flip .34s linear infinite; } #haul.done #wallet-n { animation: paid .5s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes flip { 50% { transform: scaleX(.12); } } @keyframes paid { 25% { color: #ffd257; transform: scale(1.28); } }
   #again:focus-visible { outline-color: var(--plum); } #end.safe #again:focus-visible { outline-color: #fff; }
   #end .hint { margin: 12px 0 0; font-size: 18px; opacity: .82; }
   @media (max-width: 760px) {
@@ -108,9 +118,14 @@
     #chase { top: 182px; } #speed { left: 16px; width: 140px; } #speed-n { font-size: 74px; }
     #points { left: 0; right: 0; margin: 0; justify-items: center; } .pop { font-size: 18px; } .pop b { font-size: 32px; }
     #keys { display: none; } #end { font-size: 18px; } #end dl { flex-wrap: wrap; gap: 10px 24px; } #end-score { font-size: 64px; }
+    /* Narrow: the label of the left number goes, the coin beside it says enough. */
+    #haul { gap: min(8px, 2vw); height: 52px; padding: 0 18px 0 14px; font-size: min(18px, 4.3vw); } #haul b { font-size: min(32px, 7.6vw); } #haul .coin { width: 30px; height: 30px; } #haul-n + span { display: none; } #haul i { margin: 0 6px 0 2px; } #haul { max-width: calc(100% - 10px); box-sizing: border-box; } #haul.full span { display: none; }
   }
-  @media (max-height: 560px) { #score-n { font-size: 46px; } #speed-n { font-size: 70px; } #end-title { font-size: 72px; } #drift { height: 30px; } #end-text { margin: 8px 0; } #end .result { margin: 10px 0 14px; } #end-line { display: none !important; } }
-  @media (prefers-reduced-motion: reduce) { #end, #end.buried #end-title { animation-name: none; } .pop.a { animation-name: fade-a; } .pop.b { animation-name: fade-b; } }
+  @media (max-width: 420px) { #haul em { display: none; } }
+  @media (max-width: 380px) { #haul { padding: 0 14px 0 12px; } #haul b { font-size: 6.9vw; } }
+  @media (max-height: 780px) and (orientation: landscape) { #end { padding-block: 16px; } #end-title { font-size: clamp(72px, 15.5vmin, 120px); } #end .result { margin: 14px 0 18px; } #haul { margin-bottom: 20px; } }
+  @media (max-height: 560px) { #haul { height: 50px; margin-bottom: 18px; } #score-n { font-size: 46px; } #speed-n { font-size: 70px; } #end-title { font-size: 72px; } #drift { height: 30px; } #end-text { margin: 8px 0; } #end .result { margin: 10px 0 14px; } #end-line { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #end, #end.buried #end-title, #coins .coin { animation-name: none !important; } .pop.a { animation-name: fade-a; } .pop.b { animation-name: fade-b; } }
   @keyframes fade-a { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } @keyframes fade-b { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
   html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #curtain { background: var(--plum); z-index: 6; transition: opacity .25s; } #curtain.on { opacity: 1; }
@@ -170,7 +185,10 @@
   #trace.a { animation: trace-a .42s ease-out; } #trace.b { animation: trace-b .42s ease-out; }
   @keyframes trace-a { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
   @keyframes trace-b { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
-  @media (orientation: portrait) { .touch #count { top: 38%; } }
+  @media (orientation: portrait) { .touch #count { top: 38%; } .touch #note { top: calc(var(--top) + 218px); } }
+  /* Narrow phones: the warning moves to the left, clear of the coins on the right. */
+  @media (max-width: 400px) and (orientation: portrait) { .touch #chase { left: 0; transform: none; font-size: 18px; } .touch #chase.danger { left: 5px; transform: skewX(-10deg); } .touch #coins { font-size: 29px; gap: 7px; } .touch #coins .coin { width: 25px; height: 25px; } }
+  @media (max-height: 600px) and (orientation: portrait) { .touch #points { top: 42%; } }
   #note { position: fixed; z-index: 6; left: var(--left); right: var(--right); top: calc(var(--top) + 196px); margin: 0 auto; width: fit-content; max-width: 26em; padding: 11px 18px 12px; font: 600 19px/1.3 var(--face); color: var(--plum); background: var(--snow); transform: skewX(-10deg) translateY(-10px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; }
   #note.on { opacity: 1; visibility: visible; transform: skewX(-10deg); }
 
@@ -246,26 +264,27 @@
   /* The result on a tall phone: the buttons stay down where the thumb is. */
   @media (orientation: portrait) {
     .touch #start .mute { top: auto; right: calc(max(6vw, env(safe-area-inset-right)) + 9px); bottom: calc(max(5.5vh, env(safe-area-inset-bottom)) + 96px); background: rgba(250, 247, 253, .15); } .touch #start p { padding-right: 76px; }      /* beside the text, clear of the title */
-    .touch #end { align-content: stretch; grid-template-rows: auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 15vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
-    .touch #end-title { font-size: min(27vw, 150px); } .touch #end-score { font-size: 76px; } .touch #end .result { align-content: start; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
+    .touch #end { align-content: stretch; grid-template-rows: auto auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 9vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
+    .touch #end-title { font-size: min(27vw, 150px); } .touch #end.safe #end-title { font-size: min(23vw, 130px); } .touch #end-score { font-size: 72px; } .touch #end .result { align-content: start; margin: 18px 0; } .touch #haul { margin-bottom: 20px; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
   }
   /* Short phones: the same, a size smaller. */
   @media (max-height: 740px) and (orientation: portrait) {
-    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 14px 0 18px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
+    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 12px 0 14px; } .touch #haul { height: 46px; margin-bottom: 16px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
     #lesson-card { bottom: var(--low); } #lesson h2 { font-size: min(9vw, 34px); } #lesson { font-size: 17px; } #lesson #art { width: 116px; } #lesson:not(.tilt, .drag) #art { width: 92px; }
     #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
     #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }
   }
+  @media (max-height: 700px) and (orientation: portrait) { .touch #end-text { margin-bottom: 4px; } .touch #end.safe header { padding-top: calc(var(--top) + 58px); } .touch #end .doors .to-menu { min-height: 48px; } }
   /* The smallest phones. */
   @media (max-height: 600px) and (orientation: portrait) {
     .touch #start { font-size: 17px; } .touch #end { font-size: 16px; padding-bottom: calc(var(--low) + 4px); } .touch #end.buried header { padding-top: var(--top); } .touch #end-text { margin: 8px 0 10px; } .touch #end .result { margin: 10px 0 12px; gap: 10px; } .touch #end-score { font-size: 50px; }
-    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #end .doors .to-menu { min-height: 48px; }
+    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #end .doors .to-menu { min-height: 48px; } .touch #haul { height: 42px; margin-bottom: 12px; } .touch #end.safe #end-text { margin: 8px 0 2px; }
   }
   /* A phone on its side: everything in two columns. */
   @media (max-height: 480px) and (orientation: landscape) {
-    .touch #start h1 br { display: none; } .touch #end .doors { display: flex; } .touch #end .doors .action { min-height: 54px; padding: 0 26px; font-size: 24px; } .touch #end .doors #again { font-size: 28px; }
+    #end { padding-block: 14px; } #end-title { font-size: min(72px, 16vh); } #haul { height: 46px; margin-bottom: 14px; } .touch #start h1 br { display: none; } .touch #end .doors { display: flex; } .touch #end .doors .action { min-height: 54px; padding: 0 26px; font-size: 24px; } .touch #end .doors #again { font-size: 28px; }
     .touch #way { left: calc(var(--left) + 150px); right: calc(var(--right) + 250px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 76px); } .touch #chase { top: 110%; }
-    #note { top: calc(var(--top) + 84px); } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
+    #note { top: calc(var(--top) + 84px); left: calc(var(--left) + 120px); right: calc(var(--right) + 170px); } .touch #points { top: 43%; } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
     .touch #start { padding-inline: calc(var(--left) + 14px) calc(var(--right) + 14px); } .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
     .sheet h1, #settings h1 { font-size: 64px; } #settings { gap: 6px; font-size: 17px; } #settings h1 { font-size: 52px; } #settings .stack { grid-template-columns: 1fr 1fr; gap: 10px 40px; } #tilt-part { grid-row: span 2; gap: 8px; } #settings-done { align-self: end; }
     #settings .action { min-height: 54px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 62px; font-size: 30px; } #levels label { height: 50px; } legend { font-size: 19px; margin-bottom: 6px; } .ends { font-size: 16px; margin-top: 2px !important; }

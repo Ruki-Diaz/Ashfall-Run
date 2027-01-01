@@ -44,6 +44,8 @@ const RECIPES = {
   }],
   // It whips past your ear, and two clear bells say it counted.
   near: [0.75, c => { hiss(c, { from: 3400, to: 600, seconds: 0.36, attack: 0.06, level: 1.1, q: 1.3 }); for (const [at, f, level] of [[0.03, 1174.7, 0.32], [0.11, 1760, 0.36]]) { tone(c, { at, from: f, seconds: 0.55, level }); tone(c, { at, from: f * 2.76, seconds: 0.16, level: level * 0.25 }); } }],
+  // A struck gold coin: a short click and a bright ring that is not quite in tune with itself, as metal is.
+  coin: [0.42, c => { hiss(c, { from: 6200, seconds: 0.02, level: 0.5, q: 1.5 }); for (const [times, level, seconds] of [[1, 1, 0.40], [1.504, 0.55, 0.30], [2.74, 0.26, 0.16], [4.1, 0.12, 0.08]]) tone(c, { from: 1318.5 * times, seconds, level, attack: 0.002 }); }],
   // The rock breaks on you: a crack, a blow, and bits skittering off.
   crash: [0.95, c => {
     hiss(c, { from: 2400, to: 700, seconds: 0.16, level: 2.2, q: 0.6 }); tone(c, { from: 170, to: 48, seconds: 0.30, level: 0.5 }); tone(c, { from: 520, to: 170, seconds: 0.18, level: 0.4, type: 'square' });
@@ -55,8 +57,8 @@ const RECIPES = {
   go: [0.95, c => { for (const [f, level] of [[880, 1], [1318.5, 0.55], [1760, 0.35]]) tone(c, { from: f, seconds: 0.9, level }); hiss(c, { from: 900, to: 3600, seconds: 0.4, attack: 0.05, level: 0.5 }); }],
 };
 // How hard each one is pushed. It makes blows denser, and adds the higher tones a phone speaker needs to play them.
-const DRIVE = { jump: 1.3, land: 2.4, bomb: 3.2, near: 1.4, crash: 3.6, buried: 2.2, count: 1, go: 1 };
-const LEVEL = { jump: 0.66, land: 0.60, bomb: 0.95, near: 0.72, crash: 0.95, buried: 0.90, count: 0.46, go: 0.52 };
+const DRIVE = { jump: 1.3, land: 2.4, bomb: 3.2, near: 1.4, coin: 1.1, crash: 3.6, buried: 2.2, count: 1, go: 1 };
+const LEVEL = { jump: 0.66, land: 0.60, bomb: 0.95, near: 0.72, coin: 0.34, crash: 0.95, buried: 0.90, count: 0.46, go: 0.52 };
 async function cook(name) {
   const [seconds, recipe] = RECIPES[name], ctx = new OfflineAudioContext(1, Math.ceil(seconds * RATE), RATE);
   recipe(ctx);

@@ -13,6 +13,7 @@ import './harbor.js';
 import './ship.js';
 import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, shadow, spinner, spots, underglow } from './figure.js';
 import { dust } from './dust.js';
+import { coins, drawCoins, resetCoins, showCoins, stepCoins, useCoins } from './coins.js';
 import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dropFingers, framePhone, goOn, lesson, pauseRun, phone, playOnPhone, restart, stayAwake, stepPhone, usePhone } from './phone.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
@@ -409,7 +410,7 @@ function drawCountdown(mix) {
 
 /* ---------- Score ---------- */
 const COMBO_STEPS = 180;                         // any score within 3 s of the last one counts double
-const run = { phase: 'menu', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '' };
+const run = { phase: 'menu', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, coins: 0, fastest: 0, ended: 0, how: '' };
 function addScore(points, label) {
   const double = run.combo > 0;
   run.score += points * (double ? 2 : 1);
@@ -822,6 +823,7 @@ function showEnd() {
   write($('end-best'), run.score > old && run.score > 0 ? 'Your best score yet' : `Your best is ${number(best)}`);
   write($('end-speed'), run.fastest.toFixed(0) + ' m/s'); write($('end-near'), String(run.nearMisses)); write($('end-tricks'), String(run.tricks)); write($('end-hits'), String(run.hits));
   moveEndLine(d, buried ? d : avalanche.d);
+  showCoins();
   $('end').hidden = false; $('hud').classList.add('away');
   if (!document.body.classList.contains('touch')) $('again').focus({ preventScroll: true });
 }
@@ -877,6 +879,7 @@ usePhone({
   whereNow: () => { const zone = zoneMix(-rider.pos.z); return `${(zone.t > 0.5 ? zone.b : zone.a).name}, ${number(run.score)} points`; },
   restLine: () => moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d),
 });
+useCoins({ rider, run, bombs, normal, emit, any, share: SHARE, markAt: FLIGHT - WARNING, clock: () => clock });
 
 /* ---------- World: everything that follows the rider's position ---------- */
 let worldTime = 0;
@@ -959,6 +962,7 @@ function reset(from = 0) {       // from the top there is a countdown; further d
   $('end').hidden = true; $('start').hidden = true; $('hud').classList.remove('away');
   for (const p of pops) p.el.className = 'pop';
   rider.pos.set(CENTER, 0, -from);
+  resetCoins();
   readGround();
   rider.pos.y = ground.h;
   rider.vel.copy(forward).multiplyScalar(rider.slowest);
@@ -1006,6 +1010,7 @@ function draw(mix, dt = 0) {
   drawSpray(mix);
   drawCountdown(mix);
   drawBombs(mix);
+  drawCoins(at, warmUp);
   drawAvalanche(mix, clock);
   drawWind();
   drawHud(dt);
@@ -1052,6 +1057,7 @@ function tick() {
     stepRider();
     if (run.phase === 'ending' && run.how === 'buried') rider.vel.multiplyScalar(0.96);
     stepBombs();
+    stepCoins();
     stepAvalanche();
     if (going > 0) going--;
     if (run.combo > 0) run.combo--;
@@ -1129,7 +1135,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
+  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;

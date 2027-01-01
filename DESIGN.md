@@ -49,15 +49,28 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Speed:** the camera shakes more the faster you go, and wind lines show at the screen edges above 30 m/s.
 - **Vibration:** on hits and when the avalanche wins, on phones that support it. iPhones do not.
 - **Landing:** the camera dips about 20 cm and springs back.
-- **HUD:** speed, score, combo, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
+- **HUD:** speed, score, combo, coins, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
 - **Reduced motion:** shake and wind lines are off when the system asks for less motion.
+
+## Coins
+
+- **How many:** at most 150 on a full run. 132 lie at fixed places: lava field 44, forest 36, ice cave 18, harbor 18, ship deck 16. Up to 18 more come with bombs.
+- **Lines** (3.4 m between coins) lead to the track edges. **Waves** (6 m between coins) swing 2.6 to 2.8 m to both sides.
+- **Arcs** have the shape of a jump at the cruise speed of that slope. The three middle coins are too high to reach from the snow. There are seven arcs.
+- **Bomb marks:** bombs 3, 8, 13, 18, 23 and 28 carry three coins on the ring of their mark, 2.6 m from the middle: close enough for a near miss, just clear of the rock. They appear together with the mark. A bomb that lands on other coins throws them out to its ring.
+- **Picking up:** within 1.2 m to the side of the body and 0.7 m above or below it. Coins picked up within 1.1 s of each other climb a scale.
+- **Points:** coins do not count for the score or the combo. They are only money.
+- **Wallet:** a coin is yours when you touch it, also after Restart, Main menu or being buried. It is written down when the run ends or is left, and when the page is hidden or closes. The result screen counts this run's coins into the wallet.
+- **Not in** the practice ride, and not behind the title on the start screen.
+- **Look:** gold with the sign of a mountain with a crater, a pool of gold light below that shows how high a coin hangs. With reduced motion they do not spin.
+- **Test rides** started with `?zone` or `?speed` save nothing: no coins, no best score, no settings.
 
 ## Sound
 
 - **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
 - **Board:** a scrape that grows with the lean, a skid or the brake, and stops in the air. Sand, snow, ice, cobbles and steel each have their own pitch.
 - **Avalanche:** a murmur from about 100 m that becomes a roar right behind you.
-- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a hit by a rock, being buried, and a beep for 3, 2, 1 with a chord for GO.
+- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, and a beep for 3, 2, 1 with a chord for GO.
 - **Slow motion:** wind and board drop in pitch with it.
 - **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
 - **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident. The choice is remembered.
@@ -71,7 +84,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown.
-- **Game over:** score, best score, top speed, near misses, tricks and hits, with Try again and Main menu buttons.
+- **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons.
 
 ## Controls
 
@@ -109,14 +122,15 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
+- **Storage:** the best score, the coins, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
 - **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
 - Target 60 fps on a mid-range phone.
-- Nothing is created during a run. Trees, particles, bombs, popups and 72 track chunks are fixed pools that get reused.
+- Nothing is created during a run. Trees, particles, bombs, coins, popups and 72 track chunks are fixed pools that get reused.
+- Coins cost two draw calls, and one more where the ship's deck mirrors them. They spin, appear and fly to the rider in the shader.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.
 - **Lighter picture on phones and tablets:** pixel ratio at most 1.5, a quarter of the shadow pixels, glow blurred at quarter size, half the smoke, sparks, snow and dust, and simple trees from 95 m.
 - On phones the speed check also looks every 3 seconds during a run, and softens the picture if 1 in 10 frames came late.
@@ -142,7 +156,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | Step | What | Numbers | State |
 |---|---|---|---|
 | 0 | Baseline and this plan | | Done |
-| 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | |
+| 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | Done |
 | 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | |
 | 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of at least 15, 100 to 250 coins each | |
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap has a faster avalanche and more bombs | |
@@ -169,8 +183,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 
 | Plan | Code today | How to handle it |
 |---|---|---|
-| Coins near cracks and over kickers (step 1) | Neither exists. Cracks are only painted on the ground | Coins lead to what exists: arcs that need a jump, natural bumps that lift you off, track edges, and the rim of bomb marks. Real kickers and cracks would be a step of their own |
-| Coins close to bomb marks (step 1) | Bombs are aimed at the rider about 2.5 s ahead, so their place is not known in advance | Some marks get three coins on their near-miss rim when they appear. All other coins have fixed places |
+| Coins near cracks and over kickers (step 1) | Neither exists. Cracks are only painted on the ground | Coins lead to what exists: arcs that need a jump, track edges, and the rim of bomb marks. Bumps were on this list too, but measuring showed that none of them lifts the rider off, even at full speed. Real kickers and cracks would be a step of their own |
+| Coins close to bomb marks (step 1) | Bombs are aimed at the rider about 2.5 s ahead, so their place is not known in advance | Done: six marks get three coins on their near-miss ring when they appear. All other coins have fixed places |
 | "5 near misses in the ice cave" (step 3) | No bombs fall in the cave | Near-miss missions use the other four zones. Cave missions use coins, jumps, spins and speed |
 | The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | In the daily run, bombs fall at places set by the seed. Hazards get their own generator. Normal runs keep aimed bombs |
 | Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | A separate "next lap" start keeps score, coins and statistics. Best score stays one number and includes laps |
@@ -183,7 +197,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 ### Decisions
 
 - **Coins are safe:** a coin counts as soon as it is picked up, also after Restart, Main menu or being buried. The practice ride has none.
-- **Prices:** everything in the Locker costs 10,700 coins. Coins alone make that about 71 full runs, so missions should bring in about as much as the track does.
+- **Prices:** everything in the Locker costs 10,700 coins. With every coin that is 71 full runs. A simulated rider who aims for every coin gets 104 to 123 a run (about 95 runs), one who only tucks and never steers gets 11. Missions should therefore bring in at least as much as the track does.
 - **Locker preview:** the start screen's own 3D picture with the camera moved closer. A second 3D picture would cost too much on phones.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
@@ -192,4 +206,4 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - Build: no errors, 4.5 MB in `dist`. First visit downloads 3.66 MB.
 - Every screen works at 390x844, 800x450 and 1440x810, without console errors. The smallest text is 16 px.
 - 60 fps on the development Mac, also with the processor slowed down 4 times. This says little about real phones.
-- At 800x450 with a keyboard, the key hints wrap to three rows and cover the board's path. To fix in step 7.
+- At 800x450 with a keyboard, the key hints wrap to three rows and cover the board's path. The longest points label also runs off the right edge there. Both to fix in step 7.
