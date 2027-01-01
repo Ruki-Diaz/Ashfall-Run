@@ -44,7 +44,7 @@ The files were made smaller for the game: fewer triangles, compressed models, 25
 
 ## Made in code
 
-Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files. The icons are drawn for the game, and the share picture and screenshots are taken from it. Text uses fonts already on the player's device, and the game has no sound yet, so there are no font or audio files.
+Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files. The icons are drawn for the game, and the share picture and screenshots are taken from it. Text uses fonts already on the player's device, and every sound is made in code, so there are no font or audio files.
 
 ## Software
 

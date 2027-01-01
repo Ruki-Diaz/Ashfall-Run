@@ -142,7 +142,15 @@
   .touch #chase { top: 150px; }
   #pause { position: absolute; top: var(--top); right: var(--right); width: 58px; height: 58px; padding: 0; border: 0; align-items: center; justify-content: center; gap: 8px; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
   #pause i { width: 7px; height: 25px; background: #fff; } #pause:active { background: #c93c00; }
-  #hud.away #pause { visibility: hidden; }
+  #hud.away #pause, #hud.away .mute { visibility: hidden; }
+  /* Mute: the same shape as the pause button. Bottom right with a mouse. On a phone it sits where the pause
+     button was, on every screen except the ride, where a thumb could hit it by accident. */
+  .mute { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 58px; height: 58px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+  .mute svg { width: 36px; height: 36px; } .mute path { fill: none; stroke: #fff; stroke-width: 3.2; } .mute .horn { fill: #fff; stroke: none; }
+  .mute .off { stroke: #ff8a3d; visibility: hidden; } .muted .mute .off { visibility: visible; } .muted .mute .wave { visibility: hidden; } .muted .mute .horn { opacity: .6; }
+  .mute:hover { background: rgba(42, 24, 52, .85); } .mute:active { background: #c93c00; } .mute:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #end.buried .mute { background: var(--plum); } #end.buried .mute:focus-visible { outline-color: var(--plum); }
+  .touch .mute { top: var(--top); right: var(--right); bottom: auto; } .sheet .mute, #end.safe .mute, #hud .mute { background: rgba(250, 247, 253, .15); } .sheet .mute:active, #end.safe .mute:active, #hud .mute:active { background: #c93c00; }
   #pause:focus-visible, .sheet input:focus-visible + * { outline: 3px solid #fff; outline-offset: 3px; }
   /* Where the thumb steers, in Touch mode. */
   #pad { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .18s; } #pad.on { opacity: 1; }
@@ -222,12 +230,13 @@
   }
   /* The result on a tall phone: the buttons stay down where the thumb is. */
   @media (orientation: portrait) {
+    .touch #start .mute { top: auto; right: calc(max(6vw, env(safe-area-inset-right)) + 9px); bottom: calc(max(5.5vh, env(safe-area-inset-bottom)) + 96px); background: rgba(250, 247, 253, .15); } .touch #start p { padding-right: 76px; }      /* beside the text, clear of the title */
     .touch #end { align-content: stretch; grid-template-rows: auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 15vh); }
     .touch #end-title { font-size: min(27vw, 150px); } .touch #end-score { font-size: 76px; } .touch #end .result { align-content: start; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
   }
   /* Short phones: the same, a size smaller. */
   @media (max-height: 740px) and (orientation: portrait) {
-    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 14px 0 18px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
+    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 14px 0 18px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
     #lesson-card { bottom: var(--low); } #lesson h2 { font-size: min(9vw, 34px); } #lesson { font-size: 17px; } #lesson #art { width: 116px; } #lesson:not(.tilt, .drag) #art { width: 92px; }
     #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
     #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }

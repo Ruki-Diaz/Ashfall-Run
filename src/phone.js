@@ -4,6 +4,7 @@ import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } 
 import { calibrate, listenEarly, motion, startMotion, stepMotion } from './motion.js';
 import { forgetFingers, watchFingers } from './swipe.js';
 import { load, save } from './store.js';
+import { startSound } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const SENSE = [0.6, 0.8, 1, 1.25, 1.6];          // tilt sensitivity, 1 is the middle of five
@@ -89,6 +90,7 @@ function say(text) {
 }
 let asking = false;
 export async function playOnPhone() {
+  startSound();                                  // before the question below: after it, the tap no longer counts
   if (asking) return;
   asking = true;
   if (phone.steer === 'tilt') await useTilt();

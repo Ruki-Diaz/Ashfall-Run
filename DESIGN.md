@@ -50,6 +50,16 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **HUD:** speed, score, combo, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
 - **Reduced motion:** shake and wind lines are off when the system asks for less motion.
 
+## Sound
+
+- **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
+- **Board:** a scrape that grows with the lean, a skid or the brake, and stops in the air. Sand, snow, ice, cobbles and steel each have their own pitch.
+- **Avalanche:** a murmur from about 100 m that becomes a roar right behind you.
+- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a hit by a rock, being buried, and a beep for 3, 2, 1 with a chord for GO.
+- **Slow motion:** wind and board drop in pitch with it.
+- **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
+- **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident. The choice is remembered.
+
 ## Screens
 
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
@@ -71,6 +81,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 | Spin 360 (0.7 s) | Shift, in the air or from the snow | Swipe left or right in the air |
 | Grab (not built) | Hold Space in the air | To be decided |
 | Pause / restart | P (not built) / R | Pause button |
+| Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 
 ### Phone rules
 
@@ -93,12 +104,12 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, steering choice, tilt sensitivity and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
+- **Storage:** the best score, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 15 MB for a first visit. Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
-- **Sound (not built):** wind, board scrape and rumble, generated with Web Audio.
+- **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, popups and 72 track chunks are fixed pools that get reused.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.

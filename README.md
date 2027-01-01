@@ -16,10 +16,13 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Jump | Hold Space, then let go | Swipe up |
 | Spin | Shift | Swipe left or right in the air |
 | Restart | R | Pause, then Restart |
+| Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 
 **Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.
 
-On a phone, use "Add to Home Screen" to play full screen. The best score and settings are kept in your browser. Nothing is sent anywhere.
+**Sound:** it starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
+
+On a phone, use "Add to Home Screen" to play full screen. The best score, settings and mute are kept in your browser. Nothing is sent anywhere.
 
 ## Run it on your computer
 

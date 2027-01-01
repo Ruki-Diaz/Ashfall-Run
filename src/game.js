@@ -16,6 +16,7 @@ import { dust } from './dust.js';
 import { backNumber, backPart, buzz, dropFingers, framePhone, lesson, pauseRun, phone, playOnPhone, stayAwake, stepPhone, usePhone } from './phone.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
+import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
 
 let warmUp = false;
 /* ---------- Rider ---------- */
@@ -26,6 +27,8 @@ const KEYS = {
 };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || phone.paused || !document.body.classList.contains('ready') || e.target.closest?.('.sheet')) return;
+  if (e.target.closest?.('.mute') && (e.code === 'Space' || e.code === 'Enter')) return;      // presses the button, nothing else
+  if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
   touching(false);
   if (run.phase === 'menu') {
     if (e.code === 'Space' || e.code === 'Enter') { if (!e.repeat) play(); e.preventDefault(); }
@@ -154,6 +157,7 @@ function stepRider() {
       r.vel.y += JUMP_SPEED;
       r.grounded = false; r.airTime = 0; r.jumped = true;
       flying = true;
+      playSound('jump', 1, 0, 0.94 + 0.12 * Math.random());
     } else {
       // Follow the snow unless it drops away faster than gravity can pull the rider down.
       const freeY = r.pos.y + (r.vel.y - GRAVITY * STEP) * STEP;
@@ -181,6 +185,7 @@ function stepRider() {
       limitSpeed();
       r.grounded = true; r.jumped = false;
       landingSpray(r.impact);
+      if (r.airTime > 0.15) playSound('land', 0.25 + r.impact / 13, 0, 1.12 - 0.02 * Math.min(r.impact, 14));
       feel.dipSpeed += Math.min(r.impact, 14) * 1.05;      // the camera sinks a little and springs back
       scoreLanding();
     }
@@ -383,7 +388,7 @@ function drawCountdown(mix) {
   if (countBox.hidden === on) countBox.hidden = !on;
   if (!on) return;
   const counting = countdown > 0 || back, label = back ? String(backNumber()) : counting ? String(Math.ceil(countdown / COUNT_STEP)) : 'GO!';
-  if (countText.textContent !== label) countText.textContent = label;
+  if (countText.textContent !== label) { countText.textContent = label; playSound(counting ? 'count' : 'go'); }
   const t = back ? clamp(backPart(), 0, 1) : counting ? clamp(1 - ((countdown - 1) % COUNT_STEP + 1 - mix) / COUNT_STEP, 0, 1) : clamp(1 - (going - mix) / GO_TIME, 0, 1);
   const arrive = 1 - Math.pow(1 - clamp(t / 0.28, 0, 1), 3), leave = clamp((t - 0.78) / 0.22, 0, 1);
   countText.style.opacity = Math.min(clamp(t / 0.10, 0, 1), 1 - leave);
@@ -515,6 +520,7 @@ function hitRider(b) {
   poseSpeed.bend += 9; poseSpeed.lean += (b.at.x > r.pos.x ? -1 : 1) * 2.5;
   b.broken = true;                               // the rock shatters, so you never ride through it
   burst(b.at, 46, 0.8); buzz([70, 40, 110]);
+  playSound('crash');
   showPoints(0, 'Hit! 40% slower');
 }
 function burst(at, n, power) {
@@ -546,6 +552,7 @@ function stepBombs() {
         b.state = 'landed'; b.t = 0; b.landed.value = 1;
         b.at.copy(b.to); b.at.y += 0.35;
         burst(b.at, 46, 1);
+        playSound('bomb', Math.pow(clamp(1 - b.at.distanceTo(r.pos) / 95, 0, 1), 1.4), (b.at.x - r.pos.x) / 12, any(0.88, 1.12));
         for (let i = 0; i < 16; i++) emit(b.at.x + any(-1.3, 1.3), b.at.y + any(0, 1.8), b.at.z + any(-1, 1), any(-8, 8), any(1, 10), any(-6, 6), any(0.2, 0.55), any(1.0, 3.0), 1, any(0.20, 0.50), 0.07, 0.25, 0);
         feel.kick = Math.max(feel.kick, 0.8 * clamp(1 - b.at.distanceTo(r.pos) / 45, 0, 1));
       }
@@ -570,6 +577,7 @@ function stepBombs() {
 function nearMiss() {
   run.nearMisses++;
   feel.slow = SLOW_TIME; feel.flash = 1;
+  playSound('near');
   addScore(50, 'Near miss');
 }
 function drawBombs(part) {
@@ -790,7 +798,7 @@ let best = load().best;                          // kept between visits
 function endRun(how) {
   run.phase = 'ending'; run.how = how; run.ended = 0;
   clearInput(); if (phone.active) dropFingers();
-  if (how === 'buried') { feel.kick = 1; buzz(260); }
+  if (how === 'buried') { feel.kick = 1; buzz(260); playSound('buried'); }
 }
 function showEnd() {
   const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), old = best = Math.max(best, load().best), zone = zoneMix(d);      // another tab may have done better
@@ -843,7 +851,7 @@ function leave(next) {                           // the jump to the start of a r
     requestAnimationFrame(() => requestAnimationFrame(() => curtain.classList.remove('on')));
   }, calm.matches ? 0 : 260);
 }
-const play = () => { if (run.phase === 'menu') leave(() => reset()); };
+const play = () => { startSound(); if (run.phase === 'menu') leave(() => reset()); };
 $('play').addEventListener('click', () => phone.active ? playOnPhone() : play());
 
 
@@ -929,7 +937,7 @@ const zoneEntry = n => n > 1 ? FADES[n - 2][1] + 4 : 0;
 function reset(from = 0) {       // from the top there is a countdown; zone keys start moving at once
   Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
     crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
-  countdown = from ? 0 : 3 * COUNT_STEP; going = 0;
+  countdown = from ? 0 : 3 * COUNT_STEP; going = 0; countText.textContent = '';      // empty, so a restart during 3 beeps again
   Object.assign(rider, { spun: false, spoiled: false, safe: 0, hurt: 0 });
   Object.assign(run, { phase: 'ride', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '', practice: false });
   Object.assign(feel, { slow: 0, ease: 0, flash: 0, hurt: 0, kick: 0, dip: 0, dipSpeed: 0 });
@@ -1044,11 +1052,21 @@ function tick() {
   stepFeel();
   stepCamera(CAM_SMOOTH);
 }
+// What the wind, the board and the avalanche sound like right now.
+const ride = {};
+function listen(now) {
+  const r = rider, zone = zoneMix(-r.pos.z);
+  ride.on = run.phase === 'ride' && !phone.paused && phone.back <= 0; ride.buried = run.phase === 'ending' && run.how === 'buried';
+  ride.speed = countdown > 0 ? 0 : r.speed; ride.air = !r.grounded; ride.zone = zone.t > 0.5 ? zone.bi : zone.ai; ride.gap = avalanche.gap;
+  ride.edge = Math.min(Math.abs(pose.lean) / LEAN_MAX, 1); ride.skid = Math.min(Math.abs(r.slip) / 8, 1); ride.brake = input.brake && r.speed > SPEED_MIN + 0.5; ride.slow = feel.slow > 0;
+  hear(now, ride);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const start = performance.now();
   const real = Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
   const share = phone.active ? framePhone(real) : 1;
+  listen(now);
   if (phone.paused) {                            // a still picture, drawn again now and then in case the browser dropped it
     last = now;
     if (now - stillAt > 400) { stillAt = now; draw(owed / STEP, 0); }
@@ -1099,7 +1117,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, pauseRun, leave, startPractice, stepPhone,
+  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;
