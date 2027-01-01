@@ -36,14 +36,19 @@ The ship is a grounded freighter tilted bow-down, so its deck continues the slop
 - **HUD:** speed, score, combo, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
 - **Reduced motion:** shake and wind lines are off when the system asks for less motion.
 
+## Screens
+
+- **Start:** the title rides down a five-color slope over the live game, with the rider at the bow and the volcano across the water. Play starts the countdown.
+- **Game over:** score, best score, top speed, near misses, tricks and hits, with a Try again button. The best score lasts until the page is closed or reloaded.
+
 ## Controls
 
 | Action | Keyboard | Phone |
 |---|---|---|
 | Steer | A/D or left/right | Left thumb: drag sideways |
 | Tuck / brake | W/S or up/down | Left thumb: drag up / down |
-| Jump | Hold Space, then release | Right thumb: hold, then release |
-| Spin 360 (0.7 s) | Shift, in the air or from the snow | Left thumb: drag sideways in the air |
+| Jump | Hold Space, then release | Right thumb: tap |
+| Spin 360 (0.7 s) | Shift, in the air or from the snow | Right thumb: tap twice |
 | Grab (in the air) | Hold Space | Right thumb: hold |
 | Pause / restart | P / R | Corner buttons |
 
@@ -60,7 +65,10 @@ The ship is a grounded freighter tilted bow-down, so its deck continues the slop
 - One HTML file, with Three.js r128 from cdnjs as the only outside link.
 - All shapes are built from code, with flat colors and fog for the look.
 - Wind, board scrape and rumble are generated with Web Audio.
-- Target 60 fps on a mid-range phone by reusing track chunks and instancing trees and rocks.
+- Target 60 fps on a mid-range phone.
+- Nothing is created during a run. Trees, particles, bombs, popups and 72 track chunks are fixed pools that get reused.
+- Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 24-triangle shape. Pixel ratio is at most 2.
+- Glow is faked with soft additive sprites on lava, bombs, lamps, windows and the board. There is no full-screen blur.
 
 ## Build order
 
