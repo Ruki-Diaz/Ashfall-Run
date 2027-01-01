@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ashfall Run</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bdc1; }
+  canvas { display: block; touch-action: none; }
+  /* Engine readout for the grey test slope. The real HUD comes in a later step. */
+  #readout {
+    position: fixed; top: 16px; left: 16px; display: grid; grid-template-columns: auto auto;
+    gap: 5px 18px; padding: 14px 16px; border-radius: 10px;
+    background: rgba(22, 24, 27, .84); color: #f3f4f5;
+    font: 500 13px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  #readout span:nth-child(odd) { color: #a9afb5; }
+  #readout span:nth-child(even) { text-align: right; min-width: 9ch; }
+  #keys {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    padding: 9px 14px; border-radius: 10px; background: rgba(22, 24, 27, .84); color: #f3f4f5;
+    font: 500 13px/1.3 system-ui, sans-serif; pointer-events: none;
+  }
+  #error {
+    position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center;
+    background: #16181b; color: #f3f4f5; font: 500 16px/1.5 system-ui, sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="readout"></div>
+<div id="keys">Steer A/D &nbsp; Tuck W &nbsp; Brake S &nbsp; Jump Space &nbsp; Restart R</div>
+<div id="error">Three.js could not be loaded. Check your internet connection and reload.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+if (!window.THREE) {
+  document.getElementById('error').style.display = 'grid';
+  throw new Error('Three.js did not load');
+}
+
+/* ---------- Settings ---------- */
+// Downhill is -z, right is +x, up is +y. Units are meters and seconds.
+const STEP = 1 / 60;
+const GRAVITY = 24;
+const SPEED_MIN = 12, SPEED_MAX = 38;
+const CRUISE_AT_18 = 20, CRUISE_AT_32 = 32, TUCK_BONUS = 6, BRAKE = 14;
+const GRIP = 0.92;            // share of sideways slip removed on every update
+const DRIFT_GRIP = 0.05;      // same, while drifting
+const DRIFT_AT = 0.8;         // drift starts when |steering| is over this
+const STEER_RATE = 2.5;       // steering builds from 0 to 1 in 0.4 s while a key is held
+const TURN_SLOW = 1.9, TURN_FAST = 1.15;  // turn rate in rad/s at lowest and highest speed
+const HEADING_MAX = 1.2;      // the board never points back uphill (radians)
+const JUMP_SPEED = 9;
+const CAM_BACK = 6, CAM_UP = 3, CAM_SMOOTH = 0.08;
+const FOV_MIN = 60, FOV_MAX = 85;
+const CHUNK = 64, CELLS = 32; // one chunk is 64 x 64 m, one vertex every 2 m
+const ROWS_AHEAD = 5, ROWS_BEHIND = 1, COLS_SIDE = 4;
+const FOG_NEAR = 70, FOG_FAR = 250;       // fog ends before the nearest terrain edge (256 m)
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const DEG = 180 / Math.PI;
+
+/* ---------- Terrain: a height field from 3 noise layers ---------- */
+const PERM = new Uint8Array(512), GRAD_X = new Float64Array(256), GRAD_Z = new Float64Array(256);
+{
+  let seed = 7;
+  const random = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const order = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  for (let i = 0; i < 512; i++) PERM[i] = order[i & 255];
+  for (let i = 0; i < 256; i++) {
+    GRAD_X[i] = Math.cos(i / 128 * Math.PI);
+    GRAD_Z[i] = Math.sin(i / 128 * Math.PI);
+  }
+}
+
+// Gradient noise. Writes value, d/dx and d/dz, so normals are exact and chunks join without seams.
+const noiseOut = new Float64Array(3);
+function noise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, X = ix & 255, Z = iz & 255;
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), w = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  const du = 30 * fx * fx * (fx * (fx - 2) + 1), dw = 30 * fz * fz * (fz * (fz - 2) + 1);
+  const a = PERM[PERM[X] + Z], b = PERM[PERM[X + 1] + Z];
+  const c = PERM[PERM[X] + Z + 1], d = PERM[PERM[X + 1] + Z + 1];
+  const ax = GRAD_X[a], az = GRAD_Z[a], bx = GRAD_X[b], bz = GRAD_Z[b];
+  const cx = GRAD_X[c], cz = GRAD_Z[c], dx = GRAD_X[d], dz = GRAD_Z[d];
+  const va = ax * fx + az * fz, vb = bx * (fx - 1) + bz * fz;
+  const vc = cx * fx + cz * (fz - 1), vd = dx * (fx - 1) + dz * (fz - 1);
+  const k = va - vb - vc + vd;
+  noiseOut[0] = va + u * (vb - va) + w * (vc - va) + u * w * k;
+  noiseOut[1] = ax + u * (bx - ax) + w * (cx - ax) + u * w * (ax - bx - cx + dx) + du * (vb - va + w * k);
+  noiseOut[2] = az + u * (bz - az) + w * (cz - az) + u * w * (az - bz - cz + dz) + dw * (vc - va + u * k);
+}
+
+// The slope limits are guaranteed by construction: the mean grade sits midway between
+// tan 18 and tan 32, and the steepness of all layers together can never exceed half the gap.
+const GRADE_LO = Math.tan(18 / DEG), GRADE_HI = Math.tan(32 / DEG);
+const GRADE_MEAN = (GRADE_LO + GRADE_HI) / 2, GRADE_SPREAD = (GRADE_HI - GRADE_LO) / 2;
+const NOISE_STEEPEST = 2.06;  // measured upper limit of the gradient of noise()
+const LAYERS = [
+  { size: 240, share: 0.72 },   // long steep and flat sections
+  { size: 70,  share: 0.18 },   // rolls
+  { size: 18,  share: 0.10 },   // small bumps
+].map((l, i) => ({
+  freq: 1 / l.size, height: l.share * GRADE_SPREAD / NOISE_STEEPEST * l.size, offX: 17.3 * i + 0.4, offZ: 5.1 * i,
+}));
+
+// Height and its derivatives at a point. Fills and returns `out`.
+function terrain(x, z, out) {
+  let h = GRADE_MEAN * z, hx = 0, hz = GRADE_MEAN;
+  for (const l of LAYERS) {
+    noise(x * l.freq + l.offX, z * l.freq + l.offZ);
+    h += l.height * noiseOut[0];
+    hx += l.height * l.freq * noiseOut[1];
+    hz += l.height * l.freq * noiseOut[2];
+  }
+  out.h = h; out.hx = hx; out.hz = hz;
+  return out;
+}
+
+/* ---------- Scene ---------- */
+// Three.js measures fog by depth; use true distance so terrain edges stay hidden at the screen sides.
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n  fogDepth = length(mvPosition.xyz);\n#endif';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb9bdc1);
+scene.fog = new THREE.Fog(0xb9bdc1, FOG_NEAR, FOG_FAR);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5c6066, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(-0.8, 0.55, -0.35);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(FOV_MIN, 1, 0.1, 600);
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// Grey test grid drawn in code: a line every 8 m, a darker line on chunk borders.
+function gridTexture() {
+  const size = 1024, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#a4a6a9'; g.fillRect(0, 0, size, size);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    if ((i + j) % 2) { g.fillStyle = '#999b9e'; g.fillRect(i * 128, j * 128, 128, 128); }
+  }
+  g.fillStyle = '#85888c';
+  for (let i = 1; i < 8; i++) { g.fillRect(i * 128 - 1, 0, 2, size); g.fillRect(0, i * 128 - 1, size, 2); }
+  g.strokeStyle = '#55585c'; g.lineWidth = 6; g.strokeRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(canvas);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const groundMaterial = new THREE.MeshLambertMaterial({ map: gridTexture() });
+
+/* ---------- Chunks ---------- */
+// A removed chunk gives its buffers to the next new one, so a run allocates no new GPU memory.
+// At most one chunk is filled per frame. New rows appear past the fog, so nobody sees them arrive.
+const N = CELLS + 1;
+const chunkIndex = [], chunkUV = new Float32Array(N * N * 2);
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+  const i = r * N + c;
+  chunkUV[i * 2] = c / CELLS; chunkUV[i * 2 + 1] = r / CELLS;
+  if (r < CELLS && c < CELLS) chunkIndex.push(i, i + 1, i + N, i + 1, i + N + 1, i + N);
+}
+const sharedIndex = new THREE.Uint16BufferAttribute(chunkIndex, 1);
+const sharedUV = new THREE.BufferAttribute(chunkUV, 2);
+
+const chunks = {
+  live: new Map(), free: [], queue: [], row: NaN, col: NaN, created: 0, filled: 0,
+
+  make() {
+    this.created++;
+    const geo = new THREE.BufferGeometry();
+    geo.setIndex(sharedIndex);
+    geo.setAttribute('uv', sharedUV);
+    for (const name of ['position', 'normal']) {
+      const attr = new THREE.BufferAttribute(new Float32Array(N * N * 3), 3);
+      attr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute(name, attr);
+    }
+    geo.boundingSphere = new THREE.Sphere();
+    const mesh = new THREE.Mesh(geo, groundMaterial);
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    return mesh;
+  },
+
+  // Row r covers z from -r*64 down to -(r+1)*64. Column c covers x from c*64 to (c+1)*64.
+  fill(col, row) {
+    const mesh = this.free.pop() || this.make(), geo = mesh.geometry;
+    const pos = geo.attributes.position, nor = geo.attributes.normal, s = {};
+    const x0 = col * CHUNK, z0 = -row * CHUNK, y0 = GRADE_MEAN * z0, cell = CHUNK / CELLS;
+    let lo = Infinity, hi = -Infinity;
+    for (let r = 0, i = 0; r < N; r++) for (let c = 0; c < N; c++, i += 3) {
+      const x = c * cell, z = -r * cell;
+      terrain(x0 + x, z0 + z, s);
+      const y = s.h - y0, len = Math.hypot(s.hx, 1, s.hz);
+      pos.array[i] = x; pos.array[i + 1] = y; pos.array[i + 2] = z;
+      nor.array[i] = -s.hx / len; nor.array[i + 1] = 1 / len; nor.array[i + 2] = -s.hz / len;
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+    pos.needsUpdate = nor.needsUpdate = true;
+    geo.boundingSphere.center.set(CHUNK / 2, (lo + hi) / 2, -CHUNK / 2);
+    geo.boundingSphere.radius = Math.hypot(CHUNK / 2, (hi - lo) / 2, CHUNK / 2);
+    mesh.position.set(x0, y0, z0);
+    mesh.updateMatrix();
+    mesh.visible = true;
+    this.live.set(col + ',' + row, { mesh, col, row });
+    this.filled++;
+  },
+
+  update(x, z, all) {
+    const row = Math.floor(-z / CHUNK), col = Math.floor(x / CHUNK);
+    if (row !== this.row || col !== this.col) {
+      this.row = row; this.col = col;
+      for (const [key, c] of this.live) {
+        if (c.row < row - ROWS_BEHIND || c.row > row + ROWS_AHEAD || Math.abs(c.col - col) > COLS_SIDE) {
+          c.mesh.visible = false;
+          this.free.push(c.mesh);
+          this.live.delete(key);
+        }
+      }
+      this.queue.length = 0;
+      for (let r = row - ROWS_BEHIND; r <= row + ROWS_AHEAD; r++) {
+        for (let c = col - COLS_SIDE; c <= col + COLS_SIDE; c++) {
+          if (!this.live.has(c + ',' + r)) this.queue.push([c, r]);
+        }
+      }
+      const distance = ([c, r]) => Math.hypot(c - col, r - row);
+      this.queue.sort((a, b) => distance(a) - distance(b));
+    }
+    do {
+      const next = this.queue.shift();
+      if (next) this.fill(next[0], next[1]);
+    } while (all && this.queue.length);
+  },
+};
+
+/* ---------- Rider ---------- */
+const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 1.3), new THREE.MeshLambertMaterial({ color: 0x4b4f54 }));
+box.geometry.translate(0, 0.8, 0);
+scene.add(box);
+const shadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x1c1e21, transparent: true, opacity: 0.4, depthWrite: false })
+);
+scene.add(shadow);
+
+const input = { left: false, right: false, tuck: false, brake: false, jump: 0 };
+const KEYS = {
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
+};
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (KEYS[e.code]) input[KEYS[e.code]] = true;
+  else if (e.code === 'Space') { if (!e.repeat) input.jump = 7; }  // remembered for 7 updates, about 0.12 s
+  else if (e.code === 'KeyR') { if (!e.repeat) reset(); }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = false; });
+addEventListener('blur', () => { input.left = input.right = input.tuck = input.brake = false; input.jump = 0; });
+
+// Add ?speed=38 to the address to hold a fixed speed while testing.
+const askedSpeed = parseFloat(new URLSearchParams(location.search).get('speed'));
+const rider = {
+  pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(),
+  yaw: 0, steer: 0, grip: GRIP, speed: SPEED_MIN, slip: 0, slope: 0,
+  grounded: true, drifting: false, airTime: 0, liftOffs: 0,
+  lockSpeed: askedSpeed ? clamp(askedSpeed, SPEED_MIN, SPEED_MAX) : 0,
+};
+const ground = { h: 0, hx: 0, hz: 0 };
+const normal = new THREE.Vector3(), forward = new THREE.Vector3(), side = new THREE.Vector3();
+const basis = new THREE.Matrix4(), tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), boxQ = new THREE.Quaternion();
+const AXIS_Z = new THREE.Vector3(0, 0, 1);
+
+// Ground under the rider, plus the forward and side directions lying on it.
+function readGround() {
+  terrain(rider.pos.x, rider.pos.z, ground);
+  normal.set(-ground.hx, 1, -ground.hz).normalize();
+  const sx = Math.sin(rider.yaw), cz = -Math.cos(rider.yaw);
+  forward.set(sx, ground.hx * sx + ground.hz * cz, cz).normalize();
+  side.crossVectors(forward, normal);
+  rider.slope = Math.acos(normal.y) * DEG;
+}
+
+function limitSpeed() {
+  const v = rider.vel.length();
+  rider.speed = rider.lockSpeed || clamp(v, SPEED_MIN, SPEED_MAX);
+  if (v > 1e-6) rider.vel.multiplyScalar(rider.speed / v);
+  else rider.vel.copy(forward).multiplyScalar(rider.speed);
+}
+
+function stepRider() {
+  const r = rider;
+  const want = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  r.steer += clamp(want - r.steer, -STEER_RATE * STEP * (want ? 1 : 2), STEER_RATE * STEP * (want ? 1 : 2));
+  const fast = (r.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+  if (input.jump > 0) input.jump--;
+
+  let flying = !r.grounded;
+  if (r.grounded) {
+    r.yaw += r.steer * (TURN_SLOW + (TURN_FAST - TURN_SLOW) * fast) * STEP;
+    if (!want) r.yaw -= r.yaw * 0.9 * STEP;              // with no keys held the board eases downhill
+    r.yaw = clamp(r.yaw, -HEADING_MAX, HEADING_MAX);
+    readGround();
+
+    // Gravity pulls along the slope. Drag is set so speed settles at the cruise speed for this slope.
+    let along = r.vel.dot(forward), slip = r.vel.dot(side);
+    const t = clamp((r.slope - 18) / 14, 0, 1);
+    const cruise = CRUISE_AT_18 + (CRUISE_AT_32 - CRUISE_AT_18) * t + (input.tuck ? TUCK_BONUS : 0);
+    const drag = GRAVITY * Math.sin(r.slope / DEG) / (cruise * cruise);
+    along += (-GRAVITY * forward.y - drag * along * Math.abs(along) - (input.brake ? BRAKE : 0)) * STEP;
+    slip += -GRAVITY * side.y * STEP;
+
+    // Carving removes 92% of sideways slip on each update. Hard steering lets go and the board drifts.
+    r.drifting = Math.abs(r.steer) > DRIFT_AT;
+    r.grip += ((r.drifting ? DRIFT_GRIP : GRIP) - r.grip) * 0.12;
+    slip *= 1 - r.grip;
+    r.slip = slip;
+    r.vel.copy(forward).multiplyScalar(Math.max(along, 0)).addScaledVector(side, slip);
+    limitSpeed();
+
+    if (input.jump > 0) {
+      input.jump = 0;
+      r.vel.y += JUMP_SPEED;
+      r.grounded = false; r.airTime = 0;
+      flying = true;
+    } else {
+      // Follow the snow unless it drops away faster than gravity can pull the rider down.
+      const freeY = r.pos.y + (r.vel.y - GRAVITY * STEP) * STEP;
+      r.pos.x += r.vel.x * STEP; r.pos.z += r.vel.z * STEP;
+      readGround();
+      if (freeY > ground.h) {
+        r.vel.y -= GRAVITY * STEP;
+        r.pos.y = freeY;
+        r.grounded = false; r.airTime = 0; r.liftOffs++;
+      } else {
+        r.pos.y = ground.h;
+      }
+    }
+  }
+  if (flying) {
+    r.vel.y -= GRAVITY * STEP;
+    r.pos.addScaledVector(r.vel, STEP);
+    r.airTime += STEP;
+    r.drifting = false;
+    readGround();
+    if (r.pos.y <= ground.h) {
+      r.pos.y = ground.h;
+      r.vel.addScaledVector(normal, -r.vel.dot(normal)); // landing keeps the speed along the slope
+      limitSpeed();
+      r.grounded = true;
+    }
+  }
+
+  // Box lies along the slope and leans into the turn.
+  basis.makeBasis(side, normal, tmp.copy(forward).negate());
+  tmpQ.setFromAxisAngle(AXIS_Z, -r.steer * 0.45);
+  r.quat.slerp(boxQ.setFromRotationMatrix(basis).multiply(tmpQ), 0.25);
+}
+
+/* ---------- Camera ---------- */
+// Smoothing is applied to the offset from the rider, not to the camera position. Smoothing the
+// position would let the camera fall another 7 m behind at top speed.
+const view = {
+  offset: new THREE.Vector3(), aim: new THREE.Vector3(), air: 0, fov: FOV_MIN,
+  pos: new THREE.Vector3(), look: new THREE.Vector3(),
+};
+const travel = new THREE.Vector3(), camGround = {};
+function stepCamera(smooth) {
+  travel.copy(rider.vel);
+  travel.y = ground.hx * travel.x + ground.hz * travel.z;   // direction of travel along the slope
+  travel.normalize();
+  view.offset.lerp(tmp.copy(travel).multiplyScalar(-CAM_BACK).addScaledVector(normal, CAM_UP), smooth);
+  view.aim.lerp(tmp.copy(travel).multiplyScalar(9).addScaledVector(normal, 1), smooth);
+  view.air += (rider.pos.y - ground.h - view.air) * smooth;
+  const fast = (rider.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+  view.fov += (FOV_MIN + (FOV_MAX - FOV_MIN) * fast - view.fov) * smooth;
+
+  tmp.set(rider.pos.x, ground.h + view.air, rider.pos.z);
+  view.pos.copy(tmp).add(view.offset);
+  view.look.copy(tmp).add(view.aim);
+  view.pos.y = Math.max(view.pos.y, terrain(view.pos.x, view.pos.z, camGround).h + 1);
+}
+
+/* ---------- Fixed step loop ---------- */
+// Physics always runs at 60 updates a second. Each frame is drawn between the last two updates,
+// so motion stays smooth on any screen refresh rate.
+const snapshot = () => ({
+  pos: new THREE.Vector3(), quat: new THREE.Quaternion(), cam: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0,
+});
+const before = snapshot(), after = snapshot();
+function record(s) {
+  s.pos.copy(rider.pos); s.quat.copy(rider.quat); s.cam.copy(view.pos); s.look.copy(view.look); s.fov = view.fov;
+}
+
+function reset() {
+  Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0 });
+  rider.pos.set(CHUNK / 2, 0, 0);
+  readGround();
+  rider.pos.y = ground.h;
+  rider.vel.copy(forward).multiplyScalar(SPEED_MIN);
+  limitSpeed();
+  basis.makeBasis(side, normal, tmp.copy(forward).negate());
+  rider.quat.setFromRotationMatrix(basis);
+  input.jump = 0;
+  view.air = 0;
+  stepCamera(1);
+  chunks.update(rider.pos.x, rider.pos.z, true);
+  record(before); record(after);
+}
+
+const look = new THREE.Vector3(), shadowGround = {};
+function draw(mix) {
+  box.position.lerpVectors(before.pos, after.pos, mix);
+  box.quaternion.copy(before.quat).slerp(after.quat, mix);
+  camera.position.lerpVectors(before.cam, after.cam, mix);
+  camera.lookAt(look.lerpVectors(before.look, after.look, mix));
+  camera.fov = before.fov + (after.fov - before.fov) * mix;
+  camera.updateProjectionMatrix();
+
+  terrain(box.position.x, box.position.z, shadowGround);
+  tmp.set(-shadowGround.hx, 1, -shadowGround.hz).normalize();
+  shadow.position.set(box.position.x, shadowGround.h, box.position.z).addScaledVector(tmp, 0.05);
+  shadow.quaternion.setFromUnitVectors(THREE.Object3D.DefaultUp, tmp);
+  renderer.render(scene, camera);
+}
+
+const readout = document.getElementById('readout'), cells = {};
+for (const name of ['Frames/s', 'Speed', 'Slope', 'Steering', 'Board', 'Chunks ahead', 'Distance']) {
+  const label = document.createElement('span'), value = document.createElement('span');
+  label.textContent = name;
+  readout.append(label, value);
+  cells[name] = value;
+}
+function rowsAhead() {
+  let n = 0;
+  while (chunks.live.has(chunks.col + ',' + (chunks.row + n + 1))) n++;
+  return n;
+}
+function updateReadout(fps) {
+  cells['Frames/s'].textContent = fps.toFixed(0);
+  cells['Speed'].textContent = rider.speed.toFixed(1) + ' m/s';
+  cells['Slope'].textContent = rider.slope.toFixed(1) + '°';
+  cells['Steering'].textContent = rider.steer.toFixed(2);
+  cells['Board'].textContent = !rider.grounded ? 'air' : rider.drifting ? 'drift' : 'carve';
+  cells['Chunks ahead'].textContent = rowsAhead();
+  cells['Distance'].textContent = Math.round(-rider.pos.z) + ' m';
+}
+
+const stats = { steps: 0, workMs: 0 };
+let last = 0, owed = 0, frames = 0, readoutAt = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const start = performance.now();
+  owed += Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
+  last = now;
+  while (owed >= STEP) {
+    record(before);
+    stepRider();
+    stepCamera(CAM_SMOOTH);
+    record(after);
+    owed -= STEP;
+    stats.steps++;
+  }
+  chunks.update(rider.pos.x, rider.pos.z, false);
+  draw(owed / STEP);
+  frames++;
+  if (now - readoutAt >= 250) {
+    updateReadout(frames * 1000 / (now - readoutAt));
+    frames = 0; readoutAt = now;
+  }
+  stats.workMs = performance.now() - start;
+}
+
+window.game = { rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, box, ground };
+reset();
+draw(1);          // compile shaders and upload everything before the clock starts
+requestAnimationFrame(now => { last = readoutAt = now; frame(now); });
+</script>
+</body>
+</html>
