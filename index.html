@@ -3,12 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ashfall Run: outride the avalanche</title>
+<meta name="description" content="Snowboard from a volcano's crater to the sea with an avalanche behind you. Five zones, falling lava bombs, free in your browser on a computer or phone.">
 <meta name="theme-color" content="#2a1834">
+<link rel="icon" href="./favicon.ico" sizes="32x32">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./site.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ashfall Run">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ashfall Run</title>
+<!-- %SITE% becomes the address of the site when Netlify builds it. See vite.config.js. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ashfall Run">
+<meta property="og:title" content="Ashfall Run">
+<meta property="og:description" content="Snowboard from the crater to the sea with an avalanche behind you. Play free in your browser.">
+<meta property="og:url" content="%SITE%">
+<meta property="og:image" content="%SITE%share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A snowboarder in an orange suit at the edge of a volcano, above a bay at sunset, with the title Ashfall Run.">
+<meta name="twitter:card" content="summary_large_image">
+<style>html { background: #2a1834; }</style>
 <link rel="stylesheet" href="/src/style.css">
-<link rel="icon" href="data:,">
 </head>
 <body>
 <div id="powder" class="veil"></div>
@@ -83,18 +101,58 @@
   <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="disc" cx="50" cy="50" r="47"/><circle id="count-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
   <span id="count-text"></span>
 </div>
-<div id="loading" role="status"><p>Loading the island</p><i aria-hidden="true"></i></div>
+<div id="loading">
+  <!-- The side view of the run, the same line as in the HUD. The rider goes down it as the files come in. -->
+  <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+    <defs><clipPath id="loaded"><rect id="load-done" x="0" y="0" width="0" height="1000"/></clipPath></defs>
+    <path class="land" d="M0 300L191.8 361.6L429.2 448L648.4 546.2L844.7 604.6L1000 645.6V1000H0Z"/><g class="ahead"><path d="M0 300L191.8 361.6" stroke="#ff5a1f"/><path d="M191.8 361.6L429.2 448" stroke="#dfe4ff"/><path d="M429.2 448L648.4 546.2" stroke="#2fd3c7"/><path d="M648.4 546.2L844.7 604.6" stroke="#ffc53d"/><path d="M844.7 604.6L1000 645.6" stroke="#ea3b52"/></g><g class="done" clip-path="url(#loaded)"><path d="M0 300L191.8 361.6" stroke="#ff5a1f"/><path d="M191.8 361.6L429.2 448" stroke="#dfe4ff"/><path d="M429.2 448L648.4 546.2" stroke="#2fd3c7"/><path d="M648.4 546.2L844.7 604.6" stroke="#ffc53d"/><path d="M844.7 604.6L1000 645.6" stroke="#ea3b52"/></g>
+  </svg>
+  <i id="load-rider" aria-hidden="true"></i>
+  <div id="load-text" role="progressbar" aria-labelledby="load-what" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b><span id="load-n">0</span>%</b><p id="load-what">Loading the island</p></div>
+</div>
 <!-- Styled here, because this must also work when the style sheet did not load. -->
-<div id="error" role="alert" style="position:fixed;inset:0;z-index:9;display:none;place-content:center;padding:24px;background:#2a1834;color:#fff;font:500 18px/1.5 'Avenir Next',system-ui,sans-serif"><p id="error-text" style="max-width:34em;margin:0"></p></div>
+<div id="error" role="alert" style="position:fixed;inset:0;z-index:9;display:none;place-content:center start;gap:18px;padding:24px max(24px,9vw);background:linear-gradient(#3b2350,#2a1834 60%);color:#fff;font:500 19px/1.5 'Avenir Next Condensed','Bahnschrift','Roboto Condensed','Arial Narrow',system-ui,sans-serif">
+  <h1 id="error-title" style="margin:0;font-size:clamp(44px,9vw,92px);line-height:.95;font-style:italic;font-weight:800;letter-spacing:-.02em;max-width:9em"></h1>
+  <div aria-hidden="true" style="width:min(340px,70vw);height:9px;transform:skewX(-24deg);background:linear-gradient(90deg,#ff5a1f 20%,#dfe4ff 0 40%,#2fd3c7 0 60%,#ffc53d 0 80%,#ea3b52 0)"></div>
+  <p id="error-text" style="max-width:32em;margin:0"></p>
+  <button type="button" onclick="location.reload()" style="justify-self:start;margin-top:6px;border:0;padding:13px 30px 14px;font-size:28px;line-height:1;font-style:italic;font-weight:800;font-family:inherit;color:#fff;background:#c93c00;transform:skewX(-10deg);cursor:pointer">Reload</button>
+</div>
 <script>
+  // Moves the loading screen on. The number only climbs, and runs after the real progress so it never jumps.
+  const SLOPE = [[0, 300], [191.8, 361.6], [429.2, 448], [648.4, 546.2], [844.7, 604.6], [1000, 645.6]];
+  let loadGoal = 0, loadShown = 0;
+  function drawLoading() {
+    const x = loadShown * 1000, i = Math.max(1, SLOPE.findIndex(p => p[0] >= x)), [x0, y0] = SLOPE[i - 1], [x1, y1] = SLOPE[i], whole = Math.round(loadShown * 100);
+    const $ = id => document.getElementById(id), rider = $('load-rider').style;
+    $('load-done').setAttribute('width', x); rider.left = x / 10 + '%'; rider.top = (y0 + (y1 - y0) * (x - x0) / (x1 - x0)) / 10 + '%';
+    $('load-n').textContent = whole; $('load-text').setAttribute('aria-valuenow', whole);
+  }
+  function showLoading(share, what) {
+    loadGoal = Math.min(1, Math.max(loadGoal, share));
+    if (what) document.getElementById('load-what').textContent = what;
+  }
+  (function glide() {
+    if (document.body.classList.contains('ready')) return;
+    if (loadGoal - loadShown > .0005) { loadShown += (loadGoal - loadShown) * .22; drawLoading(); }
+    requestAnimationFrame(glide);
+  })();
+  showLoading(.03);
+
   // Says what to do when the game cannot start.
-  function cannotStart(text) { if (!document.body.classList.contains('ready') && !document.getElementById('error-text').textContent) { document.getElementById('error-text').textContent = text; document.getElementById('error').style.display = 'grid'; } }
-  if (location.protocol === 'file:') cannotStart('The game needs its small server. Open a terminal in the game folder, run “npm install” once, then “npm run dev”, and open the address it prints.');
-  const missing = 'A game file did not load. Check that the server is still running, then reload the page.';
-  const failed = reason => cannotStart(/fetch|load|network|decode/i.test(String(reason)) ? missing : 'The game could not start. Reload the page, or try a browser with 3D graphics (WebGL 2) turned on.');
-  addEventListener('unhandledrejection', e => failed(e.reason && e.reason.message || 'load'));
-  addEventListener('error', e => failed(e.message));
+  function cannotStart(title, text) {
+    if (document.body.classList.contains('ready') || document.getElementById('error-title').textContent) return;
+    document.getElementById('error-title').textContent = title; document.getElementById('error-text').textContent = text;
+    document.getElementById('error').style.display = 'grid';
+  }
+  const no3D = () => cannotStart('This browser can’t show the mountain', 'Ashfall Run is drawn with WebGL 2, and it is turned off or missing here. Try an up-to-date Chrome, Edge, Firefox or Safari. If you already use one, switch on hardware acceleration in its settings, then reload.');
+  const missing = () => cannotStart('The island didn’t load', 'One of the game’s files did not arrive. Check your internet connection, then reload.');
+  const failed = reason => /webgl/i.test(reason) ? no3D() : /fetch|load|network|decode|import/i.test(reason) ? missing() : cannotStart('The game couldn’t start', 'Reload the page to try again. If that does not help, try another browser.');
+  addEventListener('unhandledrejection', e => failed(String(e.reason && e.reason.message || 'load')));
+  addEventListener('error', e => failed(String(e.message)));
+  if (location.protocol === 'file:') cannotStart('The game needs its server', 'Open a terminal in the game folder, run “npm install” once, then “npm run dev”, and open the address it prints.');
+  // Ask before the big downloads start. The test picture is given back at once, because phones allow only a few.
+  try { const gl = document.createElement('canvas').getContext('webgl2'); if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext(); else no3D(); } catch { no3D(); }
 </script>
-<script type="module" src="/src/game.js" onerror="cannotStart(missing)"></script>
+<script type="module" src="/src/game.js" onerror="missing()"></script>
 </body>
 </html>

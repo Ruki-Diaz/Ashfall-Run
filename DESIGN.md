@@ -52,11 +52,13 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 
 ## Screens
 
-- **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It comes back after the page is reloaded, because nothing is stored.
+- **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
 - **Pause (phone):** Resume, Restart and Settings. The run pauses by itself when the page is hidden or the phone is turned. Going on counts 3, 2, 1 first.
 - **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate.
+- **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
+- **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown.
-- **Game over:** score, best score, top speed, near misses, tricks and hits, with a Try again button. The best score lasts until the page is closed or reloaded.
+- **Game over:** score, best score, top speed, near misses, tricks and hits, with a Try again button.
 
 ## Controls
 
@@ -91,9 +93,12 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
+- **Storage:** the best score, steering choice, tilt sensitivity and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
+- **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
+- **Download:** under 15 MB for a first visit. Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
-- Wind, board scrape and rumble are generated with Web Audio.
+- **Sound (not built):** wind, board scrape and rumble, generated with Web Audio.
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, popups and 72 track chunks are fixed pools that get reused.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.

@@ -3,13 +3,15 @@
 import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } from './core.js';
 import { calibrate, listenEarly, motion, startMotion, stepMotion } from './motion.js';
 import { forgetFingers, watchFingers } from './swipe.js';
+import { load, save } from './store.js';
 
 const $ = id => document.getElementById(id);
 const SENSE = [0.6, 0.8, 1, 1.25, 1.6];          // tilt sensitivity, 1 is the middle of five
 const HEADING = 0.6;                             // full tilt points the board 34 degrees to the side
 const DRAG_REACH = 64, DRAG_DEAD = 5;            // pixels of thumb travel for full steering, and for none
 const TUCK_STEPS = 60, BACK_STEP = 0.6;          // a swiped tuck lasts 1 s; seconds per number when a paused run goes on
-export const phone = { active: PHONE, steer: 'tilt', sense: 2, aim: 0, taught: false, paused: false, back: 0, slow: 1 };
+const kept = load();
+export const phone = { active: PHONE, steer: kept.steer, sense: kept.sense, aim: 0, taught: kept.taught, paused: false, back: 0, slow: 1 };
 export const lesson = { on: false, step: 0, left: false, right: false, flew: false, spun: false, tucked: false, wait: 0 };
 let game;                                        // rider, run, input and a few functions, handed over by game.js
 
@@ -123,7 +125,8 @@ export function startLesson() {
   showLesson(phone.steer === 'tilt' ? 'tilt' : 'drag');
 }
 function closeLesson() { lesson.on = false; phone.slow = 1; $('lesson').hidden = true; $('hud').classList.remove('practice'); }
-function endLesson() { phone.taught = true; game.leave(() => { closeLesson(); game.settle(); game.reset(); }); }
+function learned() { phone.taught = true; save({ taught: true }); }
+function endLesson() { learned(); game.leave(() => { closeLesson(); game.settle(); game.reset(); }); }
 function stepLesson() {
   const r = game.rider, l = lesson, flying = !r.grounded;
   if (l.wait > 0) { if (--l.wait === 0) endLesson(); return; }
@@ -139,7 +142,7 @@ function stepLesson() {
       if (l.spun) { l.step = 2; game.input.dash = 0; showLesson('down'); } else showLesson('side');
     }
   } else if (game.input.dash > 0) l.tucked = true;
-  else if (l.tucked) { l.step = 3; l.wait = 90; l.tucked = false; phone.taught = true; showLesson('done'); }
+  else if (l.tucked) { l.step = 3; l.wait = 90; l.tucked = false; learned(); showLesson('done'); }
   // Slow motion in the air leaves time to find the sideways swipe.
   phone.slow = l.step === 1 && shownLesson === 'side' && flying && !l.spun ? 0.35 : 1;
 }
@@ -152,7 +155,7 @@ function show(name) {                            // one sheet at a time, or none
   if (name) $(name).querySelector('.first').focus({ preventScroll: true });
 }
 export function pauseRun() {
-  if (!phone.active || game.run.phase !== 'ride' || phone.paused) return;
+  if (!phone.active || game.run.phase !== 'ride' || phone.paused || !document.body.classList.contains('ready')) return;
   phone.paused = true; phone.back = 0;
   dropFingers(); stayAwake(false);
   $('rest-text').textContent = lesson.on ? 'Practice ride' : game.whereNow();
@@ -216,7 +219,7 @@ export async function stayAwake(on) {
 }
 
 export function usePhone(hooks) {
-  game = hooks;
+  game = hooks; motion.sense = SENSE[phone.sense];
   listenEarly();
   $('pause').addEventListener('click', pauseRun);
   $('resume').addEventListener('click', goOn);
@@ -229,11 +232,11 @@ export function usePhone(hooks) {
     drawSettings();
   });
   for (const el of document.getElementsByName('steer')) el.addEventListener('click', async () => {
-    letGo();
+    letGo(); save({ steer: el.value });          // what was chosen, also when this phone then has no tilt to offer
     if (el.value === 'tilt') await useTilt(); else phone.steer = 'touch';
     drawSettings();
   });
-  for (const el of document.getElementsByName('sense')) el.addEventListener('click', () => { phone.sense = +el.value; drawSettings(); });
+  for (const el of document.getElementsByName('sense')) el.addEventListener('click', () => { phone.sense = +el.value; save({ sense: phone.sense }); drawSettings(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRun(); });
   addEventListener('pagehide', pauseRun);
   screen.orientation?.addEventListener?.('change', pauseRun);

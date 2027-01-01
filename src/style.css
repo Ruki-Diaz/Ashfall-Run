@@ -242,10 +242,17 @@
   }
   @media (max-height: 560px) { #start { font-size: 18px; } #start h1 { font-size: 30vh; } #start p { margin-bottom: 12px; } #play { font-size: 30px; padding: 11px 36px 12px; } #start .how { margin-top: 12px; font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) { #curtain { transition: none; } .sheet { animation: none; } #trace.a { animation-name: fade-a; } #trace.b { animation-name: fade-b; } }
-  /* Shown until every file is in and every zone has been drawn once. */
-  #loading { position: fixed; inset: 0; z-index: 8; display: grid; place-content: end start; padding: 0 0 56px clamp(24px, 4.7vw, 76px); background: linear-gradient(#3b2350, #2a1834 60%); color: #fff; font: 600 20px/1.3 "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif; transition: opacity .5s, visibility .5s; }
-  #loading p { margin: 0 0 12px; }
-  #loading i { display: block; width: min(300px, 70vw); height: 6px; transform: skewX(-20deg); transform-origin: left; background: linear-gradient(90deg, #ff5a1f 20%, #e9e6ff 0 40%, #2fd3c7 0 60%, #ffc23d 0 80%, #e5344f 0); animation: fill 2.6s cubic-bezier(.2, .7, .2, 1) both; }
-  @keyframes fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 6% 0 0); } }
+  /* Shown until every file is in and every zone has been drawn once: the whole run from the side, at dusk. */
+  #loading { position: fixed; inset: 0; z-index: 8; overflow: hidden; color: #fff; font: 600 20px/1.3 var(--face); transition: opacity .5s, visibility .5s;
+    background: radial-gradient(circle at 78% 30%, #ffe9c4 0 3.2vmax, rgba(255, 196, 120, .5) 3.4vmax, transparent 24vmax), linear-gradient(#3b2350, #8d4f7c 30%, #f08f5e 56%, #ffb673 66%); }
+  #loading svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #loading .land { fill: #2a1834; }
+  #loading g path { fill: none; vector-effect: non-scaling-stroke; }
+  #loading .ahead path { stroke-width: 5; }
+  #loading .done path { stroke-width: 11; }
+  #load-rider { position: absolute; left: 0; top: 30%; width: 26px; height: 26px; margin: -13px; box-sizing: border-box; border: 6px solid #fff; border-radius: 50%; background: var(--ember); box-shadow: 0 0 0 3px var(--plum); }
+  #load-text { position: absolute; left: max(clamp(24px, 4.7vw, 76px), env(safe-area-inset-left)); bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px)); }
+  #load-text b { display: block; font: italic 800 clamp(72px, 15vmin, 150px)/.85 var(--face); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+  #load-text p { margin: 12px 0 0 .2em; }
   .ready #loading { opacity: 0; visibility: hidden; }
-  @media (prefers-reduced-motion: reduce) { #loading { transition: none; } #loading i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #loading { transition: none; } }

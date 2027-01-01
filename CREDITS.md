@@ -38,18 +38,21 @@ All are packed into `props.glb`.
 | [Coast Sand 05](https://polyhaven.com/a/coast_sand_05) | Rob Tuytel, Dario Barresi | Volcanic sand and bare earth | `sand-*.webp` |
 | [Dark Rock 02](https://polyhaven.com/a/dark_rock_02) | Amal Kumar | Lava crust and steep slopes | `rock-*.webp` |
 | [Snow 02](https://polyhaven.com/a/snow_02) | Rob Tuytel | Snow in the forest, cave and harbor | `snow-*.webp` |
-| [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel | Ship deck | `metal-*.webp` |
+| [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel | Ship deck | `metal-color.webp` |
 
-The files were made smaller for the game: fewer triangles, 256 to 1024 pixel textures, and a smaller copy of the sky for lighting. They are in `public/assets/`.
+The files were made smaller for the game: fewer triangles, compressed models, 256 to 1024 pixel textures, and a smaller copy of the sky for lighting. They are in `src/assets/`. Every license was checked on the author's own page on 1 January 2027.
 
 ## Made in code
 
-Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files.
+Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files. The icons are drawn for the game, and the share picture and screenshots are taken from it. Text uses fonts already on the player's device, and the game has no sound yet, so there are no font or audio files.
 
 ## Software
 
 - [Three.js](https://threejs.org), MIT license
-- [Vite](https://vite.dev), MIT license
+- [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT license: unpacks the models, comes with Three.js
+- [Vite](https://vite.dev), MIT license: only used to build the game
+
+The license texts are published with the game in `licenses.txt`.
 
 ## Licenses
 

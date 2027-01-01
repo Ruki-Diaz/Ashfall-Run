@@ -15,6 +15,7 @@ import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, 
 import { dust } from './dust.js';
 import { backNumber, backPart, buzz, dropFingers, framePhone, lesson, pauseRun, phone, playOnPhone, stayAwake, stepPhone, usePhone } from './phone.js';
 import { motion } from './motion.js';
+import { load, save } from './store.js';
 
 let warmUp = false;
 /* ---------- Rider ---------- */
@@ -24,7 +25,7 @@ const KEYS = {
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
 };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || phone.paused || e.target.closest?.('.sheet')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || phone.paused || !document.body.classList.contains('ready') || e.target.closest?.('.sheet')) return;
   touching(false);
   if (run.phase === 'menu') {
     if (e.code === 'Space' || e.code === 'Enter') { if (!e.repeat) play(); e.preventDefault(); }
@@ -785,16 +786,16 @@ function drawHud(dt) {
 }
 
 /* ---------- End of the run ---------- */
-let best = 0;                                    // kept only while the page is open
+let best = load().best;                          // kept between visits
 function endRun(how) {
   run.phase = 'ending'; run.how = how; run.ended = 0;
   clearInput(); if (phone.active) dropFingers();
   if (how === 'buried') { feel.kick = 1; buzz(260); }
 }
 function showEnd() {
-  const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), old = best, zone = zoneMix(d);
+  const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), old = best = Math.max(best, load().best), zone = zoneMix(d);      // another tab may have done better
   run.phase = 'over'; settlePace(); stayAwake(false);
-  best = Math.max(best, run.score);
+  if (run.score > best) { best = run.score; save({ best }); }
   write($('again'), buried ? 'Try again' : 'Ride again');
   $('end').className = 'scrolls ' + (buried ? 'buried' : 'safe');
   write($('end-title'), buried ? 'Buried' : 'You made it');
@@ -1091,6 +1092,8 @@ for (let n = 5; n >= 1; n--) {
   reset(zoneEntry(n)); warmUp = true;
   draw(1); render(clock);                        // with the deck's mirror and without: shadows need their own shaders for each
   warmUp = false;
+  window.showLoading(0.90 + 0.02 * (6 - n));
+  await new Promise(done => setTimeout(done, 20));       // lets the loading screen draw in between
 }
 const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.get('zone'), 10);
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');

@@ -1,2 +1,10 @@
 node_modules/
 dist/
+.netlify/
+.DS_Store
+
+# The reference video belongs to someone else. It, its frames and side-by-side pictures stay on this computer.
+reference/
+reference.*
+reference-*
+screenshots/*compare*

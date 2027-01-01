@@ -1,0 +1,53 @@
+# Ashfall Run
+
+Ride a snowboard from a volcano's crater to the sea while an avalanche comes down behind you. The run is 2,190 m long and crosses a lava field, a dead forest, an ice cave, a harbor village and the deck of a ship. It runs in the browser on computers and phones.
+
+![A rider in an orange suit on the ship's deck, with the sun low over the bay](screenshots/step8-game.jpg)
+
+## How to play
+
+Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, so tuck to pull away. Lava bombs fall on the track: a glowing mark shows where, one second before they land.
+
+| Action | Keyboard | Phone |
+|---|---|---|
+| Steer | A and D, or left and right | Tilt the phone, or drag (choose in Settings) |
+| Tuck, go faster | Hold W or up | Swipe down |
+| Brake | S or down | |
+| Jump | Hold Space, then let go | Swipe up |
+| Spin | Shift | Swipe left or right in the air |
+| Restart | R | Pause, then Restart |
+
+**Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.
+
+On a phone, use "Add to Home Screen" to play full screen. The best score and settings are kept in your browser. Nothing is sent anywhere.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address it prints. To try the version that gets published:
+
+```sh
+npm run build
+npm run preview
+```
+
+Tilt steering on a phone needs an address that starts with `https`, so test it on the published site.
+
+## Publish on Netlify
+
+Choose this repository in Netlify. `netlify.toml` already holds the build command, the folder and the Node version.
+
+## Requirements
+
+A browser with WebGL 2: any recent Chrome, Edge, Firefox or Safari.
+
+## More
+
+- [DESIGN.md](DESIGN.md): the game design and technical rules
+- [CREDITS.md](CREDITS.md): where the models, textures and sky come from. All are CC0.
