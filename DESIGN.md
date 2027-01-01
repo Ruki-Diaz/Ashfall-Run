@@ -16,6 +16,8 @@
 | 4. Harbor village | 430 m | 20° | 20 s | `#B23A2E` `#FFB658` `#2E3146` | Fishing carts rolling across the street | Snowy roof line with a gap between two houses |
 | 5. Ship deck finale | 340 m | 18° | 17 s | `#252D42` `#B55854` `#A36D37` | Cargo containers sliding side to side | Bow ramp: one last slow-motion jump over the sea |
 
+**Not built:** the hazards and trick spots in this table. The only hazard in the game is the lava bomb, and the ice cave has none.
+
 The ship is tilted toward its bridge, so its deck continues the slope.
 
 Each zone fades into the next over 80 m. The forest fog density is 0.012.
@@ -109,7 +111,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
 - **Storage:** the best score, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
-- **Download:** under 15 MB for a first visit. Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
+- **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
 - **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
@@ -132,3 +134,62 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 5. **Hazards and crashes:** add the five hazards, collision, near-miss checks and recovery. *Done when each hazard can be avoided at top speed.*
 6. **Score, screens and touch:** add points, combo, clock, start and end screens, and phone controls. *Done when a full run works on a phone.*
 7. **Sound and polish:** add generated audio, ash particles, screen shake and the slow-motion finale, then tune. *Done when it holds 60 fps on the test phone.*
+
+## Roadmap
+
+The goal is to publish on CrazyGames and Google Play and earn from ads. One step at a time, each with its own commit. Planned on 1 January 2027.
+
+| Step | What | Numbers | State |
+|---|---|---|---|
+| 0 | Baseline and this plan | | Done |
+| 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | |
+| 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | |
+| 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of at least 15, 100 to 250 coins each | |
+| 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap has a faster avalanche and more bombs | |
+| 5 | Music made in code that follows the avalanche and the zone | Separate Music and Sound switches | |
+| 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | |
+| 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Text 11 px or more. Auto lowers under 40 fps | |
+| 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames` | |
+| 9 | Android app with Capacitor and AdMob test ads | Target API 36. Interstitial at most every third run, never in the first two | |
+| 10 | Play Store kit: privacy page, app-ads.txt, pictures, texts, checklist | Target age 13+ | |
+| 11 | CrazyGames SDK and ads, only after an invitation | | |
+
+### Rules for every step
+
+- New features go in new modules in `src/`. `game.js` only wires them in, with hooks like the ones `phone.js` gets.
+- New screens use the same type, slanted buttons, zone colors and motion as the old ones.
+- Keyboard, touch and tilt keep working, and so does reduced motion.
+- Old saved data still loads. Every new field is checked in `store.js`.
+- Assets are CC0 or made in code. No real brands. First download under 20 MB.
+- Ads never block the game: no dead ad buttons, no reward without a finished ad, no freeze on an error.
+- Outside APIs are written from their current documentation, read at that step.
+- Tested at 390x844, 800x450 and desktop, with `npm run build`, before each commit.
+
+### Where the plan and the code disagree
+
+| Plan | Code today | How to handle it |
+|---|---|---|
+| Coins near cracks and over kickers (step 1) | Neither exists. Cracks are only painted on the ground | Coins lead to what exists: arcs that need a jump, natural bumps that lift you off, track edges, and the rim of bomb marks. Real kickers and cracks would be a step of their own |
+| Coins close to bomb marks (step 1) | Bombs are aimed at the rider about 2.5 s ahead, so their place is not known in advance | Some marks get three coins on their near-miss rim when they appear. All other coins have fixed places |
+| "5 near misses in the ice cave" (step 3) | No bombs fall in the cave | Near-miss missions use the other four zones. Cave missions use coins, jumps, spins and speed |
+| The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | In the daily run, bombs fall at places set by the seed. Hazards get their own generator. Normal runs keep aimed bombs |
+| Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | A separate "next lap" start keeps score, coins and statistics. Best score stays one number and includes laps |
+| Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Settings opens on computers too, without the tilt part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on |
+| Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Keep that first stage. Add a second stage under 40 fps that draws fewer particles and smaller shadows. Low and High turn Auto off |
+| Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Watch for missing data during the run, and ask for a feature only where the page allows it |
+| Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | The CrazyGames build starts with dragging, and asks for tilt only in Settings |
+| No links or leftovers (step 8) | `?zone`, `?speed`, `?debug` and `?test` work on the public site | From step 1, runs started with `?zone` or `?speed` save nothing. Store builds leave all four out |
+
+### Decisions
+
+- **Coins are safe:** a coin counts as soon as it is picked up, also after Restart, Main menu or being buried. The practice ride has none.
+- **Prices:** everything in the Locker costs 10,700 coins. Coins alone make that about 71 full runs, so missions should bring in about as much as the track does.
+- **Locker preview:** the start screen's own 3D picture with the camera moved closer. A second 3D picture would cost too much on phones.
+- **Continue and laps** also work in the daily run. Nothing is compared with other players.
+
+### Baseline, 1 January 2027
+
+- Build: no errors, 4.5 MB in `dist`. First visit downloads 3.66 MB.
+- Every screen works at 390x844, 800x450 and 1440x810, without console errors. The smallest text is 16 px.
+- 60 fps on the development Mac, also with the processor slowed down 4 times. This says little about real phones.
+- At 800x450 with a keyboard, the key hints wrap to three rows and cover the board's path. To fix in step 7.

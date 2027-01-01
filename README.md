@@ -54,5 +54,5 @@ A browser with WebGL 2: any recent Chrome, Edge, Firefox or Safari.
 
 ## More
 
-- [DESIGN.md](DESIGN.md): the game design and technical rules
+- [DESIGN.md](DESIGN.md): the game design, technical rules and the roadmap
 - [CREDITS.md](CREDITS.md): where the models, textures and sky come from. All are CC0.
