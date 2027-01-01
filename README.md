@@ -15,7 +15,9 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Brake | S or down | |
 | Jump | Hold Space, then let go | Swipe up |
 | Spin | Shift | Swipe left or right in the air |
-| Restart | R | Pause, then Restart |
+| Pause and go on | P or Esc, or the pause button | Pause button |
+| Restart | R, or the restart button | Pause, then Restart |
+| Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 
 **Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.

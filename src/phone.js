@@ -1,4 +1,4 @@
-// Playing on a phone: tilt or drag to steer, swipes for the rest, the tutorial, pause and settings.
+// Playing on a phone: tilt or drag to steer, swipes for the rest, the tutorial and settings. Pause is here too, for every device.
 // It only sets the same inputs the keyboard sets, so the physics is one and the same.
 import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } from './core.js';
 import { calibrate, listenEarly, motion, startMotion, stepMotion } from './motion.js';
@@ -126,7 +126,7 @@ export function startLesson() {
   calibrate();
   showLesson(phone.steer === 'tilt' ? 'tilt' : 'drag');
 }
-function closeLesson() { lesson.on = false; phone.slow = 1; $('lesson').hidden = true; $('hud').classList.remove('practice'); }
+export function closeLesson() { lesson.on = false; phone.slow = 1; $('lesson').hidden = true; $('hud').classList.remove('practice'); }
 function learned() { phone.taught = true; save({ taught: true }); }
 function endLesson() { learned(); game.leave(() => { closeLesson(); game.settle(); game.reset(); }); }
 function stepLesson() {
@@ -157,19 +157,28 @@ function show(name) {                            // one sheet at a time, or none
   if (name) $(name).querySelector('.first').focus({ preventScroll: true });
 }
 export function pauseRun() {
-  if (!phone.active || game.run.phase !== 'ride' || phone.paused || !document.body.classList.contains('ready')) return;
+  if (game.run.phase !== 'ride' || phone.paused || game.leaving() || !document.body.classList.contains('ready')) return;
   phone.paused = true; phone.back = 0;
-  dropFingers(); stayAwake(false);
+  dropFingers(); game.dropJump(); stayAwake(false);
   $('rest-text').textContent = lesson.on ? 'Practice ride' : game.whereNow();
   game.restLine();
   $('lesson').classList.add('away'); $('note').classList.remove('on');
   show('rest');
 }
-function goOn() {
+export function goOn() {
+  if (!phone.paused || game.leaving()) return;
   show(''); $('lesson').classList.remove('away');
   phone.paused = false;
   if (!game.waiting()) phone.back = 3 * BACK_STEP;
   stayAwake(true);
+}
+export function clearPause() {                   // a new run or the menu: nothing is left of the old pause
+  show(''); $('lesson').classList.remove('away');
+  phone.paused = false; phone.back = 0;
+}
+export function restart() {
+  if (game.leaving()) return;
+  if (lesson.on) startLesson(); else game.reset();
 }
 export const backNumber = () => Math.ceil(phone.back / BACK_STEP);
 export const backPart = () => 1 - (phone.back / BACK_STEP - backNumber() + 1);
@@ -194,6 +203,7 @@ export function framePhone(real) {
 
 /* ---------- Settings ---------- */
 let cameFrom = '';
+export const closeSettings = () => show(cameFrom);
 function drawSettings() {
   const tilt = phone.steer === 'tilt', why = WHY[motion.state];
   for (const el of document.getElementsByName('steer')) el.checked = el.value === phone.steer;
@@ -212,11 +222,15 @@ function openSettings() {
 /* ---------- Small helpers ---------- */
 export function buzz(pattern) { if (phone.active && navigator.vibrate) navigator.vibrate(pattern); }     // iPhones have no vibration for web pages
 // With tilt alone nobody touches the screen, and the phone would dim it.
-let awake = null;
+let awake = null, wanted = false;
 export async function stayAwake(on) {
+  wanted = on;
+  if (on && !phone.active) return;
   try {
-    if (on && !awake && navigator.wakeLock) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); }
-    else if (!on && awake) await awake.release();
+    if (on && !awake && navigator.wakeLock) {
+      awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; });
+      if (!wanted) await awake.release();        // the run was left while the phone was still answering
+    } else if (!on && awake) await awake.release();
   } catch { awake = null; }                      // not allowed right now, for example when the battery is low
 }
 
@@ -225,10 +239,11 @@ export function usePhone(hooks) {
   listenEarly();
   $('pause').addEventListener('click', pauseRun);
   $('resume').addEventListener('click', goOn);
-  $('restart').addEventListener('click', () => { show(''); $('lesson').classList.remove('away'); phone.paused = false; stayAwake(true); lesson.on ? startLesson() : game.reset(); });
+  for (const b of document.querySelectorAll('.restart')) b.addEventListener('click', restart);
+  for (const b of document.querySelectorAll('#tools button')) b.addEventListener('mousedown', e => e.preventDefault());      // keeps Space for jumping after a click
   $('skip').addEventListener('click', endLesson);
   for (const b of document.querySelectorAll('.open-settings')) b.addEventListener('click', openSettings);
-  $('settings-done').addEventListener('click', () => { show(cameFrom); });
+  $('settings-done').addEventListener('click', closeSettings);
   $('recalibrate').addEventListener('click', async () => {
     if (await useTilt()) { calibrate(); $('meter').animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], 500); }
     drawSettings();

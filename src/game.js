@@ -13,7 +13,7 @@ import './harbor.js';
 import './ship.js';
 import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, shadow, spinner, spots, underglow } from './figure.js';
 import { dust } from './dust.js';
-import { backNumber, backPart, buzz, dropFingers, framePhone, lesson, pauseRun, phone, playOnPhone, stayAwake, stepPhone, usePhone } from './phone.js';
+import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dropFingers, framePhone, goOn, lesson, pauseRun, phone, playOnPhone, restart, stayAwake, stepPhone, usePhone } from './phone.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
 import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
@@ -26,24 +26,32 @@ const KEYS = {
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
 };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || phone.paused || !document.body.classList.contains('ready') || e.target.closest?.('.sheet')) return;
-  if (e.target.closest?.('.mute') && (e.code === 'Space' || e.code === 'Enter')) return;      // presses the button, nothing else
-  if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('ready') || leaving) return;
+  const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat;
+  if (press && button && button !== $('play') && button !== $('again')) return;      // presses that button, nothing else
+  if (e.code === 'KeyM') { if (once) toggleMute(); return; }
+  if (!$('settings').hidden) { if (e.code === 'Escape' && once) closeSettings(); return; }
+  if (phone.paused) {
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (once) goOn(); e.preventDefault(); }
+    else if (e.code === 'KeyR') { if (once) restart(); }
+    else if (KEYS[e.code]) input[KEYS[e.code]] = true;      // a key held down here counts as soon as the run goes on
+    return;
+  }
   touching(false);
   if (run.phase === 'menu') {
-    if (e.code === 'Space' || e.code === 'Enter') { if (!e.repeat) play(); e.preventDefault(); }
+    if (press) { if (once) play(); e.preventDefault(); }
     return;
   }
   if (run.phase === 'over') {
-    if (e.code === 'Space' || e.code === 'KeyR' || e.code === 'Enter') { if (!e.repeat) reset(); e.preventDefault(); }
+    if (press || e.code === 'KeyR') { if (once) reset(); e.preventDefault(); }
     return;
   }
   if (run.phase === 'ending') return;
   if (KEYS[e.code]) input[KEYS[e.code]] = true;
-  else if (e.code === 'Space') { if (!e.repeat) { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; } }
-  else if (e.key === 'Shift') { if (!e.repeat) input.spin = 8; }   // remembered for 8 updates, about 0.13 s
-  else if (e.code === 'KeyR') { if (!e.repeat) reset(); }
-  else if (/^Digit[1-5]$/.test(e.code)) { if (!e.repeat) reset(zoneEntry(e.code.slice(-1))); }
+  else if (e.code === 'Space') { if (once) { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; } }
+  else if (e.key === 'Shift') { if (once) input.spin = 8; }   // remembered for 8 updates, about 0.13 s
+  else if (e.code === 'Escape' || e.code === 'KeyP') { if (once) pauseRun(); }
+  else if (e.code === 'KeyR') { if (once) restart(); }
   else return;
   e.preventDefault();
 });
@@ -51,8 +59,9 @@ addEventListener('keyup', e => {
   if (KEYS[e.code]) input[KEYS[e.code]] = false;
   else if (e.code === 'Space') input.jumpHeld = false;
 });
-function clearInput() { Object.assign(input, { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0 }); }
-addEventListener('blur', () => { clearInput(); dropFingers(); });
+function dropJump() { Object.assign(input, { jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0 }); rider.crouch = 0; rider.spinNext = false; }      // stands up again from a half-made jump
+function clearInput() { Object.assign(input, { left: false, right: false, tuck: false, brake: false }); dropJump(); }
+addEventListener('blur', () => { clearInput(); dropFingers(); if (!PHONE) pauseRun(); });      // another window or tab is in front
 const touching = on => { phone.active = on; document.body.classList.toggle('touch', on); };
 touching(phone.active);
 
@@ -853,6 +862,8 @@ function leave(next) {                           // the jump to the start of a r
 }
 const play = () => { startSound(); if (run.phase === 'menu') leave(() => reset()); };
 $('play').addEventListener('click', () => phone.active ? playOnPhone() : play());
+function toMenu() { settlePace(); leave(() => { closeLesson(); showMenu(); stayAwake(false); }); }
+for (const b of document.querySelectorAll('.to-menu')) b.addEventListener('click', toMenu);
 
 
 // The practice ride of the tutorial: already moving, with nothing that can go wrong.
@@ -862,7 +873,7 @@ function startPractice() {
   avalanche.d = avalanche.was = -1e4; avalanche.gap = 1e4;
 }
 usePhone({
-  rider, run, input, reset, leave, settle: settlePace, practice: startPractice, waiting: () => countdown,
+  rider, run, input, reset, leave, dropJump, leaving: () => leaving, settle: settlePace, practice: startPractice, waiting: () => countdown,
   whereNow: () => { const zone = zoneMix(-rider.pos.z); return `${(zone.t > 0.5 ? zone.b : zone.a).name}, ${number(run.score)} points`; },
   restLine: () => moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d),
 });
@@ -934,7 +945,8 @@ function record(s) {
 
 // Where a zone starts once its 80 m fade is over.
 const zoneEntry = n => n > 1 ? FADES[n - 2][1] + 4 : 0;
-function reset(from = 0) {       // from the top there is a countdown; zone keys start moving at once
+function reset(from = 0) {       // from the top there is a countdown; further down it starts moving at once
+  clearPause();
   Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
     crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
   countdown = from ? 0 : 3 * COUNT_STEP; going = 0; countText.textContent = '';      // empty, so a restart during 3 beeps again
@@ -1065,7 +1077,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const start = performance.now();
   const real = Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
-  const share = phone.active ? framePhone(real) : 1;
+  const share = framePhone(real);
   listen(now);
   if (phone.paused) {                            // a still picture, drawn again now and then in case the browser dropped it
     last = now;

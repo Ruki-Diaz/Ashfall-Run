@@ -63,12 +63,13 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 ## Screens
 
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
-- **Pause (phone):** Resume, Restart and Settings. The run pauses by itself when the page is hidden or the phone is turned. Going on counts 3, 2, 1 first.
+- **Pause:** Resume, Restart and Main menu, and on a phone also Settings. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, and on a computer when another window or tab comes to the front. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
+- **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
 - **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown.
-- **Game over:** score, best score, top speed, near misses, tricks and hits, with a Try again button.
+- **Game over:** score, best score, top speed, near misses, tricks and hits, with Try again and Main menu buttons.
 
 ## Controls
 
@@ -80,7 +81,9 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 | Jump | Hold Space, then release | Swipe up |
 | Spin 360 (0.7 s) | Shift, in the air or from the snow | Swipe left or right in the air |
 | Grab (not built) | Hold Space in the air | To be decided |
-| Pause / restart | P (not built) / R | Pause button |
+| Pause and go on | P or Esc, or the pause button | Pause button |
+| Restart | R, or the restart button | Pause, then Restart |
+| Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 
 ### Phone rules

@@ -77,6 +77,8 @@
     position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 20px; white-space: nowrap;
     font-size: 18px; text-shadow: 0 1px 8px rgba(42, 24, 52, .95); transition: opacity .6s;
   }
+  /* Two rows when the window is too narrow for the speed, the keys and the buttons side by side. */
+  @media (max-width: 1240px) { #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } }
   kbd { display: inline-block; min-width: 1.1em; margin-right: 5px; padding: 2px 7px; text-align: center; font: 700 16px/1.25 var(--face); color: var(--plum); background: #fff; border-radius: 4px; text-shadow: none; }
 
   #end { position: fixed; inset: 0; display: grid; align-content: center; overflow: auto; touch-action: pan-y; z-index: 2; padding: 24px max(24px, calc(50vw - 430px)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
@@ -111,7 +113,7 @@
   @media (prefers-reduced-motion: reduce) { #end, #end.buried #end-title { animation-name: none; } .pop.a { animation-name: fade-a; } .pop.b { animation-name: fade-b; } }
   @keyframes fade-a { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } @keyframes fade-b { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
   html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  #curtain { background: var(--plum); z-index: 4; transition: opacity .25s; } #curtain.on { opacity: 1; }
+  #curtain { background: var(--plum); z-index: 6; transition: opacity .25s; } #curtain.on { opacity: 1; }
   .action { justify-self: start; border: 0; padding: 13px 30px 14px; font: italic 800 28px/1 var(--face); color: #fff; background: #c93c00; transform: skewX(-10deg); cursor: pointer; touch-action: manipulation; }
   .action:hover { background: #a83200; } .action:active { background: #8a2900; }
   .action:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
@@ -140,9 +142,15 @@
   .touch #speed { left: var(--left); top: calc(var(--top) + 78px); bottom: auto; width: 124px; } .touch #speed-n { font-size: 64px; }
   .touch #tally { right: var(--right); top: calc(var(--top) + 74px); } .touch #score-n { font-size: 50px; }
   .touch #chase { top: 150px; }
-  #pause { position: absolute; top: var(--top); right: var(--right); width: 58px; height: 58px; padding: 0; border: 0; align-items: center; justify-content: center; gap: 8px; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
-  #pause i { width: 7px; height: 25px; background: #fff; } #pause:active { background: #c93c00; }
-  #hud.away #pause, #hud.away .mute { visibility: hidden; }
+  /* Mouse and keyboard: pause, restart and mute in one row, bottom right. Phone: only pause, top right. */
+  #tools { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+  .tool { width: 58px; height: 58px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+  #pause i { width: 7px; height: 25px; background: #fff; } .tool svg { width: 36px; height: 36px; } .tool .turn { fill: none; stroke: #fff; stroke-width: 3.4; } .tool .tip { fill: #fff; }
+  #tools .mute { position: static; } body:not(.touch) #tools button { background: rgba(42, 24, 52, .62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .26); transition: background .15s, box-shadow .15s; }
+  body:not(.touch) #tools button:hover { background: rgba(42, 24, 52, .9); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+  .tool:active, body:not(.touch) #tools button:active { background: #c93c00; }
+  .touch #tools { display: contents; } .touch #pause { position: absolute; z-index: 1; top: var(--top); right: var(--right); }
+  #hud.away #tools button { visibility: hidden; }
   /* Mute: the same shape as the pause button. Bottom right with a mouse. On a phone it sits where the pause
      button was, on every screen except the ride, where a thumb could hit it by accident. */
   .mute { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 58px; height: 58px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
@@ -150,8 +158,8 @@
   .mute .off { stroke: #ff8a3d; visibility: hidden; } .muted .mute .off { visibility: visible; } .muted .mute .wave { visibility: hidden; } .muted .mute .horn { opacity: .6; }
   .mute:hover { background: rgba(42, 24, 52, .85); } .mute:active { background: #c93c00; } .mute:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #end.buried .mute { background: var(--plum); } #end.buried .mute:focus-visible { outline-color: var(--plum); }
-  .touch .mute { top: var(--top); right: var(--right); bottom: auto; } .sheet .mute, #end.safe .mute, #hud .mute { background: rgba(250, 247, 253, .15); } .sheet .mute:active, #end.safe .mute:active, #hud .mute:active { background: #c93c00; }
-  #pause:focus-visible, .sheet input:focus-visible + * { outline: 3px solid #fff; outline-offset: 3px; }
+  .touch .mute { top: var(--top); right: var(--right); bottom: auto; } .sheet .mute, #end.safe .mute { background: rgba(250, 247, 253, .15); } .sheet .mute:active, #end.safe .mute:active { background: #c93c00; }
+  .tool:focus-visible, .sheet input:focus-visible + * { outline: 3px solid #fff; outline-offset: 3px; }
   /* Where the thumb steers, in Touch mode. */
   #pad { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .18s; } #pad.on { opacity: 1; }
   #pad::before { content: ""; position: absolute; left: -92px; top: -7px; width: 184px; height: 14px; background: linear-gradient(90deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .18) 42% 58%, rgba(255, 255, 255, .7)); transform: skewX(-24deg); }
@@ -202,6 +210,13 @@
   .sheet h1 { margin: 0; font: italic 800 min(24vw, 15vh, 120px)/.9 var(--face); letter-spacing: -.03em; margin-left: -.03em; }
   #rest h1 { transform: rotate(5.6deg); transform-origin: 0 100%; } #rest-line { display: block; width: 100%; margin: 18px 0 10px; overflow: visible; } #rest-text { font-size: 24px; font-weight: 600; }
   .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .pair .action { padding-inline: 6px; }
+  .touch #rest .pair .action { align-items: center; justify-content: center; } .touch #rest .to-menu { grid-column: 1 / -1; }
+  /* Paused on a wide screen: one block in the middle, lined up with the result screen. */
+  body:not(.touch) #rest { align-content: center; gap: 38px; padding-inline: max(24px, calc(50vw - 430px)); background: linear-gradient(100deg, rgba(42, 24, 52, .94), rgba(42, 24, 52, .8) 60%, rgba(42, 24, 52, .5)); }
+  body:not(.touch) #rest h1 { font-size: clamp(84px, 19vmin, 190px); } body:not(.touch) #rest-line { max-width: 680px; margin: 26px 0 16px; }
+  body:not(.touch) #rest .stack { display: flex; flex-wrap: wrap; gap: 14px; } body:not(.touch) #rest .pair { display: flex; flex-wrap: wrap; } body:not(.touch) #rest .action { width: auto; min-height: 0; padding: 13px 30px 14px; } body:not(.touch) #rest .quiet { font-size: 24px; } body:not(.touch) #rest #resume { font-size: 28px; }
+  #rest .hint { flex-basis: 100%; font-size: 18px; opacity: .82; }
+  .action.quiet { transition: background .15s; } .action.quiet:hover { background: rgba(250, 247, 253, .26); } #end.buried .quiet:hover { background: rgba(42, 24, 52, .1); }
   .sheet .action { min-height: 62px; width: 100%; } .sheet .action:not(.quiet) { min-height: 74px; font-size: 36px; }
   #settings { background: linear-gradient(160deg, #3b2350, var(--plum) 60%); } #settings h1 { font-size: min(17vw, 10vh, 84px); }
   #settings .stack { gap: clamp(14px, 2.6vh, 26px); }
@@ -225,13 +240,13 @@
   @media (max-width: 760px) {
     #start { background: linear-gradient(transparent 52%, rgba(42, 24, 52, .86) 74%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%); } #mast { margin-left: 3vw; }
     #start h1 { font-size: min(30vw, 22vh); line-height: .8; } #start h1 br { display: inline; } #start { font-size: 20px; }
-    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; }
+    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; } .touch #end .to-menu { grid-column: 1 / -1; min-height: 58px; }
     .touch #start p { margin: 0 4px 22px; } .touch #again { font-size: 34px; } .touch #end .doors { width: 100%; }
   }
   /* The result on a tall phone: the buttons stay down where the thumb is. */
   @media (orientation: portrait) {
     .touch #start .mute { top: auto; right: calc(max(6vw, env(safe-area-inset-right)) + 9px); bottom: calc(max(5.5vh, env(safe-area-inset-bottom)) + 96px); background: rgba(250, 247, 253, .15); } .touch #start p { padding-right: 76px; }      /* beside the text, clear of the title */
-    .touch #end { align-content: stretch; grid-template-rows: auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 15vh); }
+    .touch #end { align-content: stretch; grid-template-rows: auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 15vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
     .touch #end-title { font-size: min(27vw, 150px); } .touch #end-score { font-size: 76px; } .touch #end .result { align-content: start; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
   }
   /* Short phones: the same, a size smaller. */
@@ -241,8 +256,14 @@
     #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
     #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }
   }
+  /* The smallest phones. */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .touch #start { font-size: 17px; } .touch #end { font-size: 16px; padding-bottom: calc(var(--low) + 4px); } .touch #end.buried header { padding-top: var(--top); } .touch #end-text { margin: 8px 0 10px; } .touch #end .result { margin: 10px 0 12px; gap: 10px; } .touch #end-score { font-size: 50px; }
+    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #end .doors .to-menu { min-height: 48px; }
+  }
   /* A phone on its side: everything in two columns. */
   @media (max-height: 480px) and (orientation: landscape) {
+    .touch #start h1 br { display: none; } .touch #end .doors { display: flex; } .touch #end .doors .action { min-height: 54px; padding: 0 26px; font-size: 24px; } .touch #end .doors #again { font-size: 28px; }
     .touch #way { left: calc(var(--left) + 150px); right: calc(var(--right) + 250px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 76px); } .touch #chase { top: 110%; }
     #note { top: calc(var(--top) + 84px); } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
     .touch #start { padding-inline: calc(var(--left) + 14px) calc(var(--right) + 14px); } .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
