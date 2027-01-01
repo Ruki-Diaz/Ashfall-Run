@@ -10,7 +10,7 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 | Action | Keyboard | Phone |
 |---|---|---|
-| Steer | A and D, or left and right | Tilt the phone, or drag (choose in Settings) |
+| Steer | A and D, or left and right | Tilt the phone, or drag (choose in Settings, the gear on the start screen) |
 | Tuck, go faster | Hold W or up | Swipe down |
 | Brake | S or down | |
 | Jump | Hold Space, then let go | Swipe up |
@@ -26,9 +26,11 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Locker:** spend coins on five more suits and four more boards, from 300 to 2,500 coins. Open it from the start screen, or press L. You can try everything on for free. They change how you look, not how you ride.
 
+**Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run. They are on the start and result screens.
+
 **Sound:** it starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
 
-On a phone, use "Add to Home Screen" to play full screen. The best score, coins, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
+On a phone, use "Add to Home Screen" to play full screen. The best score, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
 
 ## Run it on your computer
 

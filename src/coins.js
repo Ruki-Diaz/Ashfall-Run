@@ -114,7 +114,7 @@ export function resetCoins() {                   // every run starts with all of
   fixed.forEach((c, i) => { put(i, CENTER + c.x, c.d, c.up); time(i, i * 0.5, -10, NEVER); coins.out[i] = c.d > here ? 1 : 0; });
   for (let i = COUNT; i < MAX; i++) { coins.out[i] = 0; time(i, 0, NEVER, NEVER); }
   Object.assign(coins, { next: 0, groups: 0, bombs: 0, chain: 0, chainLeft: 0 });
-  game.run.coins = 0; counting = 0;
+  game.run.coins = coins.bonus = 0; counting = 0;
 }
 const room = d => { zoneMix(d); return blend('limit') - 0.6; };
 // The mark of some bombs carries three coins on its ring: close enough to count as a near miss, just clear of the rock.
@@ -192,9 +192,10 @@ export function bank() {
   if (owed) { save({ coins: Math.min(load().coins + owed, 1e9) }); owed = 0; }
   return load().coins;
 }
-// The result: the coins of this run tick over into the wallet.
+export function earn(n) { owed += n; coins.bonus += n; bank(); }      // a finished mission pays at once
+// The result: the coins of this run and its missions tick over into the wallet.
 export function showCoins() {
-  const got = game.run.coins, total = bank(), before = Math.max(0, total - got), mine = counting = performance.now();
+  const got = game.run.coins + coins.bonus, total = bank(), before = Math.max(0, total - got), mine = counting = performance.now();
   const box = $('haul'), full = total > 99999 ? 'full ' : '', long = clamp(0.5 + got * 0.014, 0.6, 2) * 1000, wait = 550;
   const write = n => { $('haul-n').textContent = '+' + number(got); $('wallet-n').textContent = number(before + n); };
   box.setAttribute('aria-label', `${number(got)} coins this run, ${number(total)} in your wallet`);

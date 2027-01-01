@@ -258,13 +258,13 @@
   @media (max-width: 760px) {
     #start { background: linear-gradient(transparent 52%, rgba(42, 24, 52, .86) 74%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%); } #mast { margin-left: 3vw; }
     #start h1 { font-size: min(30vw, 22vh); line-height: .8; } #start h1 br { display: inline; } #start { font-size: 20px; }
-    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; } .touch #end .to-menu { grid-column: 1 / -1; min-height: 58px; }
-    .touch #start p { margin: 0 4px 22px; } .touch #again { font-size: 34px; } .touch #end .doors { width: 100%; }
+    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; }
+    .touch #again { font-size: 34px; } .touch #end .doors { width: 100%; }
   }
   /* The result on a tall phone: the buttons stay down where the thumb is. */
   @media (orientation: portrait) {
-    .touch #start .mute { top: auto; right: calc(max(6vw, env(safe-area-inset-right)) + 9px); bottom: calc(max(5.5vh, env(safe-area-inset-bottom)) + 168px); background: rgba(250, 247, 253, .15); } .touch #start p { padding-right: 76px; }      /* beside the text, clear of the title */
-    .touch #end { align-content: stretch; grid-template-rows: auto auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 9vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
+    .touch #start .head button { position: static; width: 48px; height: 48px; background: rgba(250, 247, 253, .15); } .touch #start .head svg { width: 30px; height: 30px; }      /* beside the heading, clear of the title */
+    .touch #end { display: flex; flex-direction: column; padding-bottom: calc(var(--low) + 16px); } .touch #haul { align-self: flex-start; } .touch #end .doors { margin-top: auto; } .touch #end header { padding-top: calc(var(--top) + 6.5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
     .touch #end-title { font-size: min(27vw, 150px); } .touch #end.safe #end-title { font-size: min(23vw, 130px); } .touch #end-score { font-size: 72px; } .touch #end .result { align-content: start; margin: 18px 0; } .touch #haul { margin-bottom: 20px; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
   }
   /* Short phones: the same, a size smaller. */
@@ -274,11 +274,11 @@
     #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
     #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }
   }
-  @media (max-height: 700px) and (orientation: portrait) { .touch #end-text { margin-bottom: 4px; } .touch #end.safe header { padding-top: calc(var(--top) + 58px); } .touch #end .doors .to-menu { min-height: 48px; } }
+  @media (max-height: 700px) and (orientation: portrait) { .touch #end-text { margin-bottom: 4px; } .touch #end.safe header { padding-top: calc(var(--top) + 58px); } }
   /* The smallest phones. */
   @media (max-height: 600px) and (orientation: portrait) {
     .touch #start { font-size: 17px; } .touch #end { font-size: 16px; padding-bottom: calc(var(--low) + 4px); } .touch #end.buried header { padding-top: var(--top); } .touch #end-text { margin: 8px 0 10px; } .touch #end .result { margin: 10px 0 12px; gap: 10px; } .touch #end-score { font-size: 50px; }
-    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #end .doors .to-menu { min-height: 48px; } .touch #haul { height: 42px; margin-bottom: 12px; } .touch #end.safe #end-text { margin: 8px 0 2px; }
+    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #haul { height: 42px; margin-bottom: 12px; } .touch #end.safe #end-text { margin: 8px 0 2px; }
   }
   /* A phone on its side: everything in two columns. */
   @media (max-height: 480px) and (orientation: landscape) {
@@ -333,12 +333,54 @@
   @media (orientation: portrait) { #locker .mute { top: var(--top); right: var(--right); bottom: auto; } }
   /* Its door on the start screen shows what is in the wallet. */
   #open-locker { display: flex; align-items: center; justify-content: center; gap: 16px; } #open-locker span { display: flex; align-items: center; gap: 7px; } #open-locker .coin { width: 25px; height: 25px; } #open-locker b { font: inherit; color: #ffd257; font-variant-numeric: lining-nums; }
-  @media (max-width: 760px) { .touch #start .doors .quiet { min-height: 60px; font-size: 22px; gap: 11px; } .touch #start .doors { grid-template-columns: 1.55fr 1fr; gap: 12px; } }
-  @media (max-width: 760px) and (orientation: portrait) { .touch #start #play { grid-column: 1 / -1; } }
-  @media (max-width: 760px) and (orientation: landscape) { .touch #start .doors { grid-template-columns: 1.2fr 1.5fr 1fr; } .touch #start .doors .action { min-height: 60px; } }
-  /* Short phones: less height for the buttons, so the text stays below the rider. */
-  @media (max-height: 740px) and (orientation: portrait) { .touch #start p { font-size: 16px; margin-bottom: 14px; } .touch #start #play { min-height: 62px; font-size: 34px; padding-block: 0; } .touch #start .doors { gap: 10px; } .touch #start .doors .quiet { min-height: 52px; } .touch #start .mute { bottom: calc(max(5.5vh, env(safe-area-inset-bottom)) + 138px); } }
-  @media (max-width: 350px) { .touch #start p span + span { display: none; } .touch #start p { min-height: 44px; } .touch #start .doors .quiet { font-size: 20px; gap: 8px; } #open-locker .coin { width: 21px; height: 21px; } }
+  .touch #open-locker { gap: 12px; }
+  @media (max-width: 760px) and (orientation: portrait) { .touch #start .doors { grid-template-columns: 1.5fr 1fr; gap: 12px; } .touch #open-locker { flex-direction: column; gap: 4px; font-size: 22px; } #open-locker .coin { width: 21px; height: 21px; } }
+
+  /* ---------- Missions ---------- */
+  /* Slanted strips that fill up with what is done. The same on the start and the result screen. */
+  .missions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0 0 0 4px; list-style: none; }
+  .mission { --height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; gap: 9px; height: var(--height); padding: 0 12px 0 16px; color: #fff; font: 600 18px/1 var(--face); white-space: nowrap; }
+  .mission::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); box-shadow: inset 4px 0 0 rgba(255, 255, 255, .55); background: linear-gradient(90deg, rgba(47, 211, 199, .42) calc(var(--share) * 100%), transparent 0), rgba(42, 24, 52, .66); }
+  .mission .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-block: 3px; } .mission .far { font-variant-numeric: lining-nums tabular-nums; color: #a8f0ea; } .mission .pays { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 50px; } .mission .coin { width: 18px; height: 18px; } .mission b { font: italic 800 20px/1 var(--face); font-variant-numeric: lining-nums; color: #ffd257; }
+  .tick { flex: none; width: 20px; height: 20px; } .tick path { fill: none; stroke: #2fd3c7; stroke-width: 5.5; }
+  .mission.done::before { box-shadow: inset 4px 0 0 #2fd3c7; } .mission.new::before { box-shadow: inset 4px 0 0 #ffc53d; } .mission.done .tick path { stroke: #fff; }
+  #end-missions .mission::before { background: linear-gradient(90deg, rgba(47, 211, 199, .5) calc(var(--share) * 100%), transparent 0), linear-gradient(90deg, #4a2a5c, var(--plum)); } #end.safe #end-missions .mission::before { background: linear-gradient(90deg, rgba(47, 211, 199, .42) calc(var(--share) * 100%), transparent 0), rgba(250, 247, 253, .13); }
+  .mission.done { animation: paid-row .5s cubic-bezier(.2, .8, .3, 1); } @keyframes paid-row { 30% { filter: brightness(1.5); transform: translateX(6px); } }
+  #start .head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px 4px; } #start h2 { margin: 0 auto 0 0; font: 700 20px/1.2 var(--face); }
+  #start .missions { width: min(430px, 88vw); margin-bottom: 24px; } .touch #start p { display: none; }
+  #end-missions { align-self: start; margin-bottom: 26px; } #end-text { text-wrap: balance; }
+  /* Settings is an icon next to the speaker. Only phones have it. */
+  .gear { position: absolute; top: var(--top); right: calc(var(--right) + 70px); width: 58px; height: 58px; padding: 0; border: 0; align-items: center; justify-content: center; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+  .gear svg { width: 34px; height: 34px; } .gear circle { fill: none; stroke: #fff; stroke-width: 4.6; } .gear .teeth { stroke-width: 4.4; stroke-dasharray: 4.8 4.782; }
+  .gear:active { background: #c93c00; } .gear:focus-visible { outline: 3px solid #fff; outline-offset: 3px; } #end.buried .gear { background: var(--plum); } #end.safe .gear { background: rgba(250, 247, 253, .15); }
+  /* Done during the run: slides in from the left edge, clear of the track. */
+  #toast { position: absolute; left: max(28px, env(safe-area-inset-left)); top: 34%; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px 0 18px; font: 700 21px/1 var(--face); white-space: nowrap; color: #fff; isolation: isolate; opacity: 0; visibility: hidden; }
+  #toast::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); background: rgba(42, 24, 52, .86); box-shadow: inset 5px 0 0 #2fd3c7; } #toast .tick { width: 24px; height: 24px; } #toast .coin { width: 24px; height: 24px; margin-left: 4px; } #toast b { font: italic 800 26px/1 var(--face); color: #ffd257; font-variant-numeric: lining-nums; margin-left: -4px; }
+  #toast.a { animation: toast-a 2.8s both; } #toast.b { animation: toast-b 2.8s both; }
+  @keyframes toast-a { 0% { opacity: 0; visibility: visible; transform: translateX(-60px); } 9%, 88% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: hidden; transform: translateX(-24px); } }
+  @keyframes toast-b { 0% { opacity: 0; visibility: visible; transform: translateX(-60px); } 9%, 88% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: hidden; transform: translateX(-24px); } }
+  @media (max-height: 820px) and (orientation: landscape) { .mission { --height: 32px; font-size: 17px; } #start .missions { margin-bottom: 18px; } #start .head { margin-bottom: 6px; } #start p { margin-bottom: 14px; } }
+  @media (max-width: 760px) { #toast { left: 16px; height: 44px; padding: 0 15px 0 14px; font-size: 18px; gap: 8px; } #toast b { font-size: 22px; } }
+  @media (orientation: portrait) { #start p { display: none; } .touch #end.safe #end-title { font-size: min(18.5vw, 130px); white-space: nowrap; } .touch #end .to-menu { white-space: nowrap; font-size: min(24px, 5.6vw); padding: 0 min(20px, 1vw); } .touch #toast { left: var(--left); top: calc(var(--top) + 214px); } .touch #start .missions { width: auto; margin: 0 4px 16px 0; } .touch #start .head { margin-bottom: 9px; } .touch #end-missions { margin-bottom: 18px; } }
+  @media (max-width: 400px) { .mission { font-size: min(17px, 4.5vw); gap: 7px; padding: 0 10px 0 14px; } .mission b { font-size: 18px; } .mission .pays { min-width: 44px; } #toast { gap: 6px; padding: 0 12px 0 13px; height: 40px; font-size: min(17px, 4.2vw); } #toast b { font-size: 20px; } #toast .tick, #toast .coin { width: 20px; height: 20px; } }
+  @media (max-width: 340px) { .mission { font-size: 13.5px; gap: 5px; padding: 0 9px 0 12px; } .mission .tick { width: 15px; height: 15px; } .mission .pays { min-width: 40px; gap: 4px; } .mission .coin { width: 15px; height: 15px; } #toast { font-size: 13.5px; } }
+  @media (max-height: 740px) and (orientation: portrait) { .mission { --height: 31px; } .missions { gap: 5px; } .touch #start .missions { margin-bottom: 12px; } .touch #start .doors .action { min-height: 66px; } .touch #start .head button { width: 44px; height: 44px; } .touch #end-line { display: none !important; } .touch #end-missions { margin-bottom: 12px; }
+    .touch #end .mute, .touch #end .gear { width: 46px; height: 46px; } .touch #end .gear { right: calc(var(--right) + 55px); } .touch #end .result { margin: 9px 0 11px; } .touch #end-score { font-size: 54px; } .touch #end.safe header { padding-top: calc(var(--top) + 50px); } }
+  @media (max-height: 700px) and (orientation: portrait) { .mission { --height: 28px; } .touch #end.safe #end-text { display: none; } .touch #end.safe .result { margin-top: 20px; } .touch #end.buried #end-text { margin-top: 6px; } .touch #end .doors .action { min-height: 62px; } .touch #haul { margin-bottom: 12px; } }
+  @media (max-width: 340px) and (orientation: portrait) { .touch #end.buried #end-title { font-size: 56px; } }
+  /* Wide: the missions stand to the right of the coins and the buttons. */
+  @media (orientation: landscape) { #end { grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; } #end > :not(.mute, .gear) { grid-column: 1 / -1; } #end > :is(#haul, .doors, .hint) { grid-column: 1; } #end > #end-missions { grid-column: 2; grid-row: span 2; margin-bottom: 0; } #end-title { white-space: nowrap; } #end .doors { gap: 12px; } }
+  @media (max-width: 960px) and (orientation: landscape) { #end { column-gap: 22px; } #end #end-text { max-width: none; } #haul em, #haul-n + span { display: none; } #end .doors .action { padding-inline: 20px !important; } .mission { padding-right: 9px; } }
+  @media (max-width: 760px) and (orientation: landscape) { #end { padding-inline: max(20px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); column-gap: 14px; } .touch #start .doors { display: flex; } .touch #start .doors .action { min-height: 54px; padding: 0 30px; } .mission { font-size: 15px; gap: 6px; } .mission .pays { min-width: 42px; } .mission .tick { width: 15px; height: 15px; } .mission .coin { width: 16px; height: 16px; } }
+  @media (max-height: 400px) { #start h1 { font-size: 25vh; } .touch #start h2 { display: none; } #start .missions { margin-bottom: 11px; } }
+  /* The buttons get a row of their own here. The :not(#haul) only gives that rule enough weight. */
+  @media (max-height: 340px) { #end-text { display: none; } #end .result { margin: 12px 0 10px; gap: 6px 24px; } #end-score { font-size: 48px; } #end-title { font-size: 44px; } .touch #end .doors .action { min-height: 48px; padding-inline: 14px !important; font-size: 20px; } .touch #end .doors #again { font-size: 24px; } #haul { height: 40px; } .gear, .mute { width: 48px; height: 48px; } .gear { right: calc(var(--right) + 58px); } #haul i, #haul-n ~ b, #haul-n ~ span { display: none !important; } #end > #end-missions { grid-row: auto; margin-bottom: 10px; } #end > .doors:not(#haul) { grid-column: 1 / -1; } }
+  @media (max-height: 560px) { .mission { --height: 28px; font-size: 16px; } .missions { gap: 5px; } .mission b { font-size: 18px; } #start p { display: none; } #start .head { margin-bottom: 4px; } #start h2 { font-size: 18px; } #start .missions { width: min(360px, 60vw); margin-bottom: 13px; } #toast { top: 30%; height: 42px; font-size: 18px; } }
+  @media (max-height: 340px) { #toast { height: 38px; font-size: 16px; } #toast b { font-size: 20px; } }
+  @media (max-height: 620px) and (min-height: 561px) and (orientation: landscape) { #end-title { font-size: 76px; } #end .result { margin: 10px 0 12px; } }
+  @media (max-height: 590px) and (orientation: landscape) { #end-line { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .mission.done { animation: none; } #toast.a { animation-name: fade-toast-a; } #toast.b { animation-name: fade-toast-b; } }
+  @keyframes fade-toast-a { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } } @keyframes fade-toast-b { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
   /* Shown until every file is in and every zone has been drawn once: the whole run from the side, at dusk. */
   #loading { position: fixed; inset: 0; z-index: 8; overflow: hidden; color: #fff; font: 600 20px/1.3 var(--face); transition: opacity .5s, visibility .5s;
     background: radial-gradient(circle at 78% 30%, #ffe9c4 0 3.2vmax, rgba(255, 196, 120, .5) 3.4vmax, transparent 24vmax), linear-gradient(#3b2350, #8d4f7c 30%, #f08f5e 56%, #ffb673 66%); }

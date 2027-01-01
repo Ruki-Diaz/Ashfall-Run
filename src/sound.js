@@ -50,6 +50,8 @@ const RECIPES = {
   wear: [0.34, c => { hiss(c, { from: 1100, to: 5200, seconds: 0.20, attack: 0.08, level: 0.9, q: 2.2 }); hiss(c, { at: 0.20, from: 3400, seconds: 0.03, level: 1.1, q: 1.2 }); tone(c, { at: 0.20, from: 620, to: 380, seconds: 0.09, level: 0.5 }); }],
   buy: [0.95, c => { for (let i = 0; i < 5; i++) { const at = i * 0.065, f = 1318.5 * 2 ** ([0, 4, 7, 12, 16][i] / 12); hiss(c, { at, from: 6200, seconds: 0.02, level: 0.4, q: 1.5 }); tone(c, { at, from: f, seconds: 0.30 + i * 0.07, level: 0.7, attack: 0.002 }); tone(c, { at, from: f * 1.504, seconds: 0.22, level: 0.3, attack: 0.002 }); } }],
   no: [0.34, c => { for (const at of [0, 0.12]) { tone(c, { at, from: 250, to: 150, seconds: 0.14, type: 'triangle' }); hiss(c, { at, from: 700, to: 300, seconds: 0.05, level: 0.6 }); } }],
+  // A mission is done: three warm bells going up, the last one rings on.
+  mission: [1.1, c => { for (const [at, f, seconds] of [[0, 784, 0.35], [0.10, 1046.5, 0.40], [0.20, 1568, 0.85]]) { tone(c, { at, from: f, seconds, level: 0.8 }); tone(c, { at, from: f * 2, seconds: seconds * 0.5, level: 0.25 }); tone(c, { at, from: f / 2, seconds: seconds * 0.6, level: 0.35, type: 'triangle' }); } }],
   // The rock breaks on you: a crack, a blow, and bits skittering off.
   crash: [0.95, c => {
     hiss(c, { from: 2400, to: 700, seconds: 0.16, level: 2.2, q: 0.6 }); tone(c, { from: 170, to: 48, seconds: 0.30, level: 0.5 }); tone(c, { from: 520, to: 170, seconds: 0.18, level: 0.4, type: 'square' });
@@ -61,8 +63,8 @@ const RECIPES = {
   go: [0.95, c => { for (const [f, level] of [[880, 1], [1318.5, 0.55], [1760, 0.35]]) tone(c, { from: f, seconds: 0.9, level }); hiss(c, { from: 900, to: 3600, seconds: 0.4, attack: 0.05, level: 0.5 }); }],
 };
 // How hard each one is pushed. It makes blows denser, and adds the higher tones a phone speaker needs to play them.
-const DRIVE = { jump: 1.3, land: 2.4, bomb: 3.2, near: 1.4, coin: 1.1, wear: 1.3, buy: 1.1, no: 1.5, crash: 3.6, buried: 2.2, count: 1, go: 1 };
-const LEVEL = { jump: 0.66, land: 0.60, bomb: 0.95, near: 0.72, coin: 0.34, wear: 0.42, buy: 0.42, no: 0.50, crash: 0.95, buried: 0.90, count: 0.46, go: 0.52 };
+const DRIVE = { jump: 1.3, land: 2.4, bomb: 3.2, near: 1.4, coin: 1.1, wear: 1.3, buy: 1.1, no: 1.5, mission: 1.2, crash: 3.6, buried: 2.2, count: 1, go: 1 };
+const LEVEL = { jump: 0.66, land: 0.60, bomb: 0.95, near: 0.72, coin: 0.34, wear: 0.42, buy: 0.42, no: 0.50, mission: 0.52, crash: 0.95, buried: 0.90, count: 0.46, go: 0.52 };
 async function cook(name) {
   const [seconds, recipe] = RECIPES[name], ctx = new OfflineAudioContext(1, Math.ceil(seconds * RATE), RATE);
   recipe(ctx);

@@ -36,6 +36,7 @@
   <div id="way"><svg id="line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg><p id="zone"></p><p id="chase" role="status"></p></div>
   <div id="tally"><span id="score-n">0</span><div id="combo"><span id="combo-n">×1</span><span>combo</span><span class="track"><span id="combo-left"></span></span></div><div id="coins"><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><span id="coin-n">0</span></div></div>
   <div id="speed"><span id="speed-n">0</span><span class="unit">m/s</span><div class="track"><span id="speed-bar"></span></div></div>
+  <div id="toast" role="status"><svg class="tick" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17L13 25L27 7"/></svg><span id="toast-text"></span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="toast-n"></b></div>
   <div id="points"><div class="pop"><b></b><span></span></div><div class="pop"><b></b><span></span></div><div class="pop"><b></b><span></span></div></div>
   <div id="tools">
     <button id="pause" class="tool" type="button" aria-label="Pause" title="Pause (P)"><i></i><i></i></button>
@@ -51,10 +52,11 @@
   <div id="mast"><h1 id="title">Ashfall <br>Run</h1><div id="slope" aria-hidden="true"></div></div>
   <div>
     <p><span>Ride from the crater to the sea.</span><span>Tuck to stay ahead of the avalanche.</span></p>
-    <div class="doors"><button id="play" class="action" type="button">Play</button><button id="open-locker" class="action quiet" type="button" title="Locker (L)">Locker<span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="door-n">0</b></span></button><button class="action quiet open-settings for-touch" type="button">Settings</button></div>
+    <div class="head"><h2>Missions</h2><button class="gear open-settings for-touch" type="button" aria-label="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button><button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button></div>
+    <ol id="start-missions" class="missions" aria-label="Missions"></ol>
+    <div class="doors"><button id="play" class="action" type="button">Play</button><button id="open-locker" class="action quiet" type="button" title="Locker (L)">Locker<span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="door-n">0</b></span></button></div>
     <div class="how for-keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span><span><kbd>P</kbd>Pause</span><span><kbd>R</kbd>Restart</span></div>
   </div>
-  <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>
 <section id="locker" role="dialog" aria-labelledby="locker-title" hidden>
   <header><h1 id="locker-title">Locker</h1><div id="purse" role="img"><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="purse-n">0</b></div></header>
@@ -79,8 +81,10 @@
     <dl><div><dt>Top speed</dt><dd id="end-speed"></dd></div><div><dt>Near misses</dt><dd id="end-near"></dd></div><div><dt>Tricks</dt><dd id="end-tricks"></dd></div><div><dt>Hits</dt><dd id="end-hits"></dd></div></dl>
   </div>
   <div id="haul" role="img"><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="haul-n"></b><span>this run</span><i></i><b id="wallet-n"></b><span>in <em>your </em>wallet</span></div>
-  <div class="doors"><button id="again" class="action" type="button">Try again</button><button class="action quiet open-settings for-touch" type="button">Settings</button><button class="action quiet to-menu" type="button">Main menu</button></div>
+  <ol id="end-missions" class="missions" aria-label="Missions"></ol>
+  <div class="doors"><button id="again" class="action" type="button">Try again</button><button class="action quiet to-menu" type="button">Main menu</button></div>
   <p class="hint for-keys">Or press Space or R</p>
+  <button class="gear open-settings for-touch" type="button" aria-label="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>
 <div id="lesson" hidden>

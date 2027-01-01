@@ -60,7 +60,7 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Bomb marks:** bombs 3, 8, 13, 18, 23 and 28 carry three coins on the ring of their mark, 2.6 m from the middle: close enough for a near miss, just clear of the rock. They appear together with the mark. A bomb that lands on other coins throws them out to its ring.
 - **Picking up:** within 1.2 m to the side of the body and 0.7 m above or below it. Coins picked up within 1.1 s of each other climb a scale.
 - **Points:** coins do not count for the score or the combo. They are only money.
-- **Wallet:** a coin is yours when you touch it, also after Restart, Main menu or being buried. It is written down when the run ends or is left, and when the page is hidden or closes. The result screen counts this run's coins into the wallet.
+- **Wallet:** a coin is yours when you touch it, also after Restart, Main menu or being buried. It is written down when the run ends or is left, and when the page is hidden or closes. The result screen counts this run's coins and mission rewards into the wallet.
 - **Not in** the practice ride, and not behind the title on the start screen.
 - **Look:** gold with the sign of a mountain with a crater, a pool of gold light below that shows how high a coin hangs. With reduced motion they do not spin.
 - **Test rides** started with `?zone` or `?speed` save nothing: no coins, no best score, no settings.
@@ -93,13 +93,57 @@ Opens from the start screen. Coins buy looks and nothing else: no suit or board 
 - **Reduced motion:** the camera jumps, and the rider only turns when you turn them.
 - **The start button** to the Locker shows the wallet.
 
+## Missions
+
+Three are active at a time, from a list of 28. Each pays 100 to 250 coins. The list is in `src/goals.js`.
+
+| Level | Mission | Coins |
+|---|---|---|
+| 1 | Collect 25 coins in one run | 100 |
+| 1 | 4 near misses in one run | 100 |
+| 1 | Land 2 spins in one run | 100 |
+| 1 | Land 4 jumps in one run | 100 |
+| 1 | Reach the ice cave | 100 |
+| 1 | Reach 30 m/s | 100 |
+| 1 | Collect 120 coins in total | 150 |
+| 1 | Land 12 spins in total | 150 |
+| 2 | 4 near misses in the lava field, or in the forest | 150 each |
+| 2 | 4 near misses in the harbor | 200 |
+| 2 | 40 near misses in total | 200 |
+| 2 | Land 3 spins in the cave | 150 |
+| 2 | Collect 10 coins in the cave | 150 |
+| 2 | Collect 60 coins in one run | 150 |
+| 2 | Cross the forest without a hit | 150 |
+| 2 | Reach the ship's bridge | 200 |
+| 2 | Reach 36 m/s | 150 |
+| 2 | Ride 10 s faster than 32 m/s | 150 |
+| 2 | 8 double scores in one run | 150 |
+| 3 | 15 near misses in one run | 200 |
+| 3 | 4 near misses on the ship | 250 |
+| 3 | Land 10 spins in one run | 200 |
+| 3 | Collect 90 coins in one run | 250 |
+| 3 | Reach the harbor without a hit | 200 |
+| 3 | Reach the bridge without a hit | 250 |
+| 3 | Avalanche under 25 m for 6 s | 250 |
+| 3 | Score 15,000 in one run | 200 |
+
+- **First three:** 25 coins, 4 near misses and 2 spins. Every new player gets them.
+- **Harder with time:** the first two new missions come from level 1. From 3 finished missions on, levels 1 and 2. From 8 on, levels 2 and 3.
+- **Variety:** the three missions are of different kinds whenever the list allows it, and the last 10 finished ones do not come back.
+- **When it counts:** a finished mission pays at once, also if the avalanche gets you later. Its replacement is chosen at that moment but counts from the next run.
+- **In one run or in total:** most missions start from zero in every run. The ones "in total" add up over several runs, also after Restart, Main menu or being buried.
+- **What counts:** a jump is at least 0.6 s in the air with a clean landing. The seconds over 32 m/s and the seconds close to the avalanche do not have to be in one piece. A double score is one that got the ×2 combo.
+- **Zones:** something belongs to the zone you are in when it happens. The border is the middle of the 80 m fade.
+- **Toast:** slides in from the left for 3 s with the mission and its coins, three bells and a short buzz. Two finished at once take turns. With reduced motion it only fades.
+- **Not in** the practice ride. Test rides with `?zone` or `?speed` save nothing.
+- **Two tabs:** a mission finished in both pays once.
 
 ## Sound
 
 - **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
 - **Board:** a scrape that grows with the lean, a skid or the brake, and stops in the air. Sand, snow, ice, cobbles and steel each have their own pitch.
 - **Avalanche:** a murmur from about 100 m that becomes a roar right behind you.
-- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, in the Locker a zip, counted coins and two dull knocks, and a beep for 3, 2, 1 with a chord for GO.
+- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, a finished mission (three bells going up), in the Locker a zip, counted coins and two dull knocks, and a beep for 3, 2, 1 with a chord for GO.
 - **Slow motion:** wind and board drop in pitch with it.
 - **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
 - **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident, and the Locker on phones under 740 px high, where the wallet needs the room. The choice is remembered.
@@ -109,12 +153,13 @@ Opens from the start screen. Coins buy looks and nothing else: no suit or board 
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
 - **Pause:** Resume, Restart and Main menu, and on a phone also Settings. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, and on a computer when another window or tab comes to the front. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
 - **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
-- **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate.
+- **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
-- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown. Locker shows the coins you have.
+- **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Locker shows the coins you have.
 - **Locker:** the name and the wallet, a switch for suits and boards, a row of slanted samples with their prices, and one big button. The panel is on the left of a wide screen and at the bottom of a tall one.
-- **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons.
+- **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
+- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px.
 
 ## Controls
 
@@ -153,7 +198,7 @@ Opens from the start screen. Coins buy looks and nothing else: no suit or board 
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, the coins, what you own and wear, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored.
+- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
@@ -190,7 +235,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 0 | Baseline and this plan | | Done |
 | 1 | Gold coins in lines and arcs, pickup sound and burst, count on the HUD, saved wallet | About 150 on a full run | Done |
 | 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | Done |
-| 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of at least 15, 100 to 250 coins each | |
+| 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of 28, 100 to 250 coins each | Done |
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap has a faster avalanche and more bombs | |
 | 5 | Music made in code that follows the avalanche and the zone | Separate Music and Sound switches | |
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | |
@@ -217,7 +262,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 |---|---|---|
 | Coins near cracks and over kickers (step 1) | Neither exists. Cracks are only painted on the ground | Coins lead to what exists: arcs that need a jump, track edges, and the rim of bomb marks. Bumps were on this list too, but measuring showed that none of them lifts the rider off, even at full speed. Real kickers and cracks would be a step of their own |
 | Coins close to bomb marks (step 1) | Bombs are aimed at the rider about 2.5 s ahead, so their place is not known in advance | Done: six marks get three coins on their near-miss ring when they appear. All other coins have fixed places |
-| "5 near misses in the ice cave" (step 3) | No bombs fall in the cave | Near-miss missions use the other four zones. Cave missions use coins, jumps, spins and speed |
+| "5 near misses in the ice cave" (step 3) | No bombs fall in the cave | Done: near-miss missions use the other four zones. Cave missions use coins and spins |
+| A faster avalanche makes laps harder (step 4) | A simulated rider who jumps and spins without a break holds 38 m/s in every zone, scores about 41,800 and ends 459 m ahead of the avalanche. A careful one scores about 2,700 | Look at it in step 4: a faster avalanche alone may not catch that rider |
 | The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | In the daily run, bombs fall at places set by the seed. Hazards get their own generator. Normal runs keep aimed bombs |
 | Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | A separate "next lap" start keeps score, coins and statistics. Best score stays one number and includes laps |
 | Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Settings opens on computers too, without the tilt part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on |
@@ -229,7 +275,9 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 ### Decisions
 
 - **Coins are safe:** a coin counts as soon as it is picked up, also after Restart, Main menu or being buried. The practice ride has none.
-- **Prices:** everything in the Locker costs 10,700 coins. With every coin that is 71 full runs. A simulated rider who aims for every coin gets 104 to 123 a run (about 95 runs), one who only tucks and never steers gets 11. Missions should therefore bring in at least as much as the track does.
+- **Prices:** everything in the Locker costs 10,700 coins. With every coin that is 71 full runs. A simulated rider who aims for every coin gets 104 to 123 a run (about 95 runs), one who only tucks and never steers gets 11. Missions pay 166 coins on average, so one finished mission is worth more than the track gives on a good run.
+- **Missions start small:** the first three ask for things that every run offers from the lava field on.
+- **A new mission waits for the next run**, so what already happened in this run cannot finish it at once.
 - **Locker preview:** the start screen's own 3D picture with the camera moved closer. A second 3D picture would cost too much on phones.
 - **Looks change nothing else:** no speed, no points, no extra coins. So nobody has to buy anything to do well.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
