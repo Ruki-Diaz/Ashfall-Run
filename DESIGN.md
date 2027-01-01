@@ -2,7 +2,9 @@
 
 **Pitch:** Ride a snowboard from the crater to the sea while the volcano wakes up behind you. The run is 2,190 m long, drops about 885 m, and takes 90 seconds at cruising speed.
 
-**Clock:** It counts down from 90 s. If it hits zero, the run ends and you keep your score. Tucking the whole way takes about 72 s, which leaves room for roughly six crashes.
+**Avalanche:** It starts 110 m behind you and moves at 90% of the top speed the slope allows (tucking speed). Tuck and you pull away, cruise and it reaches you about a third of the way down. If it catches you, the run ends. Reaching the bow wins.
+
+**Clock (not built):** the first plan was a 90 s countdown. The avalanche does that job for now.
 
 ## Zones
 
@@ -23,7 +25,16 @@ The ship is a grounded freighter tilted bow-down, so its deck continues the slop
 - **Cruise:** set by slope, from 20 m/s at 18° to 32 m/s at 32°.
 - **Tuck:** adds 6 m/s, so only the ice cave reaches the 38 m/s maximum.
 - **Brake:** slows you to no less than 12 m/s.
-- **Crash:** costs 3 s, then you restart at 12 m/s.
+- **Hit:** takes 40% of your speed. You get it back in about a second.
+
+## Danger and feel
+
+- **Lava bombs:** fall in an arc in every zone except the ice cave. A glowing mark shows the spot 1 s before one lands. The edge of the mark is the near-miss distance. Landed rocks stay in the way for 8 s.
+- **Near miss:** 30% slow motion for 0.3 s, a white flash and +50.
+- **Speed:** the camera shakes more the faster you go, and wind lines show at the screen edges above 30 m/s.
+- **Landing:** the camera dips about 20 cm and springs back.
+- **HUD:** speed, score, combo, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
+- **Reduced motion:** shake and wind lines are off when the system asks for less motion.
 
 ## Controls
 
@@ -42,7 +53,7 @@ The ship is a grounded freighter tilted bow-down, so its deck continues the slop
 - **Jump, 100:** stay in the air for at least 0.6 s and land cleanly.
 - **Trick, 300:** land a full 360° spin or a grab held for 0.5 s. This adds to the jump points.
 - **Combo, ×2:** any score within 3 s of the last one is doubled. It stays at ×2 and never stacks higher.
-- **Crash:** ends the combo and loses any points from the current jump.
+- **Hit:** ends the combo and loses any points from the current jump.
 
 ## Technical rules
 

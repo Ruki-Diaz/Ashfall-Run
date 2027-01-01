@@ -7,9 +7,9 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b9bdc1; }
   canvas { display: block; touch-action: none; }
-  /* Engine readout for the grey test slope. The real HUD comes in a later step. */
+  /* Engine numbers, only shown with ?debug in the address. */
   #readout {
-    position: fixed; top: 16px; left: 16px; display: grid; grid-template-columns: auto auto;
+    position: fixed; top: 16px; left: 16px; z-index: 2; display: grid; grid-template-columns: auto auto;
     gap: 5px 18px; padding: 14px 16px; border-radius: 10px;
     background: rgba(22, 24, 27, .84); color: #f3f4f5;
     font: 500 13px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -17,11 +17,6 @@
   }
   #readout span:nth-child(odd) { color: #a9afb5; }
   #readout span:nth-child(even) { text-align: right; min-width: 9ch; }
-  #keys {
-    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-    padding: 9px 14px; border-radius: 10px; background: rgba(22, 24, 27, .84); color: #f3f4f5;
-    font: 500 13px/1.3 system-ui, sans-serif; pointer-events: none;
-  }
   #count {
     position: fixed; top: 31%; left: 50%; width: clamp(150px, 27vmin, 250px); aspect-ratio: 1;
     transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none;
@@ -38,6 +33,88 @@
   }
   #count.go svg { display: none; }
   #count.go #count-text { font-size: 84cqw; text-indent: 0; white-space: nowrap; text-shadow: 0 .03em .28em rgba(60, 16, 40, .6); }
+  :root { --plum: #2a1834; --snow: #faf7fd; --ember: #ff6a13; --face: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font: 600 19px/1.2 var(--face); transition: opacity .3s; }
+  #hud.away { opacity: 0; }
+  /* Soft shade instead of boxes: keeps white numbers readable on the bright sky. */
+  #hud::before { content: ""; position: absolute; inset: 0 0 auto; height: 210px; background: linear-gradient(rgba(42, 24, 52, .72), rgba(42, 24, 52, .42) 45%, transparent); }
+  #hud::after { content: ""; position: absolute; left: 0; bottom: 0; width: 460px; height: 270px; background: radial-gradient(ellipse at 0 100%, rgba(42, 24, 52, .78), rgba(42, 24, 52, .4) 45%, transparent 70%); }
+  #hud > * { z-index: 1; }
+  #way { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; width: min(50vw, 680px); transform: translateX(-50%); }
+  #way svg, #end svg.line { display: block; width: 100%; overflow: visible; }
+  .line path { fill: none; stroke-width: 14; stroke-linejoin: round; }
+  .line .bed { stroke: rgba(30, 14, 40, .62); stroke-width: 22; stroke-linecap: round; }
+  .line .ahead path { stroke-width: 7; }          /* thin where you still have to go, thick where you have been */
+  .line .buried { stroke: #fff; stroke-width: 6; }
+  .line .snowhead { fill: #fff; stroke: var(--plum); stroke-width: 4; }
+  .line .me circle { fill: #fff; stroke: var(--plum); stroke-width: 4; }
+  .line .me .dot { fill: var(--ember); stroke: none; }
+  #way p { display: flex; justify-content: space-between; gap: 16px; margin: 0; }
+  #zone { margin-top: -18px !important; }
+  #chase { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 8px !important; white-space: nowrap; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px rgba(42, 24, 52, .8); }
+  #chase.danger { padding: 3px 14px; background: #fff; color: #b3123a; text-shadow: none; transform: translateX(-50%) skewX(-10deg); }
+  #tally { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(28px, env(safe-area-inset-right)); text-align: right; }
+  #score-n { display: block; font: italic 800 64px/.95 var(--face); font-variant-numeric: tabular-nums lining-nums; }
+  #combo { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 8px; margin-top: 4px; opacity: .78; }
+  #combo-n { font: italic 800 30px/1 var(--face); }
+  #combo .track { grid-column: 1 / -1; height: 5px; margin-top: 4px; background: rgba(255, 255, 255, .22); transform: skewX(-24deg); visibility: hidden; }
+  #combo-left { display: block; height: 100%; background: #ffc53d; transform-origin: right; }
+  #combo.on { opacity: 1; } #combo.on #combo-n { color: #ffc53d; } #combo.on .track { visibility: visible; }
+  #speed { position: absolute; left: max(28px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 190px; }
+  #speed-n { font: italic 800 104px/.8 var(--face); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.02em; margin-left: -4px; }
+  #speed .unit { margin-left: 8px; font-size: 22px; }
+  #speed .track { position: relative; height: 9px; margin-top: 14px; background: rgba(255, 255, 255, .24); transform: skewX(-24deg); overflow: hidden; }
+  #speed-bar { display: block; height: 100%; background: #fff; transform-origin: left; }
+  #speed .track::after { content: ""; position: absolute; top: 0; bottom: 0; left: 78.95%; width: 2px; background: var(--plum); }  /* 30 m/s, where the wind starts */
+  #speed.windy #speed-bar { background: var(--ember); }
+  #points { position: absolute; top: 37%; left: 50%; display: grid; justify-items: start; gap: 2px; margin-left: 84px; }
+  .pop { display: flex; align-items: baseline; gap: 9px; white-space: nowrap; font-size: 22px; font-weight: 700; text-shadow: 0 1px 3px rgba(42, 24, 52, .9), 0 0 16px rgba(42, 24, 52, .75); animation: pop 1.5s both; }
+  .pop b { font: italic 800 42px/1 var(--face); }
+  .pop.double b { color: #ffd257; }
+  @keyframes pop { 0% { opacity: 0; transform: translateX(-16px) scale(1.25); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-22px); } }
+  .veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+  #flash { background: #fff; }
+  #hurt { background: radial-gradient(ellipse at center, transparent 42%, rgba(255, 74, 20, .78)); }
+  #powder { background: radial-gradient(ellipse at 50% 45%, rgba(250, 247, 253, .25) 15%, rgba(250, 247, 253, .92) 72%, var(--snow)); }
+  #keys {
+    position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 20px; white-space: nowrap;
+    font-size: 18px; text-shadow: 0 1px 8px rgba(42, 24, 52, .95); transition: opacity .6s;
+  }
+  kbd { display: inline-block; min-width: 1.1em; margin-right: 5px; padding: 2px 7px; text-align: center; font: 700 16px/1.25 var(--face); color: var(--plum); background: #fff; border-radius: 4px; text-shadow: none; }
+
+  #end { position: fixed; inset: 0; display: grid; align-content: center; overflow: auto; padding: 24px max(24px, calc(50vw - 430px)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
+  #end.safe { color: #fff; background: linear-gradient(100deg, rgba(42, 24, 52, .93), rgba(42, 24, 52, .72) 60%, rgba(42, 24, 52, .35)); }
+  @keyframes arrive { from { opacity: 0; } }
+  #end header { position: relative; z-index: 0; }
+  #end .bleed { position: absolute; left: calc(50% - 50vw); width: 100vw; }
+  #end.safe .bleed { display: none; }
+  /* The evening sky of the game, down to where the snow starts. */
+  #dusk { bottom: 0; height: 100vh; z-index: -1; background: radial-gradient(circle at 76% calc(100% - 150px), #fff1d6 0 46px, rgba(255, 224, 170, .55) 48px, transparent 230px), linear-gradient(#5a3d8f calc(100% - 470px), #b86a86 calc(100% - 250px), #ffb36b calc(100% - 60px)); }
+  #end-title { margin: 0; font: italic 800 clamp(84px, 19vmin, 190px)/.9 var(--face); letter-spacing: -.025em; margin-left: -.04em; }
+  #end.buried #end-title { padding-bottom: .06em; animation: sink .9s .1s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes sink { from { transform: translateY(-.16em); } }
+  #drift { bottom: -2px; height: clamp(44px, 10vmin, 96px); }
+  #end-text { max-width: 34em; margin: 14px 0 20px; }
+  #end.safe #end-text { margin-top: 18px; }
+  #end .result { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 46px; margin: 22px 0 28px; }
+  #end-score { display: block; font: italic 800 86px/.85 var(--face); font-variant-numeric: lining-nums tabular-nums; }
+  #end dl { display: flex; gap: 30px; margin: 0; }
+  #end dt { font-size: 18px; opacity: .82; } #end dd { margin: 0; font: italic 800 32px/1.1 var(--face); }
+  #again { justify-self: start; border: 0; padding: 13px 30px 14px; font: italic 800 28px/1 var(--face); color: #fff; background: #c93c00; transform: skewX(-10deg); cursor: pointer; }
+  #again:hover { background: #a83200; } #again:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; outline-color: var(--plum); }
+  #end.safe #again:focus-visible { outline-color: #fff; }
+  #end .hint { margin: 12px 0 0; font-size: 18px; opacity: .82; }
+  @media (max-width: 760px) {
+    #way { left: max(16px, env(safe-area-inset-left)); right: 16px; width: auto; transform: none; }
+    #tally { top: 92px; right: 16px; } #score-n { font-size: 46px; }
+    #zone { margin-top: -10px !important; font-size: 16px; }
+    #chase { top: 182px; } #speed { left: 16px; width: 140px; } #speed-n { font-size: 74px; }
+    #points { left: 0; right: 0; margin: 0; justify-items: center; } .pop { font-size: 18px; } .pop b { font-size: 32px; }
+    #keys { display: none; } #end { font-size: 18px; } #end dl { flex-wrap: wrap; gap: 10px 24px; } #end-score { font-size: 64px; }
+  }
+  @media (max-height: 560px) { #score-n { font-size: 46px; } #speed-n { font-size: 70px; } #end-title { font-size: 72px; } #drift { height: 30px; } #end-text { margin: 8px 0; } #end .result { margin: 10px 0 14px; } #end-line { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pop, #end, #end.buried #end-title { animation-name: none; } }
   #error {
     position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center;
     background: #16181b; color: #f3f4f5; font: 500 16px/1.5 system-ui, sans-serif;
@@ -45,8 +122,29 @@
 </style>
 </head>
 <body>
-<div id="readout"></div>
-<div id="keys">Steer A/D &nbsp; Tuck W &nbsp; Brake S &nbsp; Jump Space &nbsp; Spin Shift &nbsp; Restart R &nbsp; Zone 1-5</div>
+<div id="powder" class="veil"></div>
+<div id="hurt" class="veil"></div>
+<div id="hud">
+  <div id="way"><svg id="line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg><p id="zone"></p><p id="chase" role="status"></p></div>
+  <div id="tally"><span id="score-n">0</span><div id="combo"><span id="combo-n">×1</span><span>combo</span><span class="track"><span id="combo-left"></span></span></div></div>
+  <div id="speed"><span id="speed-n">0</span><span class="unit">m/s</span><div class="track"><span id="speed-bar"></span></div></div>
+  <div id="points"></div>
+  <div id="keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>S</kbd>Brake</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span></div>
+</div>
+<div id="flash" class="veil"></div>
+<div id="readout" hidden></div>
+<section id="end" role="dialog" aria-labelledby="end-title" aria-describedby="end-text" hidden>
+  <header><div id="dusk" class="bleed"></div><h1 id="end-title"></h1>
+    <svg id="drift" class="bleed" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#d9cfe8" d="M0 52C90 30 170 24 260 40S420 66 520 46 700 14 800 34 940 60 1000 44V100H0Z"/><path fill="#faf7fd" d="M0 62C100 38 180 34 270 50S430 74 530 55 710 24 810 44 940 68 1000 54V100H0Z"/></svg></header>
+  <p id="end-text"></p>
+  <svg id="end-line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg>
+  <div class="result">
+    <div><span id="end-score"></span><span id="end-best"></span></div>
+    <dl><div><dt>Top speed</dt><dd id="end-speed"></dd></div><div><dt>Near misses</dt><dd id="end-near"></dd></div><div><dt>Tricks</dt><dd id="end-tricks"></dd></div><div><dt>Hits</dt><dd id="end-hits"></dd></div></dl>
+  </div>
+  <button id="again" type="button">Ride again</button>
+  <p class="hint">Or press Space or R</p>
+</section>
 <div id="count" role="status" hidden>
   <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="disc" cx="50" cy="50" r="47"/><circle id="count-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
   <span id="count-text"></span>
@@ -190,7 +288,10 @@ function baseY(d) {
   const u2 = u * u, u3 = u2 * u;
   return y0 * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + y1 * (3 * u2 - 2 * u3) + m1 * (u3 - u2) - dropTable[-TABLE_FROM];
 }
-const metersRidden = d => lengthTable[clamp(Math.round(d) - TABLE_FROM, 0, TABLE_SIZE - 1)] - lengthTable[-TABLE_FROM];
+function metersRidden(d) {
+  const at = clamp(d - TABLE_FROM, 0, TABLE_SIZE - 1.001), i = Math.floor(at);
+  return lengthTable[i] + (lengthTable[i + 1] - lengthTable[i]) * (at - i) - lengthTable[-TABLE_FROM];
+}
 
 const NOISE_STEEPEST = 2.06;  // measured upper limit of the gradient of noise()
 const LAYERS = [
@@ -1170,6 +1271,11 @@ const KEYS = {
 };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (run.phase === 'over') {
+    if (e.code === 'Space' || e.code === 'KeyR' || e.code === 'Enter') { if (!e.repeat) reset(); e.preventDefault(); }
+    return;
+  }
+  if (run.phase === 'ending') return;
   if (KEYS[e.code]) input[KEYS[e.code]] = true;
   else if (e.code === 'Space') { if (!e.repeat) { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; } }
   else if (e.key === 'Shift') { if (!e.repeat) input.spin = 8; }   // remembered for 8 updates, about 0.13 s
@@ -1192,6 +1298,7 @@ const rider = {
   yaw: 0, steer: 0, grip: GRIP, speed: SPEED_MIN, slip: 0, slope: 0,
   grounded: true, drifting: false, airTime: 0, liftOffs: 0, slowest: SPEED_MIN,
   crouch: 0, spinNext: false, spinStep: -1, spinSide: 1, spinAngle: 0, impact: 0, leftGround: false,
+  spun: false, spoiled: false, safe: 0, hurt: 0,
   lockSpeed: askedSpeed ? clamp(askedSpeed, SPEED_MIN, SPEED_MAX) : 0,
 };
 const ground = { h: 0, hx: 0, hz: 0 };
@@ -1232,7 +1339,7 @@ function keepOnTrack() {
 function startSpin() {
   const r = rider;
   if (r.spinStep >= 0) return;
-  r.spinStep = 0; r.spinSide = r.steer < -0.05 ? -1 : 1;
+  r.spinStep = 0; r.spun = true; r.spinSide = r.steer < -0.05 ? -1 : 1;
 }
 
 function stepRider() {
@@ -1258,8 +1365,7 @@ function stepRider() {
 
     // Gravity pulls along the slope. Drag is set so speed settles at the cruise speed for this slope.
     let along = r.vel.dot(forward), slip = r.vel.dot(side);
-    const t = clamp((r.slope - 18) / 14, 0, 1);
-    const cruise = CRUISE_AT_18 + (CRUISE_AT_32 - CRUISE_AT_18) * t + (input.tuck ? TUCK_BONUS : 0);
+    const cruise = cruiseAt(r.slope) + (input.tuck ? TUCK_BONUS : 0);
     const drag = GRAVITY * Math.sin(r.slope / DEG) / (cruise * cruise);
     along += (-GRAVITY * forward.y - drag * along * Math.abs(along) - (input.brake ? BRAKE : 0)) * STEP;
     slip += -GRAVITY * side.y * STEP;
@@ -1306,6 +1412,8 @@ function stepRider() {
       limitSpeed();
       r.grounded = true;
       landingSpray(r.impact);
+      feel.dipSpeed += Math.min(r.impact, 14) * 1.05;      // the camera sinks a little and springs back
+      scoreLanding();
     }
   }
 
@@ -1410,7 +1518,7 @@ const spot = (size, color, order) => {
 const shadow = spot([1.5, 2.5], 0x0b0712, 2), underglow = spot([1.5, 2.7], 0xff5f0a, 3);
 
 // The pose is a few numbers. Physics updates them 60 times a second; drawing blends and applies them.
-const newPose = () => ({ lean: 0, bend: 0.4, spin: 0, pitch: 0, twist: 0, air: 0, tuck: 0, tight: 0, load: 0, pace: 0, clock: 0 });
+const newPose = () => ({ lean: 0, bend: 0.4, spin: 0, pitch: 0, twist: 0, air: 0, tuck: 0, tight: 0, load: 0, pace: 0, clock: 0, hurt: 0 });
 const pose = newPose(), shown = newPose(), poseSpeed = { lean: 0, bend: 0 };
 
 function stepFigure() {
@@ -1448,6 +1556,8 @@ function stepFigure() {
   ease('pace', fast, 0.10);
   f.spin = r.spinAngle;
   f.clock += STEP;
+  r.hurt = Math.max(0, r.hurt - STEP / 0.9);
+  f.hurt = r.hurt;
   r.impact = 0; r.leftGround = false;
 }
 
@@ -1489,7 +1599,7 @@ function poseFigure(p) {
   face(J.faceHip, 0.32 + p.twist * 0.10);
   face(J.faceChest, 0.80 - p.twist * 0.30 + p.tuck * 0.15);
   // The back tips forward with the crouch, and stays a little more upright than the legs in a turn.
-  const tip = lerp(0.10, 0.92, fold) * (1 - 0.45 * p.air) + 0.22 * p.tuck - 0.10 * p.air;
+  const tip = lerp(0.10, 0.92, fold) * (1 - 0.45 * p.air) + 0.22 * p.tuck - 0.10 * p.air + Math.sin(p.clock * 15) * 0.30 * p.hurt;
   J.up.set(0, Math.cos(tip), 0).addScaledVector(J.faceChest, Math.sin(tip)).applyAxisAngle(AXIS_Z, p.lean * 0.38);
   J.chest.copy(J.hip).addScaledVector(J.up, SPINE);
   setBone(bones.torso, J.hip, J.chest, J.faceChest);
@@ -1517,7 +1627,7 @@ function poseFigure(p) {
     const wide = lerp(0.33, 0.47, Math.max(leanShare, p.air)) - 0.16 * p.tuck;
     const sway = Math.sin(p.clock * 8 + k) * 0.014 * p.pace + Math.sin(p.clock * 2.1 + k * 2) * 0.012;
     hand.copy(J.left).multiplyScalar(wide * k).addScaledVector(J.faceChest, 0.17 - 0.30 * p.load);
-    hand.y += lerp(-0.24, -0.06, leanShare) + 0.36 * p.air - 0.12 * p.load + 0.05 * p.tuck + sway;
+    hand.y += lerp(-0.24, -0.06, leanShare) + 0.36 * p.air - 0.12 * p.load + 0.05 * p.tuck + sway + (0.30 + 0.22 * Math.sin(p.clock * 21 + k * 1.5)) * p.hurt;
     hand.applyAxisAngle(AXIS_Z, p.lean * 1.45);
     J.pole.copy(J.faceChest).multiplyScalar(0.27).addScaledVector(J.left, -0.02 * k).addScaledVector(J.up, -0.16);   // pulled in for a spin
     hand.lerp(J.pole, p.tight * 0.85).add(arm);
@@ -1537,15 +1647,16 @@ function poseFigure(p) {
 
 /* ---------- Snow spray and trails ---------- */
 const SPRAY_COLOR = [0xb9a29a, 0xffffff, 0xd2fffa, 0xf3e2d8, 0xffe9d6].map(c => new THREE.Color(c));   // one per zone
-const SPRAY_MAX = 1200;
-const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_MAX * 3), life: new Float32Array(SPRAY_MAX), fade: new Float32Array(SPRAY_MAX), size: new Float32Array(SPRAY_MAX), next: 0, owed: 0 };
+const SPRAY_MAX = 2600;
+const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_MAX * 3), life: new Float32Array(SPRAY_MAX), fade: new Float32Array(SPRAY_MAX), size: new Float32Array(SPRAY_MAX), fall: new Float32Array(SPRAY_MAX), next: 0, owed: 0 };
 {
   const g = new THREE.BufferGeometry();
-  for (const [name, n] of [['position', 3], ['aLook', 2]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(SPRAY_MAX * n), n).setUsage(THREE.DynamicDrawUsage));
+  for (const [name, n] of [['position', 3], ['aLook', 2], ['aColor', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(SPRAY_MAX * n), n).setUsage(THREE.DynamicDrawUsage));
   spray.mesh = new THREE.Points(g, glowMaterial(`
-    attribute vec2 aLook; uniform float uPixels; varying float vA;
+    attribute vec2 aLook; attribute vec4 aColor; uniform float uPixels; varying float vA; varying vec4 vColor;
     void main() {
       vec4 eye = viewMatrix * vec4(position, 1.);
+      vColor = aColor;
       float age = 1. - aLook.x, dist = length(eye.xyz);
       vA = aLook.x > 0. ? smoothstep(0., .08, age) * pow(aLook.x, 1.2) * smoothstep(.9, 3.2, dist) * (aLook.y > .1 ? .42 : 1.) : 0.;
       gl_Position = vA > 0. ? projectionMatrix * eye : vec4(2., 2., 2., 1.);
@@ -1553,29 +1664,39 @@ const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_M
       if (vA > 0.) gl_Position.z = nearer.z / nearer.w * gl_Position.w;     // keeps the snow from slicing soft puffs
       gl_PointSize = max(1.5, aLook.y * (1. + age * 1.6) * uPixels * projectionMatrix[1][1] / dist);
     }`, `
-    uniform vec3 uColor; varying float vA;
-    void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(uColor, smoothstep(1., .15, r) * vA); }`, {
-    transparent: true, depthWrite: false, uniforms: { uPixels: { value: 400 }, uColor: { value: new THREE.Color() } } }));
+    varying float vA; varying vec4 vColor;      // vColor.a = 1 adds light (fire), 0 covers (snow and smoke)
+    void main() { float r = length(gl_PointCoord - .5) * 2., a = (1. - smoothstep(.15, 1., r)) * vA; gl_FragColor = vec4(vColor.rgb * a, a * (1. - vColor.a)); }`, {
+    transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { uPixels: { value: 400 } } }));
   spray.mesh.frustumCulled = false; spray.mesh.renderOrder = 6;
   scene.add(spray.mesh);
 }
 const any = (lo, hi) => lo + Math.random() * (hi - lo);
-function throwSnow(along, across, outward, upward, carry) {
-  const i = spray.next, k = i * 3, r = rider;
+function emit(x, y, z, vx, vy, vz, seconds, size, red, green, blue, glow = 0, fall = 1) {
+  const i = spray.next, k = i * 3;
   spray.next = (i + 1) % SPRAY_MAX;
-  tmp.copy(r.pos).addScaledVector(forward, along).addScaledVector(side, across).addScaledVector(normal, 0.04).toArray(spray.at, k);
-  tmp.copy(r.vel).multiplyScalar(carry).addScaledVector(side, outward).addScaledVector(normal, upward).toArray(spray.v, k);
-  spray.life[i] = 1; spray.fade[i] = 1 / any(0.30, 0.75);
-  spray.size[i] = Math.random() < 0.45 ? any(0.20, 0.60) : any(0.03, 0.08);       // soft clouds and small grains
+  spray.at[k] = x; spray.at[k + 1] = y; spray.at[k + 2] = z;
+  spray.v[k] = vx; spray.v[k + 1] = vy; spray.v[k + 2] = vz;
+  spray.life[i] = 1; spray.fade[i] = 1 / seconds; spray.size[i] = size; spray.fall[i] = fall;
+  const c = spray.mesh.geometry.attributes.aColor.array;
+  c[i * 4] = red; c[i * 4 + 1] = green; c[i * 4 + 2] = blue; c[i * 4 + 3] = glow;
+}
+const snowColor = new THREE.Color(), snowAt = new THREE.Vector3(), snowV = new THREE.Vector3();
+function throwSnow(along, across, outward, upward, carry) {
+  const r = rider, p = snowAt.copy(r.pos).addScaledVector(forward, along).addScaledVector(side, across).addScaledVector(normal, 0.04);
+  const v = snowV.copy(r.vel).multiplyScalar(carry).addScaledVector(side, outward).addScaledVector(normal, upward);
+  const size = Math.random() < 0.45 ? any(0.20, 0.60) : any(0.03, 0.08);       // soft clouds and small grains
+  emit(p.x, p.y, p.z, v.x, v.y, v.z, any(0.30, 0.75), size, snowColor.r, snowColor.g, snowColor.b);
 }
 function stepSpray() {
   const { at, v, life, fade } = spray, r = rider;
   for (let i = 0, k = 0; i < SPRAY_MAX; i++, k += 3) {
     if (life[i] <= 0) continue;
     life[i] -= fade[i] * STEP;
-    v[k] *= 0.975; v[k + 1] = v[k + 1] * 0.975 - 11 * STEP; v[k + 2] *= 0.975;
+    v[k] *= 0.975; v[k + 1] = v[k + 1] * 0.975 - 11 * spray.fall[i] * STEP; v[k + 2] *= 0.975;
     at[k] += v[k] * STEP; at[k + 1] += v[k + 1] * STEP; at[k + 2] += v[k + 2] * STEP;
   }
+  const zone = zoneMix(-r.pos.z);
+  snowColor.copy(SPRAY_COLOR[zone.ai]).lerp(SPRAY_COLOR[zone.bi], zone.t);
   if (!r.grounded || countdown > 0) return;
   const fast = clamp(r.speed / SPEED_MAX, 0, 1), edge = Math.abs(pose.lean) / LEAN_MAX, skid = Math.min(Math.abs(r.slip) / 8, 1), s = Math.sign(pose.lean) || 1;
   spray.owed += fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0);
@@ -1648,10 +1769,8 @@ function drawSpray(part) {
     if (life[i] > 0) { p[k] = at[k] - v[k] * back; p[k + 1] = at[k + 1] - v[k + 1] * back; p[k + 2] = at[k + 2] - v[k + 2] * back; }
   }
   g.attributes.position.needsUpdate = g.attributes.aLook.needsUpdate = true;
-  const u = spray.mesh.material.uniforms;
-  const zone = zoneMix(-figure.position.z);
-  u.uColor.value.copy(SPRAY_COLOR[zone.ai]).lerp(SPRAY_COLOR[zone.bi], zone.t);
-  u.uPixels.value = renderer.domElement.height / 2;
+  g.attributes.aColor.needsUpdate = true;
+  spray.mesh.material.uniforms.uPixels.value = renderer.domElement.height / 2;
 }
 
 /* ---------- Countdown ---------- */
@@ -1674,6 +1793,413 @@ function drawCountdown(mix) {
   countRing.style.strokeDashoffset = countdown > 0 ? t : 0;
 }
 
+/* ---------- Score ---------- */
+const COMBO_STEPS = 180;                         // any score within 3 s of the last one counts double
+const run = { phase: 'ride', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '' };
+function addScore(points, label) {
+  const double = run.combo > 0;
+  run.score += points * (double ? 2 : 1);
+  run.combo = COMBO_STEPS;
+  showPoints(points * (double ? 2 : 1), label, double);
+}
+// Called at touchdown. A spin counts if it is finished, or within its last 0.1 s.
+function scoreLanding() {
+  const r = rider, finished = r.spinStep < 0 || SPIN_STEPS - r.spinStep <= 7;
+  if (!r.spoiled && finished) {
+    if (r.spun) { run.tricks++; addScore(r.airTime >= 0.6 ? 400 : 300, r.airTime >= 0.6 ? 'Jump and 360 spin' : '360 spin'); }
+    else if (r.airTime >= 0.6) addScore(100, 'Jump');
+  } else if (!r.spoiled) showPoints(0, 'Spin not finished');
+  r.spun = r.spoiled = false;
+}
+
+/* ---------- Lava bombs ---------- */
+const BOMB_RADIUS = 1.1, RIDER_RADIUS = 0.45, NEAR_MISS = 1.5, FLIGHT = 132, WARNING = 60, BOMB_MAX = 12;
+const MARK_SIZE = 2 * (BOMB_RADIUS + RIDER_RADIUS + NEAR_MISS) / 0.84;   // the ring is the edge of a near miss: ride through it to score
+const HIT_KEEPS = 0.6;                           // a hit takes 40 percent of your speed
+const BOMB_GAP = [[95, 150], [100, 165], null, [85, 145], [75, 125]];   // updates between bombs in each zone, none inside the cave
+const bombs = [];
+{
+  const rockShape = new THREE.IcosahedronGeometry(1, 1), p = rockShape.attributes.position;
+  for (let i = 0; i < p.count; i++) {            // same bump for the same corner, so the faces stay closed
+    const k = 0.86 + 0.24 * Math.abs(Math.sin(p.getX(i) * 9.1 + p.getY(i) * 5.3 + p.getZ(i) * 7.7));
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+  }
+  const plate = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const beamShape = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 40, 1, true).translate(0, 0.16, 0);
+  for (let i = 0; i < BOMB_MAX; i++) {
+    const heat = { value: 1 }, fill = { value: 0 }, fade = { value: 1 }, landed = { value: 0 };
+    const rock = new THREE.Mesh(rockShape, glowMaterial(`
+      varying vec3 vP, vW;
+      void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, `
+      varying vec3 vP, vW; uniform float uHeat;
+      void main() {
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW))), v = cameraPosition - vW; float dist = length(v);
+        if (dot(n, v) < 0.) n = -n;
+        float crack = 1. - smoothstep(.03, .24, texture2D(uNoise, vP.xy * .17 + vP.z * .11).g), mottled = texture2D(uNoise, vP.yz * .4).r;
+        vec3 rock = vec3(.035, .024, .027) * (.5 + mottled) + vec3(.30, .13, .06) * max(dot(n, uSun), 0.) * .5;
+        vec3 hot = mix(vec3(1., .1022, .0137), vec3(1., .40, .06), crack) * (crack * 1.5 + .10 + .22 * mottled);
+        vec3 col = toScreen(rock + hot * uHeat);
+        gl_FragColor = vec4(mix(col, uFog, fogAmount(dist) * .6), 1.);
+      }`, { uniforms: { uHeat: heat } }));
+    rock.castShadow = true; rock.visible = false; rock.frustumCulled = false;
+    const mark = new THREE.Mesh(plate, glowMaterial(`
+      varying vec2 vUv; varying vec3 vW;
+      void main() { vUv = position.xz * 2.; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, `
+      varying vec2 vUv; varying vec3 vW; uniform float uFill, uFade, uLanded;
+      void main() {
+        float r = length(vUv), soft = fwidth(r) * 1.5, n = texture2D(uNoise, vW.xz / 7.).r;
+        // Warning: a dark disc so it shows on lava, a fixed hot rim, and a ring that closes as the bomb falls.
+        float rim = 1. - smoothstep(.07, .07 + soft + .02, abs(r - .84)), closing = 1. - smoothstep(.04, .04 + soft + .02, abs(r - .84 * (1. - uFill)));
+        float disc = 1. - smoothstep(.82, .88, r), glow = exp(-pow((r - .84) / .16, 2.)) * .55;
+        // The ground heats up from the ring inwards, with the lava cracks showing through.
+        float vein = 1. - smoothstep(.02, .20, texture2D(uNoise, vW.xz / 11.).g), ember = clamp(pow(min(r / .84, 1.), 2.5) * .7 + uFill * .55 + (n - .5) * .7 + .10 * sin(uTime * 22.), 0., 1.);
+        vec3 warn = mix(vec3(.42, .05, .03), vec3(1., .36, .07), ember);
+        warn = mix(warn, vec3(1., .78, .34), disc * clamp(vein * (.35 + .65 * uFill) + pow(min(r / .84, 1.), 9.) * .6, 0., 1.));
+        warn = mix(warn, vec3(1., .93, .60), clamp(rim + closing, 0., 1.));
+        float warnA = clamp(disc * (.45 + .25 * ember + .25 * vein) + rim + closing + glow, 0., 1.);
+        // After landing: a scorched patch with glowing cracks that cool down.
+        float burn = 1. - smoothstep(.45, 1., r + (n - .5) * .7), crack = 1. - smoothstep(.02, .16, texture2D(uNoise, vW.xz / 9.).g);
+        vec3 scorch = mix(vec3(.07, .03, .04), vec3(1., .42, .10), clamp(crack + exp(-r * 3.2) * .9, 0., 1.) * uFade);
+        gl_FragColor = vec4(mix(warn, scorch, uLanded), mix(warnA, burn * min(uFade * 2.5, 1.) * .9, uLanded) * (1. - fogAmount(length(vW - cameraPosition)) * .5));
+      }`, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, uniforms: { uFill: fill, uFade: fade, uLanded: landed } }));
+    // A low wall of light on the ring, so the mark also reads from far away at a flat angle.
+    const beam = new THREE.Mesh(beamShape, glowMaterial(`
+      varying float vUp, vDist, vFace;
+      void main() { vUp = position.y / .32; vec4 eye = modelViewMatrix * vec4(position, 1.); vDist = length(eye.xyz); vFace = abs(dot(normalize(normalMatrix * normal), eye.xyz / vDist)); gl_Position = projectionMatrix * eye; }`, `
+      varying float vUp, vDist, vFace; uniform float uFill, uLanded;
+      void main() { gl_FragColor = vec4(vec3(1., .55, .16) * pow(1. - vUp, 2.) * smoothstep(0., .7, vFace) * (.22 + .38 * uFill) * (1. - uLanded) * (1. - fogAmount(vDist) * .5) * smoothstep(2., 9., vDist), 1.); }`,
+      { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uFill: fill, uLanded: landed } }));
+    beam.frustumCulled = false; beam.renderOrder = 2; mark.add(beam);
+    mark.visible = false; mark.frustumCulled = false; mark.renderOrder = 1;
+    scene.add(rock, mark);
+    bombs.push({ rock, mark, heat, fill, fade, landed, state: 'idle', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), at: new THREE.Vector3(), was: new THREE.Vector3(), lift: 0, closest: 9, judged: false, broken: false });
+  }
+}
+let nextBomb = 0;
+const bombNormal = new THREE.Vector3(), bombGround = {}, feet = new THREE.Vector3();
+
+// Throw a bomb at the point (x, d). It lands FLIGHT updates (2.2 s) from now.
+function throwBomb(x, d) {
+  const b = bombs.find(q => q.state === 'idle');
+  if (!b) return null;
+  b.to.set(x, drawnY(x, -d), -d);
+  const left = Math.random() < 0.5 ? -1 : 1, fromShip = d > ZONES[3].start, T = FLIGHT * STEP;
+  b.from.set(x + (fromShip ? -any(38, 60) : left * any(30, 52)), b.to.y + any(34, 44), -d - any(28, 62));   // from the volcano once it is in view
+  b.lift = (b.to.y - b.from.y + 0.5 * GRAVITY * T * T) / T;
+  b.state = 'flying'; b.t = 0; b.closest = 9; b.judged = b.broken = false;
+  b.at.copy(b.from); b.was.copy(b.from);
+  b.heat.value = 1; b.landed.value = 0; b.fade.value = 1;
+  terrain(x, -d, bombGround);
+  bombNormal.set(-bombGround.hx, 1, -bombGround.hz).normalize();
+  b.mark.position.copy(b.to).addScaledVector(bombNormal, 0.07);
+  b.mark.quaternion.setFromUnitVectors(THREE.Object3D.DefaultUp, bombNormal);
+  b.mark.scale.setScalar(MARK_SIZE);
+  return b;
+}
+function aimBomb() {
+  const r = rider, lead = FLIGHT * STEP + any(0.25, 0.95), down = -r.vel.z, d = -r.pos.z + down * lead;
+  zoneMix(d);
+  const room = blend('limit') - 0.5, zone = mix.t > 0.5 ? mix.bi : mix.ai, gap = BOMB_GAP[zone];
+  nextBomb = gap ? any(gap[0], gap[1]) : 30;
+  if (!gap || (d > CAVE_FROM - 14 && d < CAVE_TO + 12) || d > RUN_END - 8) return;
+  throwBomb(clamp(r.pos.x + r.vel.x * 0.5 + any(-4.2, 4.2), CENTER - room, CENTER + room), d);
+}
+function hitRider(b) {
+  const r = rider, v = r.vel.length();
+  r.vel.multiplyScalar(HIT_KEEPS);
+  r.speed = v * HIT_KEEPS; r.slowest = Math.min(SPEED_MIN, r.speed);
+  r.safe = 50; r.hurt = 1; r.spoiled = !r.grounded;
+  run.hits++; run.combo = 0;
+  feel.kick = 1; feel.hurt = 1;
+  poseSpeed.bend += 9; poseSpeed.lean += (b.at.x > r.pos.x ? -1 : 1) * 2.5;
+  b.broken = true;                               // the rock shatters, so you never ride through it
+  burst(b.at, 46, 0.8);
+  showPoints(0, 'Hit! 40% slower');
+}
+function burst(at, n, power) {
+  for (let i = 0; i < n; i++) {
+    const a = any(0, 6.283), out = any(1, 9) * power;
+    emit(at.x, at.y + 0.3, at.z, Math.cos(a) * out, any(3, 13) * power, Math.sin(a) * out, any(0.4, 1.0), i % 4 ? any(0.06, 0.2) : any(0.6, 1.5), 1, any(0.3, 0.62), 0.1, 1);
+  }
+  for (let i = 0; i < n / 3; i++) emit(at.x + any(-1, 1), at.y + 0.5, at.z + any(-1, 1), any(-3, 3) * power, any(1, 5) * power, any(-3, 3) * power, any(0.8, 1.6), any(1, 2.4), 0.26, 0.17, 0.2, 0, 0.1);
+}
+function stepBombs() {
+  const r = rider;
+  if (r.safe > 0) r.safe--;
+  if (run.phase === 'ride' && --nextBomb <= 0) aimBomb();
+  for (const b of bombs) {
+    if (b.state === 'idle') continue;
+    b.was.copy(b.at);
+    b.t++;
+    if (b.state === 'flying') {
+      const s = b.t * STEP, u = b.t / FLIGHT;
+      b.at.set(lerp(b.from.x, b.to.x, u), b.from.y + b.lift * s - 0.5 * GRAVITY * s * s, lerp(b.from.z, b.to.z, u));
+      b.fill.value = clamp((b.t - (FLIGHT - WARNING)) / WARNING, 0, 1);
+      for (let k = 0; k < 3; k++) {              // fire, spread along the path so the tail has no gaps
+        const q = k / 3;
+        emit(lerp(b.was.x, b.at.x, q), lerp(b.was.y, b.at.y, q), lerp(b.was.z, b.at.z, q), any(-1, 1), any(-1, 1), any(-1, 1), any(0.25, 0.55), any(1.0, 2.1), 1, any(0.26, 0.52), 0.08, 0.35, 0);
+      }
+      if (b.t % 2 === 0) emit(b.was.x, b.was.y, b.was.z, any(-1, 1), any(0, 1.5), any(-1, 1), any(0.9, 1.5), any(1.4, 2.8), 0.24, 0.15, 0.19, 0, 0);
+      if (b.t >= FLIGHT) {
+        b.state = 'landed'; b.t = 0; b.landed.value = 1;
+        b.at.copy(b.to); b.at.y += 0.35;
+        burst(b.at, 46, 1);
+        for (let i = 0; i < 16; i++) emit(b.at.x + any(-1.3, 1.3), b.at.y + any(0, 1.8), b.at.z + any(-1, 1), any(-8, 8), any(1, 10), any(-6, 6), any(0.2, 0.55), any(1.0, 3.0), 1, any(0.20, 0.50), 0.07, 0.25, 0);
+        feel.kick = Math.max(feel.kick, 0.8 * clamp(1 - b.at.distanceTo(r.pos) / 45, 0, 1));
+      }
+    } else {
+      b.heat.value = 0.25 + 0.75 * Math.exp(-b.t / 110); b.fade.value = Math.exp(-b.t / 130);
+      if (b.t % 9 === 0) emit(b.at.x + any(-0.4, 0.4), b.at.y + 0.7, b.at.z, any(-0.4, 0.4), any(1.4, 2.6), any(-0.4, 0.4), any(0.7, 1.3), any(0.5, 1.1), 0.26, 0.17, 0.2, 0, -0.1);
+      if (b.t > 480) b.state = 'idle';
+    }
+    // Distance from the rider's body (an upright line from feet to helmet) to the surface of the rock.
+    if (run.phase === 'ride' && !b.judged) {
+      feet.copy(b.at).sub(r.pos);
+      const up = clamp(feet.dot(normal), 0.1, 1.55), away = feet.addScaledVector(normal, -up).length() - BOMB_RADIUS - RIDER_RADIUS;
+      if (away <= 0 && !r.safe) { b.judged = true; hitRider(b); }
+      else {
+        b.closest = Math.min(b.closest, away);
+        if (b.closest < NEAR_MISS && away > b.closest + 0.25) { b.judged = true; if (!r.safe) nearMiss(); }
+      }
+    }
+    if (-r.pos.z + b.at.z > 30 || -b.at.z + r.pos.z > 400) b.state = 'idle';
+  }
+}
+function nearMiss() {
+  run.nearMisses++;
+  feel.slow = SLOW_TIME; feel.flash = 1;
+  addScore(50, 'Near miss');
+}
+function drawBombs(part) {
+  for (const b of bombs) {
+    b.rock.visible = warmUp || (b.state !== 'idle' && !b.broken);
+    b.mark.visible = warmUp || b.state === 'landed' || (b.state === 'flying' && b.t >= FLIGHT - WARNING);
+    if (!b.rock.visible) continue;
+    b.rock.position.lerpVectors(b.was, b.at, part);
+    b.rock.scale.setScalar(BOMB_RADIUS * (b.state === 'flying' ? clamp(b.t / 18, 0.05, 1) * 1.05 : 1.05));
+    if (b.state === 'flying') b.rock.rotation.set(b.t * 0.11, b.t * 0.07, 0);
+  }
+}
+
+/* ---------- Avalanche ---------- */
+// It moves at 90 percent of the speed you could reach by tucking on this slope. Tucking gets you
+// away from it, cruising lets it catch up.
+const AVALANCHE_SHARE = 0.9, HEAD_START = 110, AVALANCHE_GAIN = 7, PUFFS = 460, BALLS = 44;
+const AVALANCHE_WIDTH = [30, 32, 12, 24, 17], SNOW_TINT = [0xe9d9d8, 0xffffff, 0xd6fbf7, 0xfff0e4, 0xffecd9].map(c => new THREE.Color(c));
+const avalanche = { d: -HEAD_START, was: -HEAD_START, gap: HEAD_START, speed: SPEED_MIN };
+{
+  const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
+  g.index = plane.index; g.attributes.position = plane.attributes.position;
+  g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: PUFFS * 4 }, () => rnd()), 4));
+  g.instanceCount = PUFFS;
+  avalanche.cloud = new THREE.Mesh(g, glowMaterial(`
+    attribute vec4 aRand; uniform vec3 uFront; uniform float uGrade, uWidth, uReach; varying vec2 vUv; varying float vAge, vDist, vHigh; varying vec4 vRand;
+    void main() {
+      float u = aRand.x * 2. - 1., age = fract(aRand.y + uTime * (.34 + .3 * aRand.z));
+      float ahead = u * u * uWidth * uReach + 1.5 - age * age * 30.;                     // the sides run ahead, old snow falls behind
+      float high = sin(age * 2.7) * (3.5 + 9. * aRand.w);
+      vec3 w = uFront + vec3(u * uWidth + sin(uTime * 2. + aRand.w * 30.) * .8, high - uGrade * ahead, -ahead);
+      vec4 eye = viewMatrix * vec4(w, 1.);
+      float turn = aRand.z * 6.28 + uTime * (aRand.w - .5) * 1.6;
+      eye.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * position.xy * mix(4., 13., age) * (.7 + .6 * aRand.z);
+      vUv = position.xy; vAge = age; vRand = aRand; vDist = length(eye.xyz); vHigh = high;
+      gl_Position = projectionMatrix * eye;
+      vec4 front = projectionMatrix * vec4(eye.xy, min(eye.z + 9., eye.z * .4), 1.);      // tested as if closer, so the ground does not cut the puffs in a line
+      gl_Position.z = front.z / front.w * gl_Position.w;
+    }`, `
+    uniform vec3 uTint; varying vec2 vUv; varying float vAge, vDist, vHigh; varying vec4 vRand;
+    void main() {
+      float r = length(vUv) * 2., n = texture2D(uNoise, vUv * .42 + vRand.zw).r;
+      float a = (1. - smoothstep(.2, 1., r + (n - .5) * 1.1)) * (1. - smoothstep(.65, 1., r)) * smoothstep(0., .08, vAge) * pow(1. - vAge, .8) * smoothstep(.6, 3.5, vDist);
+      vec3 col = mix(vec3(.60, .52, .74), uTint, clamp(n * .9 + vUv.y * .7 + vHigh * .035, 0., 1.));
+      gl_FragColor = vec4(mix(col, uFog, fogAmount(vDist) * .7), a * .95);
+    }`, { transparent: true, depthWrite: false, uniforms: { uFront: { value: new THREE.Vector3() }, uGrade: { value: 0.4 }, uReach: { value: 0.55 }, uWidth: { value: 30 }, uTint: { value: new THREE.Color() } } }));
+  avalanche.cloud.frustumCulled = false; avalanche.cloud.renderOrder = 8;
+  avalanche.balls = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: linear(0xf1ecfb) }), BALLS);
+  avalanche.balls.frustumCulled = false; avalanche.balls.castShadow = true;
+  avalanche.spread = Array.from({ length: BALLS }, () => [rnd(-1, 1), rnd(0.3, 1.3), rnd(0, 6.28), rnd(5, 9)]);
+  scene.add(avalanche.cloud, avalanche.balls);
+}
+const cruiseAt = slope => CRUISE_AT_18 + (CRUISE_AT_32 - CRUISE_AT_18) * clamp((slope - 18) / 14, 0, 1);
+const topSpeedAt = slope => Math.min(SPEED_MAX, cruiseAt(slope) + TUCK_BONUS);
+function stepAvalanche() {
+  const a = avalanche;
+  a.was = a.d;
+  a.speed = Math.min(AVALANCHE_SHARE * topSpeedAt(rider.slope), a.speed + AVALANCHE_GAIN * STEP);   // builds up at the start, like you do
+  a.d += a.speed / Math.hypot(1, gradeAt(a.d)) * STEP;      // meters along the slope, turned into distance down the run
+  a.gap = metersRidden(-rider.pos.z) - metersRidden(a.d);
+  if (run.phase === 'ride' && a.gap <= 1.5) endRun('buried');
+}
+const ballM = new THREE.Matrix4(), ballQ = new THREE.Quaternion(), ballE = new THREE.Euler(), ballP = new THREE.Vector3(), ballS = new THREE.Vector3();
+function drawAvalanche(part, now) {
+  const a = avalanche, near = warmUp || a.gap < 130;
+  a.cloud.visible = a.balls.visible = near;
+  if (!near) return;
+  const d = lerp(a.was, a.d, part), u = a.cloud.material.uniforms, zone = zoneMix(d);
+  const close = clamp(1 - a.gap / 34, 0, 1), full = lerp(AVALANCHE_WIDTH[zone.ai], AVALANCHE_WIDTH[zone.bi], zone.t);
+  const wide = lerp(full, Math.min(full, 17), Math.min(close * 2, 1));   // close behind you it pours down the track itself
+  u.uTint.value.copy(SNOW_TINT[zone.ai]).lerp(SNOW_TINT[zone.bi], zone.t);
+  u.uGrade.value = blend('grade'); u.uWidth.value = wide;
+  const reach = 0.55 + 2.6 * close;                                      // and comes past on both sides
+  u.uReach.value = reach;
+  u.uFront.value.set(CENTER, baseY(d), -d);
+  a.spread.forEach(([side_, size, phase, pace], i) => {
+    const x = CENTER + side_ * wide, ahead = d + side_ * side_ * wide * reach + 2 + Math.sin(now * 1.3 + phase) * 2.5;
+    ballP.set(x, (Math.abs(x - CENTER) < 19 ? baseY(ahead) : landY(x, -ahead)) + size * 0.5 + Math.abs(Math.sin(now * pace * 0.6 + phase)) * 1.6, -ahead);
+    ballQ.setFromEuler(ballE.set(-now * pace, phase, 0));
+    const clear = clamp((ballP.distanceTo(camera.position) - 7) / 6, 0, 1);      // never block the view
+    a.balls.setMatrixAt(i, ballM.compose(ballP, ballQ, ballS.setScalar(size * clear)));
+  });
+  a.balls.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- Feel: slow motion, flash, shake, wind, camera dip ---------- */
+const SLOW_SCALE = 0.3, SLOW_TIME = 0.3, SLOW_EASE = 0.12;   // 30 percent speed for 0.3 s, then a short ease back
+const WIND_FROM = 30;
+const feel = { slow: 0, ease: 0, flash: 0, hurt: 0, kick: 0, dip: 0, dipSpeed: 0, shakeX: 0, shakeY: 0, roll: 0, wind: 0 };
+// How much game time passes in `dt` seconds of real time.
+function gameTime(dt) {
+  let out = 0;
+  if (feel.slow > 0) {
+    const part = Math.min(dt, feel.slow);
+    feel.slow -= part; dt -= part; out += part * SLOW_SCALE;
+    if (feel.slow <= 1e-9) { feel.slow = 0; feel.ease = SLOW_EASE; }
+  }
+  if (dt > 0 && feel.ease > 0) {
+    const part = Math.min(dt, feel.ease), middle = 1 - (feel.ease - part / 2) / SLOW_EASE;
+    feel.ease -= part; dt -= part; out += part * lerp(SLOW_SCALE, 1, middle);
+  }
+  return out + dt;
+}
+function stepFeel() {
+  feel.dipSpeed += (-190 * feel.dip - 17 * feel.dipSpeed) * STEP;
+  feel.dip += feel.dipSpeed * STEP;
+}
+const wobble = (t, a, b, c) => (Math.sin(t * a) + Math.sin(t * b + 1.7) + Math.sin(t * c + 4.1)) / 3;
+function shakeCamera(t, dt) {
+  feel.kick *= Math.exp(-5.5 * dt);
+  const fast = clamp((rider.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1), close = clamp(1 - avalanche.gap / 30, 0, 1);
+  const size = calm.matches ? 0 : 0.075 * fast * fast + 0.30 * feel.kick + (countdown > 0 ? 0 : 0.10 * close);
+  feel.shakeX = size * wobble(t, 47, 71, 29); feel.shakeY = size * wobble(t, 53, 37, 83); feel.roll = size * 0.10 * wobble(t, 41, 23, 61);
+  camera.translateX(feel.shakeX); camera.translateY(feel.shakeY); camera.rotateZ(feel.roll);
+}
+const wind = (() => {
+  const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), n = 90;
+  g.index = plane.index; g.attributes.position = plane.attributes.position;
+  g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, () => rnd()), 4));
+  g.instanceCount = n;
+  const m = new THREE.Mesh(g, glowMaterial(`
+    attribute vec4 aRand; uniform float uWind, uAspect; varying float vA; varying vec2 vUv;
+    void main() {
+      float a = aRand.x * 6.283, life = fract(aRand.y + uTime * (1.5 + 1.6 * aRand.z));
+      vec2 dir = vec2(cos(a), sin(a)), across = vec2(-dir.y / uAspect, dir.x * 1.);
+      float from = mix(.74, 1.35, life), len = (.10 + .30 * aRand.w) * (.6 + .6 * uWind);
+      vec2 p = dir * (from + (position.y + .5) * len) + across * position.x * .0085;
+      vA = sin(life * 3.14) * uWind * (.35 + .65 * aRand.z); vUv = position.xy;
+      gl_Position = vec4(p, 0., 1.);
+    }`, `
+    varying float vA; varying vec2 vUv;
+    void main() { gl_FragColor = vec4(1., .97, .93, vA * smoothstep(-.5, .1, vUv.y) * (1. - smoothstep(.3, .5, vUv.y)) * (1. - abs(vUv.x) * 1.6) * .95); }`, {
+    transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uWind: { value: 0 }, uAspect: { value: 1.8 } } }));
+  m.frustumCulled = false; m.renderOrder = 20;
+  scene.add(m);
+  return m;
+})();
+function drawWind() {
+  const v = rider.speed;
+  feel.wind = v > WIND_FROM && countdown === 0 && run.phase === 'ride' ? 0.3 + 0.7 * clamp((v - WIND_FROM) / (SPEED_MAX - WIND_FROM), 0, 1) : 0;
+  wind.visible = warmUp || (feel.wind > 0 && !calm.matches);
+  wind.material.uniforms.uWind.value = feel.wind; wind.material.uniforms.uAspect.value = camera.aspect;
+}
+
+/* ---------- HUD ---------- */
+const $ = id => document.getElementById(id);
+const ZONE_COLORS = ['#ff5a1f', '#dfe4ff', '#2fd3c7', '#ffc53d', '#ea3b52'];
+const PLACES = ['in the lava field', 'in the forest', 'in the ice cave', 'in the harbor village', 'on the ship deck'];
+const RUN_METERS = ZONES.reduce((n, z) => n + z.length, 0), RUN_DROP = -baseY(RUN_END);
+// The progress bar is the real side view of the run: every bend in it is a change of slope.
+const lineX = d => 12 + 976 * clamp(metersRidden(d) / RUN_METERS, 0, 1), lineY = d => 22 - 96 * baseY(clamp(d, 0, RUN_END)) / RUN_DROP;
+const linePath = (from, to) => Array.from({ length: 17 }, (_, i) => { const d = lerp(from, to, i / 16); return (i ? 'L' : 'M') + lineX(d).toFixed(1) + ' ' + lineY(d).toFixed(1); }).join('');
+function drawLine(svg, id) {
+  const whole = ZONES.map(z => linePath(z.start, z.end)), all = linePath(0, RUN_END);
+  svg.innerHTML = `<defs><clipPath id="${id}-done"><rect class="done" x="0" y="-20" width="0" height="180"/></clipPath><clipPath id="${id}-snow"><rect class="snow" x="0" y="-20" width="0" height="180"/></clipPath></defs>
+    <path class="bed" d="${whole.join('')}"/>
+    <g class="ahead">${whole.map((p, i) => `<path d="${p}" stroke="${ZONE_COLORS[i]}"/>`).join('')}</g>
+    <g class="ridden" clip-path="url(#${id}-done)">${whole.map((p, i) => `<path d="${p}" stroke="${ZONE_COLORS[i]}"/>`).join('')}</g>
+    <g clip-path="url(#${id}-snow)"><path class="buried" d="${whole.join('')}"/></g>
+    <circle class="snowhead" r="13"/><g class="me"><circle r="15"/><circle class="dot" r="8"/></g>`;
+  const q = s => svg.querySelector(s), parts = { done: q('.done'), snow: q('.snow'), head: q('.snowhead'), me: q('.me') };
+  return (d, chaser) => {
+    const x = lineX(d), sx = chaser > 0 ? lineX(chaser) : 0;
+    parts.done.setAttribute('width', x.toFixed(1)); parts.snow.setAttribute('width', sx.toFixed(1));
+    parts.me.setAttribute('transform', `translate(${x.toFixed(1)} ${lineY(d).toFixed(1)})`);
+    parts.head.style.display = chaser > 0 ? '' : 'none';
+    if (chaser > 0) { parts.head.setAttribute('cx', sx.toFixed(1)); parts.head.setAttribute('cy', lineY(chaser).toFixed(1)); }
+  };
+}
+const moveLine = drawLine($('line'), 'hud'), moveEndLine = drawLine($('end-line'), 'end');
+const written = new Map();
+function write(el, text) { if (written.get(el) !== text) { written.set(el, text); el.textContent = text; } }
+function style(el, name, value) { const k = el.id + name; if (written.get(k) !== value) { written.set(k, value); el.style.setProperty(name, value); } }
+const number = n => Math.round(n).toLocaleString('en-US');
+function showPoints(points, label, double) {
+  const el = document.createElement('div'), list = $('points');
+  el.className = points ? double ? 'pop double' : 'pop' : 'pop none';
+  if (points) { const b = document.createElement('b'); b.textContent = '+' + points; el.append(b); }
+  el.append(label + (double ? ', double' : ''));
+  list.append(el);
+  while (list.children.length > 3) list.firstChild.remove();
+  setTimeout(() => el.remove(), 1500);
+}
+function drawHud(dt) {
+  const d = clamp(-figure.position.z, 0, RUN_END), a = avalanche;
+  feel.flash = Math.max(0, feel.flash - dt / 0.28); feel.hurt = Math.max(0, feel.hurt - dt / 0.6);
+  moveLine(d, a.d);
+  write($('score-n'), number(run.score));
+  const active = run.combo > 0;
+  write($('combo-n'), active ? '×2' : '×1');
+  $('combo').classList.toggle('on', active);
+  style($('combo-left'), 'transform', `scaleX(${(run.combo / COMBO_STEPS).toFixed(3)})`);
+  const v = countdown > 0 ? 0 : rider.speed;
+  write($('speed-n'), v.toFixed(0));
+  style($('speed-bar'), 'transform', `scaleX(${clamp(v / SPEED_MAX, 0, 1).toFixed(3)})`);
+  $('speed').classList.toggle('windy', v > WIND_FROM);
+  const zone = zoneMix(d);
+  write($('zone'), (zone.t > 0.5 ? zone.b : zone.a).name);
+  const close = run.phase === 'ride' && countdown === 0 && a.gap < 50;
+  write($('chase'), close ? `Avalanche ${Math.max(0, Math.round(a.gap))} m behind` : '');
+  $('chase').classList.toggle('danger', a.gap < 25);
+  style($('flash'), 'opacity', (feel.flash * feel.flash * (calm.matches ? 0.15 : 0.7)).toFixed(3));
+  style($('hurt'), 'opacity', feel.hurt.toFixed(3));
+  const white = run.how === 'buried' ? clamp(run.ended / 0.7, 0, 1) : 0;
+  style($('powder'), 'opacity', (countdown > 0 ? 0 : Math.max(white, Math.pow(clamp(1 - a.gap / 28, 0, 1), 1.4) * 0.8)).toFixed(3));
+  style($('keys'), 'opacity', countdown > 0 || metersRidden(d) < 110 ? '1' : '0');
+}
+
+/* ---------- End of the run ---------- */
+const best = { read() { try { return +localStorage.getItem('ashfall-run-best') || 0; } catch { return 0; } }, save(n) { try { localStorage.setItem('ashfall-run-best', n); } catch { /* private window: the best score is just not kept */ } } };
+function endRun(how) {
+  run.phase = 'ending'; run.how = how; run.ended = 0;
+  clearInput();
+  if (how === 'buried') feel.kick = 1;
+}
+function showEnd() {
+  const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), old = best.read(), zone = zoneMix(d);
+  run.phase = 'over';
+  if (run.score > old) best.save(run.score);
+  $('end').className = buried ? 'buried' : 'safe';
+  write($('end-title'), buried ? 'Buried' : 'You made it');
+  write($('end-text'), buried ? `The avalanche caught you ${PLACES[zone.t > 0.5 ? zone.bi : zone.ai]}, ${number(metersRidden(d))} m down. Tuck to pull away from it.`
+    : `All ${number(RUN_METERS)} m, from the lava field to the bow, and the avalanche never got you.`);
+  write($('end-score'), number(run.score));
+  write($('end-best'), run.score > old && run.score > 0 ? 'Your best score yet' : `Your best is ${number(Math.max(old, run.score))}`);
+  write($('end-speed'), run.fastest.toFixed(0) + ' m/s'); write($('end-near'), String(run.nearMisses)); write($('end-tricks'), String(run.tricks)); write($('end-hits'), String(run.hits));
+  moveEndLine(d, buried ? d : avalanche.d);
+  $('end').hidden = false; $('hud').classList.add('away');
+  $('again').focus({ preventScroll: true });
+}
+$('again').addEventListener('click', () => reset());
+
 /* ---------- Camera ---------- */
 // Smoothing is applied to the offset from the rider, not to the camera position. Smoothing the
 // position would let the camera fall another 7 m behind at top speed.
@@ -1693,6 +2219,7 @@ function stepCamera(smooth) {
   view.fov += (FOV_MIN + (FOV_MAX - FOV_MIN) * fast - view.fov) * smooth;
 
   tmp.set(rider.pos.x, ground.h + view.air, rider.pos.z);
+  tmp.addScaledVector(normal, -feel.dip);
   view.pos.copy(tmp).add(view.offset);
   view.look.copy(tmp).add(view.aim);
   view.pos.y = Math.max(view.pos.y, terrain(view.pos.x, view.pos.z, camGround).h + 1);
@@ -1716,6 +2243,13 @@ function reset(from = 0) {       // from the top there is a countdown; zone keys
   Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
     crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
   countdown = from ? 0 : 3 * COUNT_STEP; going = 0;
+  Object.assign(rider, { spun: false, spoiled: false, safe: 0, hurt: 0 });
+  Object.assign(run, { phase: 'ride', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '' });
+  Object.assign(feel, { slow: 0, ease: 0, flash: 0, hurt: 0, kick: 0, dip: 0, dipSpeed: 0 });
+  Object.assign(avalanche, { d: from - HEAD_START, was: from - HEAD_START, gap: HEAD_START, speed: SPEED_MIN });
+  for (const b of bombs) b.state = 'idle';
+  nextBomb = 100;
+  $('end').hidden = true; $('hud').classList.remove('away'); $('points').textContent = '';
   rider.pos.set(CENTER, 0, -from);
   readGround();
   rider.pos.y = ground.h;
@@ -1733,7 +2267,8 @@ function reset(from = 0) {       // from the top there is a countdown; zone keys
 }
 
 const look = new THREE.Vector3(), shadowGround = {};
-function draw(mix) {
+let clock = 0;                                  // game time in seconds, so slow motion slows everything
+function draw(mix, dt = 0) {
   figure.position.lerpVectors(before.pos, after.pos, mix);
   figure.quaternion.copy(before.quat).slerp(after.quat, mix);
   for (const k in shown) shown[k] = before.pose[k] + (after.pose[k] - before.pose[k]) * mix;
@@ -1760,11 +2295,17 @@ function draw(mix) {
   underglow.material.opacity = 0.55 / (1 + high * 0.45);
   drawSpray(mix);
   drawCountdown(mix);
-  updateWorld(performance.now() / 1000);
+  drawBombs(mix);
+  drawAvalanche(mix, clock);
+  drawWind();
+  drawHud(dt);
+  shakeCamera(clock, dt);
+  updateWorld(clock);
   renderer.render(scene, camera);
 }
 
 const readout = document.getElementById('readout'), cells = {};
+readout.hidden = !new URLSearchParams(location.search).has('debug');
 for (const name of ['Zone', 'Frames/s', 'Speed', 'Slope', 'Steering', 'Board', 'Chunks ahead', 'Distance']) {
   const label = document.createElement('span'), value = document.createElement('span');
   label.textContent = name;
@@ -1790,26 +2331,49 @@ function updateReadout(fps) {
 
 const stats = { steps: 0, workMs: 0 };
 let last = 0, owed = 0, frames = 0, readoutAt = 0;
+// One update of the whole game: 1/60 s.
+function tick() {
+  if (countdown > 0) { if (--countdown === 0) going = GO_TIME; }
+  else {
+    stepRider();
+    if (run.phase === 'ending' && run.how === 'buried') rider.vel.multiplyScalar(0.96);
+    stepBombs();
+    stepAvalanche();
+    if (going > 0) going--;
+    if (run.combo > 0) run.combo--;
+    run.fastest = Math.max(run.fastest, rider.speed);
+    if (run.phase === 'ride' && -rider.pos.z > RUN_END) endRun('finished');
+  }
+  stepFigure();
+  stepSpray();
+  stepTrails();
+  stepFeel();
+  stepCamera(CAM_SMOOTH);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const start = performance.now();
-  owed += Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
+  const real = Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
+  let passed = gameTime(real);
+  if (run.phase !== 'ride') {
+    run.ended += real;
+    // Reaching the bow: time slows to a stop behind the results. Buried: the snow rolls over first.
+    if (run.how === 'finished') passed *= Math.pow(clamp(1 - run.ended / 1.3, 0, 1), 2);
+    else if (run.ended > 1.6) passed = 0;
+    if (run.phase === 'ending' && run.ended > 0.95) showEnd();
+  }
+  clock += run.phase === 'ride' ? passed : Math.max(passed, real * 0.3);
+  owed += passed;
   last = now;
   while (owed >= STEP) {
     record(before);
-    if (countdown > 0) { if (--countdown === 0) going = GO_TIME; }
-    else { stepRider(); if (going > 0) going--; }
-    stepFigure();
-    stepSpray();
-    stepTrails();
-    stepCamera(CAM_SMOOTH);
+    tick();
     record(after);
-    if (-rider.pos.z > RUN_END) reset();        // over the bow: start again at the top
     owed -= STEP;
     stats.steps++;
   }
   chunks.update(rider.pos.x, rider.pos.z, false);
-  draw(owed / STEP);
+  draw(owed / STEP, real);
   frames++;
   if (now - readoutAt >= 250) {
     updateReadout(frames * 1000 / (now - readoutAt));
@@ -1818,7 +2382,7 @@ function frame(now) {
   stats.workMs = performance.now() - start;
 }
 
-window.game = { rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, pose, ground };
+window.game = { rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, pose, ground, run, feel, bombs, avalanche };
 // Draw every zone once before the clock starts, so nothing has to compile or upload mid-run.
 for (let n = 5; n >= 1; n--) { reset(zoneEntry(n)); warmUp = true; draw(1); warmUp = false; }
 const askedZone = parseInt(new URLSearchParams(location.search).get('zone'), 10);
