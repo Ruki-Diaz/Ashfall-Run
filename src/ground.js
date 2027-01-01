@@ -1,6 +1,6 @@
 // The ground: one material for the whole run, the chunks that carry it, and the mirror in the wet deck.
 import * as THREE from 'three';
-import { CELLS, CENTER, CHUNK, COLS_SIDE, DECK_START, DEG, RUN_END, ROWS_AHEAD, ROWS_BEHIND, ZONES, baseY, landY } from './core.js';
+import { PHONE, CELLS, CENTER, CHUNK, COLS_SIDE, DECK_START, DEG, RUN_END, ROWS_AHEAD, ROWS_BEHIND, ZONES, baseY, landY } from './core.js';
 import { GLSL, SHAFT_COUNT, VENT_COUNT, camera, renderer, scene, shared, standard } from './view.js';
 import { files } from './assets.js';
 
@@ -262,7 +262,8 @@ const flip = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Ve
 const mirrored = new THREE.Matrix4(), turnY = new THREE.Matrix4().makeScale(1, 1, 1);
 export function resizeMirror() {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  target.setSize(Math.max(4, Math.round(size.x * 0.4)), Math.max(4, Math.round(size.y * 0.4)));
+  const share = PHONE ? 0.3 : 0.4;
+  target.setSize(Math.max(4, Math.round(size.x * share)), Math.max(4, Math.round(size.y * share)));
 }
 addEventListener('resize', resizeMirror); resizeMirror();
 export function drawMirror(on) {

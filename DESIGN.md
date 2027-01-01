@@ -45,25 +45,40 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - **Lava bombs:** fall in an arc in every zone except the ice cave. A glowing mark shows the spot 1 s before one lands. The edge of the mark is the near-miss distance. Landed rocks stay in the way for 8 s.
 - **Near miss:** 30% slow motion for 0.3 s, a white flash and +50.
 - **Speed:** the camera shakes more the faster you go, and wind lines show at the screen edges above 30 m/s.
+- **Vibration:** on hits and when the avalanche wins, on phones that support it. iPhones do not.
 - **Landing:** the camera dips about 20 cm and springs back.
 - **HUD:** speed, score, combo, and a progress bar in five zone colors drawn as the side view of the mountain. A white dot on it is the avalanche.
 - **Reduced motion:** shake and wind lines are off when the system asks for less motion.
 
 ## Screens
 
+- **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It comes back after the page is reloaded, because nothing is stored.
+- **Pause (phone):** Resume, Restart and Settings. The run pauses by itself when the page is hidden or the phone is turned. Going on counts 3, 2, 1 first.
+- **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. Play starts the countdown.
 - **Game over:** score, best score, top speed, near misses, tricks and hits, with a Try again button. The best score lasts until the page is closed or reloaded.
 
 ## Controls
 
-| Action | Keyboard | Phone |
+| Action | Keyboard | Phone (portrait, one hand) |
 |---|---|---|
-| Steer | A/D or left/right | Left thumb: drag sideways |
-| Tuck / brake | W/S or up/down | Left thumb: drag up / down |
-| Jump | Hold Space, then release | Right thumb: tap |
-| Spin 360 (0.7 s) | Shift, in the air or from the snow | Right thumb: tap twice |
-| Grab (in the air) | Hold Space | Right thumb: hold |
-| Pause / restart | P / R | Corner buttons |
+| Steer | A/D or left/right | Tilt the phone, or drag in Touch mode |
+| Tuck | Hold W or up | Swipe down: 1 second |
+| Brake | S or down | None |
+| Jump | Hold Space, then release | Swipe up |
+| Spin 360 (0.7 s) | Shift, in the air or from the snow | Swipe left or right in the air |
+| Grab (not built) | Hold Space in the air | To be decided |
+| Pause / restart | P (not built) / R | Pause button |
+
+### Phone rules
+
+- **Tilt is a direction:** a level phone rides straight down, a tilt rides to that side. Nothing happens under 2°, and 20° is full steering (34° to the side). The setting has five steps, from 33° to 12.5° for full steering.
+- **Calibration:** the way you hold the phone when the countdown ends is "level". Going on after a pause sets it again, and so does Recalibrate.
+- **Swipes:** count after 30 px, without lifting the finger. One stroke can hold two swipes: up, then sideways. A thumb sliding back to where it started does nothing.
+- **Tuck swipe:** adds an extra push, so 1 second is worth it. Speed never passes 38 m/s. About one tuck every 7 seconds outruns the avalanche.
+- **Late spins:** a sideways swipe late in the jump spins faster, down to 0.32 s, so it can still finish before the landing.
+- **Motion access:** an iPhone asks for it from the Play tap. Without access or without a sensor, the game switches to dragging and says so.
+- **Camera:** in portrait it stands up to 8 m back and 6.2 m up, and turns half as far as the rider, so every bomb mark is in the picture from its first moment.
 
 ## Scoring
 
@@ -82,6 +97,9 @@ The look follows a reference video: a violet and peach sunset, a low warm sun on
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, popups and 72 track chunks are fixed pools that get reused.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.
+- **Lighter picture on phones and tablets:** pixel ratio at most 1.5, a quarter of the shadow pixels, glow blurred at quarter size, half the smoke, sparks, snow and dust, and simple trees from 95 m.
+- On phones the speed check also looks every 3 seconds during a run, and softens the picture if 1 in 10 frames came late.
+- The screen stays awake during a run.
 - The bloom works at half size. Edge smoothing uses 2 samples on sharp screens and 4 on others.
 - If more than 1 in 50 frames of a run came late, the next runs are drawn a little softer. This only changes between runs.
 - The deck's mirror picture is drawn at 40% size, and only near the ship.

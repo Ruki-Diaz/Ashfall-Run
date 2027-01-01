@@ -1,10 +1,8 @@
 // Renderer, lights, fog, shared shader code, bloom and the color grade.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { CENTER, DEG, FADES, FOV_MIN, ZONES, baseY, blend, clamp, mix, rnd, zoneMix } from './core.js';
+import { PHONE, CENTER, DEG, FADES, FOV_MIN, ZONES, baseY, blend, clamp, mix, rnd, zoneMix } from './core.js';
 
 /* ---------- Renderer ---------- */
 export const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -54,7 +52,7 @@ export function mixLook(d) {
 /* ---------- Noise picture ---------- */
 // One tiling noise texture, computed at start. R, B and A are cloud noise; G is the distance to
 // the nearest edge in a cell pattern, which becomes lava cracks, ice veins and puddles.
-const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const aniso = Math.min(PHONE ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 export const noiseTexture = (() => {
   const S = 512, data = new Uint8Array(S * S * 4);
   const clouds = (channel, first, octaves) => {
@@ -206,7 +204,7 @@ const LIGHT_SIDE = 34 / DEG, LIGHT_HEIGHT = 17 / DEG;
 export const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
 export const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.60, 0.36), 4);
 sun.castShadow = true;
-const SHADOW_BOX = { left: -52, right: 52, top: 31, bottom: -27, near: 1, far: 320 }, SHADOW_X = 2048, SHADOW_Y = 1280;
+const SHADOW_BOX = { left: -52, right: 52, top: 31, bottom: -27, near: 1, far: 320 }, SHADOW_X = PHONE ? 1024 : 2048, SHADOW_Y = PHONE ? 640 : 1280;
 sun.shadow.mapSize.set(SHADOW_X, SHADOW_Y);
 Object.assign(sun.shadow.camera, SHADOW_BOX);
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2;
@@ -236,16 +234,38 @@ export function updateLight(d, tilt, now) {
 }
 
 /* ---------- Bloom and grade ---------- */
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.30, 0.62, 1.15);
-const grade = new ShaderPass(new THREE.ShaderMaterial({
-  uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: new THREE.Vector3() }, uSaturation: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0.3 }, uClock: { value: 0 } },
+// The scene is drawn into a picture that can hold light brighter than white. UnrealBloomPass blurs its
+// bright parts, and the grade adds that glow, maps the light to the screen (ACES) and colors the zone.
+// The stock pass writes the glow back over the large picture, which costs 2 ms; adding it in the grade is free.
+const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+class Bloom extends UnrealBloomPass {
+  get glow() { return this.renderTargetsHorizontal[0].texture; }
+  render(renderer, source) {
+    const quad = this._fsQuad, step = (material, to) => { quad.material = material; renderer.setRenderTarget(to); quad.render(renderer); };
+    this.highPassUniforms.tDiffuse.value = source; this.highPassUniforms.luminosityThreshold.value = this.threshold;
+    step(this.materialHighPassFilter, this.renderTargetBright);
+    let from = this.renderTargetBright;
+    for (let i = 0; i < this.nMips; i++) {
+      const blur = this.separableBlurMaterials[i], u = blur.uniforms;
+      u.colorTexture.value = from.texture; u.direction.value = UnrealBloomPass.BlurDirectionX; step(blur, this.renderTargetsHorizontal[i]);
+      u.colorTexture.value = this.renderTargetsHorizontal[i].texture; u.direction.value = UnrealBloomPass.BlurDirectionY; step(blur, this.renderTargetsVertical[i]);
+      from = this.renderTargetsVertical[i];
+    }
+    const all = this.compositeMaterial.uniforms;
+    all.bloomStrength.value = this.strength; all.bloomRadius.value = this.radius; all.bloomTintColors.value = this.bloomTintColors;
+    step(this.compositeMaterial, this.renderTargetsHorizontal[0]);
+  }
+}
+const bloom = new Bloom(new THREE.Vector2(4, 4), 0.30, 0.62, 1.15);
+const grade = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { tDiffuse: { value: target.texture }, tGlow: { value: bloom.glow }, uExposure: { value: 1 }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: new THREE.Vector3() }, uSaturation: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0.3 }, uClock: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec3 uGain, uLift; uniform float uExposure, uSaturation, uContrast, uVignette, uClock; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tGlow; uniform vec3 uGain, uLift; uniform float uExposure, uSaturation, uContrast, uVignette, uClock; varying vec2 vUv;
     void main() {
       vec2 off = vUv - .5;
-      vec3 col = max(texture2D(tDiffuse, vUv).rgb, 0.) * uExposure * (1. - uVignette * smoothstep(.12, .62, dot(off, off) * 1.5));
+      vec3 col = (max(texture2D(tDiffuse, vUv).rgb, 0.) + texture2D(tGlow, vUv).rgb) * uExposure * (1. - uVignette * smoothstep(.12, .62, dot(off, off) * 1.5));
       gl_FragColor = vec4(col, 1.);
       #include <tonemapping_fragment>
       col = gl_FragColor.rgb;
@@ -257,31 +277,43 @@ const grade = new ShaderPass(new THREE.ShaderMaterial({
       float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uClock, vec2(.06711056, .00583715))));
       gl_FragColor.rgb += (grain - .5) / 200.;                 // hides steps in the smooth sky
     }`,
-}));
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(grade);
-export const post = { composer, bloom, grade };
+});
+const screenQuad = new FullScreenQuad(grade);
+export const post = { target, bloom, grade };
 
+const MOST_PIXELS = 3.2e6;                            // large sharp screens get a slightly softer 3D picture; the HUD and menus stay sharp
+const SHARPEST = PHONE ? 1.5 : 2, GLOW_SIZE = PHONE ? 1 / 4 : 1 / 2;      // phones: fewer pixels, and the glow is blurred in a smaller picture
 let sharpness = 1;
 export function resize() {
-  const ratio = Math.min(devicePixelRatio, 2) * sharpness;       // more than 2 costs a lot and nobody sees it
+  const ratio = Math.min(devicePixelRatio, SHARPEST, Math.max(1, Math.sqrt(MOST_PIXELS / (innerWidth * innerHeight)))) * sharpness;
   renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight);
-  const samples = ratio >= 2 ? 2 : 4;                // sharp screens need less edge smoothing; saves 1.7 ms a frame
-  for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
-  composer.setPixelRatio(ratio); composer.setSize(innerWidth, innerHeight);
-  bloom.setSize(innerWidth * ratio / 2, innerHeight * ratio / 2);      // the blur works on a smaller picture
+  const samples = devicePixelRatio >= 1.5 ? 2 : 4;   // sharp screens need less edge smoothing
+  if (target.samples !== samples) { target.samples = samples; target.dispose(); }
+  target.setSize(Math.floor(innerWidth * ratio), Math.floor(innerHeight * ratio));
+  bloom.setSize(innerWidth * ratio * GLOW_SIZE, innerHeight * ratio * GLOW_SIZE);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 resize();
 
-// Keeps 60 fps on slower or warm machines: when more than 1 in 25 frames of a run came late, the next
-// runs are drawn a little softer. It only changes between runs, so a run never stutters for it.
-const pace = { frames: 0, late: 0 };
-export function watchPace(ms) { pace.frames++; if (ms > 21 && ms < 200) pace.late++; }
-export function settlePace() {
-  if (pace.frames > 300 && pace.late > pace.frames / 25 && sharpness > 0.6) { sharpness *= 0.85; dispatchEvent(new Event('resize')); }
+// Keeps 60 fps on slower or warm machines: when more than 1 in 50 frames of a run came late, the next
+// runs are drawn a little softer. On a computer it only changes between runs, so a run never stutters for
+// it. Phones differ much more, so there it also looks every 3 seconds and helps when 1 in 10 came late.
+const pace = { frames: 0, late: 0, capped: false };
+export function watchPace(ms) {
+  pace.frames++; if (ms > 21 && ms < 200) pace.late++;
+  if (PHONE && pace.frames >= 180) settlePace(10);
+}
+export function settlePace(allowed = 50) {
+  const late = pace.late / Math.max(pace.frames, 1), before = sharpness;
+  if (pace.frames >= 180 && !pace.capped) {
+    if (late > 0.9 && PHONE) {                   // every frame late: battery saving may hold the phone at 30 fps
+      if (sharpness > 0.6) sharpness = 0.6; else { sharpness = 0.85; pace.capped = true; }      // softer did not help, so stop trying
+    } else if (late > 1 / allowed && sharpness > 0.6) sharpness *= 0.85;
+  }
   pace.frames = pace.late = 0;
+  if (sharpness !== before) dispatchEvent(new Event('resize'));
 }
 
 export function render(now) {
@@ -289,6 +321,10 @@ export function render(now) {
   u.uExposure.value = look.exposure; u.uGain.value.copy(look.gain); u.uLift.value.copy(look.lift);
   u.uSaturation.value = look.saturation; u.uContrast.value = look.contrast; u.uVignette.value = look.vignette; u.uClock.value = now * 60 % 97 | 0;
   renderer.info.reset();
-  composer.render();
+  renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera);
+  renderer.autoClear = false;                      // every step below covers its whole picture
+  bloom.render(renderer, target.texture);
+  renderer.setRenderTarget(null); screenQuad.render(renderer);
+  renderer.autoClear = true;
 }
 export { blend };

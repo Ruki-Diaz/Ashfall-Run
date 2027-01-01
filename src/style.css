@@ -1,4 +1,5 @@
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1834; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1834; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { position: fixed; inset: 0; }
   canvas { display: block; touch-action: none; }
   /* Engine numbers, only shown with ?debug in the address. */
   #readout {
@@ -131,27 +132,116 @@
   .for-touch { display: none !important; } .touch .for-touch { display: flex !important; } .touch .for-keys { display: none !important; }
   #start .for-touch { flex-direction: column; gap: 2px; }
 
-  #pad, #tap { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .18s; }
-  #pad.on, #tap.on { opacity: 1; }
-  #pad::before, #pad-knob, #tap::before { content: ""; position: absolute; border-radius: 50%; }
-  #pad::before { inset: -66px; width: 132px; height: 132px; border: 3px solid rgba(255, 255, 255, .55); background: rgba(42, 24, 52, .28); box-sizing: border-box; }
-  #pad-knob { left: -27px; top: -27px; width: 54px; height: 54px; background: #fff; }
-  #pad span { position: absolute; left: -60px; width: 120px; text-align: center; font: 700 18px/1 var(--face); color: #fff; text-shadow: 0 1px 6px rgba(42, 24, 52, .9); opacity: .75; }
-  #pad .up { top: -92px; } #pad .down { top: 76px; }
-  #pad.tuck .up, #pad.brake .down { opacity: 1; color: #ffd257; } #pad.tuck #pad-knob { background: var(--ember); }
-  #tap::before { inset: -40px; width: 80px; height: 80px; border: 4px solid #fff; box-sizing: border-box; }
-  #thumbs { position: absolute; inset: auto 0 max(13vh, env(safe-area-inset-bottom)); justify-content: space-around; text-align: center; font-size: 21px; line-height: 1.25; text-shadow: 0 1px 8px rgba(42, 24, 52, .95); transition: opacity .6s; }
-  #thumbs b { display: block; font: italic 800 30px/1.1 var(--face); }
-  /* The left thumb covers the bottom left corner, so on a phone the speed moves to the top. */
-  .touch #speed { top: max(16px, env(safe-area-inset-top)); bottom: auto; width: 128px; } .touch #speed-n { font-size: 62px; }
+  /* ---------- Phone: play ---------- */
+  :root { --top: max(14px, env(safe-area-inset-top)); --low: max(18px, env(safe-area-inset-bottom)); --left: max(18px, calc(env(safe-area-inset-left) + 8px)); --right: max(18px, calc(env(safe-area-inset-right) + 8px)); }
   .touch #hud::after { display: none; }
+  /* The thumb plays at the bottom, so every number sits at the top. */
+  .touch #way { left: var(--left); right: calc(var(--right) + 72px); top: calc(var(--top) + 6px); width: auto; transform: none; }
+  .touch #speed { left: var(--left); top: calc(var(--top) + 78px); bottom: auto; width: 124px; } .touch #speed-n { font-size: 64px; }
+  .touch #tally { right: var(--right); top: calc(var(--top) + 74px); } .touch #score-n { font-size: 50px; }
+  .touch #chase { top: 150px; }
+  #pause { position: absolute; top: var(--top); right: var(--right); width: 58px; height: 58px; padding: 0; border: 0; align-items: center; justify-content: center; gap: 8px; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+  #pause i { width: 7px; height: 25px; background: #fff; } #pause:active { background: #c93c00; }
+  #hud.away #pause { visibility: hidden; }
+  #pause:focus-visible, .sheet input:focus-visible + * { outline: 3px solid #fff; outline-offset: 3px; }
+  /* Where the thumb steers, in Touch mode. */
+  #pad { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .18s; } #pad.on { opacity: 1; }
+  #pad::before { content: ""; position: absolute; left: -92px; top: -7px; width: 184px; height: 14px; background: linear-gradient(90deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .18) 42% 58%, rgba(255, 255, 255, .7)); transform: skewX(-24deg); }
+  #pad-knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 106, 19, .9); border: 4px solid #fff; box-sizing: border-box; }
+  /* Every swipe the game took leaves a short glowing line, like the board does. */
+  #trace { position: fixed; z-index: 1; width: 170px; height: 20px; margin: -10px 0 0 -130px; transform-origin: 130px 50%; pointer-events: none; opacity: 0; clip-path: polygon(0 50%, 100% 0, 92% 50%, 100% 100%); background: linear-gradient(90deg, transparent, var(--ember) 60%, #ffe2b0); }
+  #trace.left { rotate: 180deg; } #trace.up { rotate: -90deg; } #trace.down { rotate: 90deg; }
+  #trace.a { animation: trace-a .42s ease-out; } #trace.b { animation: trace-b .42s ease-out; }
+  @keyframes trace-a { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
+  @keyframes trace-b { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
+  @media (orientation: portrait) { .touch #count { top: 38%; } }
+  #note { position: fixed; z-index: 6; left: var(--left); right: var(--right); top: calc(var(--top) + 196px); margin: 0 auto; width: fit-content; max-width: 26em; padding: 11px 18px 12px; font: 600 19px/1.3 var(--face); color: var(--plum); background: var(--snow); transform: skewX(-10deg) translateY(-10px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; }
+  #note.on { opacity: 1; visibility: visible; transform: skewX(-10deg); }
+
+  /* ---------- Phone: tutorial ---------- */
+  #lesson { position: fixed; inset: 0; z-index: 1; pointer-events: none; color: #fff; font: 500 19px/1.3 var(--face); background: linear-gradient(transparent 62%, rgba(42, 24, 52, .66) 76%, rgba(42, 24, 52, .9)); }
+  #lesson.away { visibility: hidden; }
+  #hud.practice #way, #hud.practice #tally, #hud[inert] { opacity: 0; }
+  #steps { position: absolute; top: calc(var(--top) + 22px); left: var(--left); display: flex; gap: 7px; transform: skewX(-24deg); }
+  #steps i { width: min(13.5vw, 54px); height: 12px; background: rgba(255, 255, 255, .28); transition: background .3s; }
+  #steps .full:nth-child(1) { background: #ff5a1f; } #steps .full:nth-child(2) { background: #ffc53d; } #steps .full:nth-child(3) { background: #2fd3c7; } #steps .now { background: #fff; }
+  #skip { position: absolute; top: var(--top); right: calc(var(--right) + 70px); height: 58px; padding: 0 20px; font-size: 22px; pointer-events: auto; background: rgba(42, 24, 52, .55); box-shadow: none; }
+  #lesson-card { position: absolute; left: var(--left); right: var(--right); bottom: calc(var(--low) + 4vh); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; max-width: 460px; margin: 0 auto; }
+  #lesson h2 { margin: 0 0 5px; font: italic 800 min(10vw, 40px)/.95 var(--face); letter-spacing: -.01em; text-wrap: balance; } #lesson p { margin: 0; text-wrap: balance; }
+  #art { display: block; width: 148px; overflow: visible; } #lesson:not(.tilt, .drag) #art { width: 112px; margin-inline: -18px 2px; }
+  #art .case { fill: rgba(42, 24, 52, .7); stroke: #fff; stroke-width: 6; }
+  #art path { fill: none; stroke-linecap: round; stroke-linejoin: round; } #art .hill { stroke: rgba(255, 255, 255, .35); stroke-width: 5; } #art .board { stroke: var(--ember); stroke-width: 7; }
+  #art .side { stroke: rgba(255, 255, 255, .45); stroke-width: 9; transition: stroke .2s; }
+  #art .finger { fill: #fff; } #art .streak { fill: var(--ember); }
+  #lesson:not(.tilt, .drag) .side, #lesson.tilt #art-swipe, #lesson.done #art-swipe { visibility: hidden; }
+  #lesson.did-left .left, #lesson.did-right .right { stroke: var(--ember); }
+  #lesson.tilt #art-phone { animation: sway 2.6s ease-in-out infinite; } #lesson.tilt.live #art-phone { animation: none; transform: rotate(var(--live, 0deg)); }
+  @keyframes sway { 0%, 50%, 100% { transform: rotate(0); } 20%, 30% { transform: rotate(-19deg); } 70%, 80% { transform: rotate(19deg); } }
+  #lesson.side { --far: 27; } #lesson.up, #lesson.down { --far: 46; } #lesson.up #art-swipe { transform: rotate(-90deg); } #lesson.down #art-swipe { transform: rotate(90deg); }
+  #art .finger { animation: finger 1.7s ease-in-out infinite; } #art .streak { animation: streak 1.7s ease-in-out infinite; }
+  @keyframes finger { 0% { transform: translateX(calc(var(--far) * -1px)); opacity: 0; } 16%, 26% { transform: translateX(calc(var(--far) * -1px)); opacity: 1; } 58%, 74% { transform: translateX(calc(var(--far) * 1px)); opacity: 1; } 100% { transform: translateX(calc(var(--far) * 1px)); opacity: 0; } }
+  @keyframes streak { 0%, 26% { transform: translateX(calc(var(--far) * -1px)) scaleX(0); opacity: 1; } 58%, 74% { transform: translateX(calc(var(--far) * -1px)) scaleX(calc(var(--far) * .02)); opacity: 1; } 100% { transform: translateX(calc(var(--far) * -1px)) scaleX(calc(var(--far) * .02)); opacity: 0; } }
+  #lesson.drag .streak { display: none; } #lesson.drag .finger { animation: slide 2.6s ease-in-out infinite; }
+  @keyframes slide { 0%, 50%, 100% { transform: none; } 20%, 30% { transform: translateX(-24px); } 70%, 80% { transform: translateX(24px); } }
+
+  /* ---------- Phone: pause and settings ---------- */
+  .action.quiet { background: rgba(250, 247, 253, .13); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .6); font-size: 24px; } .action.quiet:active { background: rgba(250, 247, 253, .34); }
+  #end.buried .quiet { color: var(--plum); background: none; box-shadow: inset 0 0 0 2px var(--plum); }
+  .doors { display: flex; gap: 14px; } .touch .doors .quiet { align-items: center; justify-content: center; }
+  .sheet { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 26px; overflow: hidden auto; touch-action: pan-y; color: #fff; font: 500 19px/1.35 var(--face); animation: arrive .18s both;
+    padding: calc(var(--top) + 26px) max(24px, calc(50vw - 230px), env(safe-area-inset-right)) calc(var(--low) + 16px) max(24px, calc(50vw - 230px), env(safe-area-inset-left)); background: linear-gradient(rgba(42, 24, 52, .9), rgba(42, 24, 52, .62) 45%, rgba(42, 24, 52, .94)); }
+  .sheet p { margin: 0; }
+  .sheet h1 { margin: 0; font: italic 800 min(24vw, 15vh, 120px)/.9 var(--face); letter-spacing: -.03em; margin-left: -.03em; }
+  #rest h1 { transform: rotate(5.6deg); transform-origin: 0 100%; } #rest-line { display: block; width: 100%; margin: 18px 0 10px; overflow: visible; } #rest-text { font-size: 24px; font-weight: 600; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .pair .action { padding-inline: 6px; }
+  .sheet .action { min-height: 62px; width: 100%; } .sheet .action:not(.quiet) { min-height: 74px; font-size: 36px; }
+  #settings { background: linear-gradient(160deg, #3b2350, var(--plum) 60%); } #settings h1 { font-size: min(17vw, 10vh, 84px); }
+  #settings .stack { gap: clamp(14px, 2.6vh, 26px); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { padding: 0; margin-bottom: 9px; font-size: 22px; font-weight: 700; }
+  .sheet input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; inset: 0; cursor: pointer; } .sheet label { position: relative; display: block; cursor: pointer; }
+  #steer-with span { display: grid; place-items: center; min-height: 62px; font: italic 800 28px/1 var(--face); transform: skewX(-10deg); background: rgba(250, 247, 253, .13); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+  #steer-with input:checked + span { background: #fff; color: var(--plum); }
+  #steer-note { margin-top: 11px; min-height: 2.7em; text-wrap: pretty; }
+  /* Five steps in the five colors of the run. */
+  #tilt-part { display: grid; gap: 16px; transition: opacity .2s; } #tilt-part.off { opacity: .32; }
+  #levels div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #levels label { height: 62px; display: flex; align-items: flex-end; }
+  #levels i { display: block; width: 100%; height: 100%; background: rgba(255, 255, 255, .2); transform: skewX(-10deg); }
+  #levels label:nth-child(1) i { height: 36%; } #levels label:nth-child(2) i { height: 52%; } #levels label:nth-child(3) i { height: 68%; } #levels label:nth-child(4) i { height: 84%; }
+  #levels label:has(input:checked) i, #levels label:has(~ label input:checked) i { background: var(--lit); }
+  #levels label:nth-child(1) { --lit: #ff5a1f; } #levels label:nth-child(2) { --lit: #dfe4ff; } #levels label:nth-child(3) { --lit: #2fd3c7; } #levels label:nth-child(4) { --lit: #ffc53d; } #levels label:nth-child(5) { --lit: #ea3b52; }
+  .ends { display: flex; justify-content: space-between; margin-top: 6px !important; font-size: 18px; }
+  /* Shows live how far the phone steers. */
+  #meter { position: relative; height: 16px; margin: 6px 0; background: rgba(255, 255, 255, .2); transform: skewX(-24deg); overflow: hidden; } #meter b { position: absolute; inset: 0 49.5%; background: rgba(255, 255, 255, .6); }
+  #meter-at { position: absolute; inset: 0; } #meter-at u { position: absolute; inset: 0 calc(50% - 15px); background: var(--ember); }
+  #level-part { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: center; } #level-part .action { padding-inline: 8px; }
   @media (max-width: 760px) {
     #start { background: linear-gradient(transparent 52%, rgba(42, 24, 52, .86) 74%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%); } #mast { margin-left: 3vw; }
     #start h1 { font-size: min(30vw, 22vh); line-height: .8; } #start h1 br { display: inline; } #start { font-size: 20px; }
-    .touch #speed { top: 92px; } #play { font-size: 36px; }
+    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; }
+    .touch #start p { margin: 0 4px 22px; } .touch #again { font-size: 34px; } .touch #end .doors { width: 100%; }
+  }
+  /* The result on a tall phone: the buttons stay down where the thumb is. */
+  @media (orientation: portrait) {
+    .touch #end { align-content: stretch; grid-template-rows: auto auto auto 1fr auto; padding-bottom: calc(var(--low) + 16px); } .touch #end header { padding-top: calc(var(--top) + 15vh); }
+    .touch #end-title { font-size: min(27vw, 150px); } .touch #end-score { font-size: 76px; } .touch #end .result { align-content: start; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
+  }
+  /* Short phones: the same, a size smaller. */
+  @media (max-height: 740px) and (orientation: portrait) {
+    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 14px 0 18px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
+    #lesson-card { bottom: var(--low); } #lesson h2 { font-size: min(9vw, 34px); } #lesson { font-size: 17px; } #lesson #art { width: 116px; } #lesson:not(.tilt, .drag) #art { width: 92px; }
+    #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
+    #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }
+  }
+  /* A phone on its side: everything in two columns. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .touch #way { left: calc(var(--left) + 150px); right: calc(var(--right) + 250px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 76px); } .touch #chase { top: 110%; }
+    #note { top: calc(var(--top) + 84px); } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
+    .touch #start { padding-inline: calc(var(--left) + 14px) calc(var(--right) + 14px); } .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
+    .sheet h1, #settings h1 { font-size: 64px; } #settings { gap: 6px; font-size: 17px; } #settings h1 { font-size: 52px; } #settings .stack { grid-template-columns: 1fr 1fr; gap: 10px 40px; } #tilt-part { grid-row: span 2; gap: 8px; } #settings-done { align-self: end; }
+    #settings .action { min-height: 54px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 62px; font-size: 30px; } #levels label { height: 50px; } legend { font-size: 19px; margin-bottom: 6px; } .ends { font-size: 16px; margin-top: 2px !important; }
   }
   @media (max-height: 560px) { #start { font-size: 18px; } #start h1 { font-size: 30vh; } #start p { margin-bottom: 12px; } #play { font-size: 30px; padding: 11px 36px 12px; } #start .how { margin-top: 12px; font-size: 16px; } }
-  @media (prefers-reduced-motion: reduce) { #curtain { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #curtain { transition: none; } .sheet { animation: none; } #trace.a { animation-name: fade-a; } #trace.b { animation-name: fade-b; } }
   /* Shown until every file is in and every zone has been drawn once. */
   #loading { position: fixed; inset: 0; z-index: 8; display: grid; place-content: end start; padding: 0 0 56px clamp(24px, 4.7vw, 76px); background: linear-gradient(#3b2350, #2a1834 60%); color: #fff; font: 600 20px/1.3 "Avenir Next Condensed", "Avenir Next", "Arial Narrow", system-ui, sans-serif; transition: opacity .5s, visibility .5s; }
   #loading p { margin: 0 0 12px; }

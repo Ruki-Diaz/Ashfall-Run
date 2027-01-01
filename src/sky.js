@@ -1,6 +1,6 @@
 // Sky, sea, mountains, volcano, birds and every kind of smoke.
 import * as THREE from 'three';
-import { DEG, FADES, RUN_END, ZONES, baseY, clamp, noise, noiseOut, rnd, lerp } from './core.js';
+import { PHONE, DEG, FADES, RUN_END, ZONES, baseY, clamp, noise, noiseOut, rnd, lerp } from './core.js';
 import { GLSL, STACK_COUNT, SUN_SIDE, camera, glowMaterial, look, scene, shared } from './view.js';
 import { files } from './assets.js';
 
@@ -78,8 +78,9 @@ export function puffs(columns, perColumn, options) {
   const from = [], rand = [];
   for (const c of columns) for (let i = 0; i < perColumn; i++) {
     const wide = options.spread || 0;
-    from.push(c.x + rnd(-wide, wide), c.y, c.z + rnd(-wide, wide));
-    rand.push((i + rnd(0, 0.7)) / perColumn, rnd(), rnd(), rnd());
+    const at = [c.x + rnd(-wide, wide), c.y, c.z + rnd(-wide, wide)], own = [(i + rnd(0, 0.7)) / perColumn, rnd(), rnd(), rnd()];
+    if (PHONE && i % 2) continue;                // half the smoke and mist on a phone
+    from.push(...at); rand.push(...own);
   }
   geo.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(from), 3));
   geo.setAttribute('aRand', new THREE.InstancedBufferAttribute(new Float32Array(rand), 4));

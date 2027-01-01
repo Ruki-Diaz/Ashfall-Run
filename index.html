@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a1834">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ashfall Run</title>
 <link rel="stylesheet" href="/src/style.css">
 <link rel="icon" href="data:,">
@@ -15,23 +18,22 @@
   <div id="tally"><span id="score-n">0</span><div id="combo"><span id="combo-n">×1</span><span>combo</span><span class="track"><span id="combo-left"></span></span></div></div>
   <div id="speed"><span id="speed-n">0</span><span class="unit">m/s</span><div class="track"><span id="speed-bar"></span></div></div>
   <div id="points"><div class="pop"><b></b><span></span></div><div class="pop"><b></b><span></span></div><div class="pop"><b></b><span></span></div></div>
-  <div id="thumbs" class="for-touch"><span><b>Drag</b>to steer, up to tuck</span><span><b>Tap</b>to jump, twice to spin</span></div>
+  <button id="pause" class="for-touch" type="button" aria-label="Pause"><i></i><i></i></button>
   <div id="keys" class="for-keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>S</kbd>Brake</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span></div>
 </div>
 <div id="flash" class="veil"></div>
-<div id="pad" aria-hidden="true"><span class="up">Tuck</span><span class="down">Brake</span><i id="pad-knob"></i></div><div id="tap" aria-hidden="true"></div>
+<div id="pad" aria-hidden="true"><i id="pad-knob"></i></div><i id="trace" aria-hidden="true"></i>
 <div id="readout" hidden></div>
 <section id="start" aria-labelledby="title" hidden>
   <div id="mast"><h1 id="title">Ashfall <br>Run</h1><div id="slope" aria-hidden="true"></div></div>
   <div>
     <p><span>Ride from the crater to the sea.</span><span>Tuck to stay ahead of the avalanche.</span></p>
-    <button id="play" class="action" type="button">Play</button>
+    <div class="doors"><button id="play" class="action" type="button">Play</button><button class="action quiet open-settings for-touch" type="button">Settings</button></div>
     <div class="how for-keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span></div>
-    <div class="how for-touch"><span>Drag on the left to steer, push up to tuck.</span><span>Tap on the right to jump, tap twice to spin.</span></div>
   </div>
 </section>
 <div id="curtain" class="veil"></div>
-<section id="end" role="dialog" aria-labelledby="end-title" aria-describedby="end-text" hidden>
+<section id="end" class="scrolls" role="dialog" aria-labelledby="end-title" aria-describedby="end-text" hidden>
   <header><div id="dusk" class="bleed"></div><h1 id="end-title"></h1>
     <svg id="drift" class="bleed" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#d9cfe8" d="M0 52C90 30 170 24 260 40S420 66 520 46 700 14 800 34 940 60 1000 44V100H0Z"/><path fill="#faf7fd" d="M0 62C100 38 180 34 270 50S430 74 530 55 710 24 810 44 940 68 1000 54V100H0Z"/></svg></header>
   <p id="end-text"></p>
@@ -40,8 +42,42 @@
     <div><span id="end-score"></span><span id="end-best"></span></div>
     <dl><div><dt>Top speed</dt><dd id="end-speed"></dd></div><div><dt>Near misses</dt><dd id="end-near"></dd></div><div><dt>Tricks</dt><dd id="end-tricks"></dd></div><div><dt>Hits</dt><dd id="end-hits"></dd></div></dl>
   </div>
-  <button id="again" class="action" type="button">Try again</button>
+  <div class="doors"><button id="again" class="action" type="button">Try again</button><button class="action quiet open-settings for-touch" type="button">Settings</button></div>
   <p class="hint for-keys">Or press Space or R</p>
+</section>
+<div id="lesson" hidden>
+  <div id="steps" role="img"><i></i><i></i><i></i></div>
+  <button id="skip" class="action quiet" type="button">Skip</button>
+  <div id="lesson-card">
+    <svg id="art" viewBox="-110 -84 220 168" aria-hidden="true">
+      <path class="side left" d="M-74 -24L-96 0L-74 24"/><path class="side right" d="M74 -24L96 0L74 24"/>
+      <g id="art-phone"><rect class="case" x="-39" y="-74" width="78" height="148" rx="15"/><path class="hill" d="M-27 30L27 46"/><path class="board" d="M-11 27L13 34"/></g>
+      <g id="art-swipe"><rect class="streak" x="0" y="-5" width="100" height="10"/><circle class="finger" r="14"/></g>
+    </svg>
+    <div><h2 id="lesson-title"></h2><p id="lesson-text" role="status"></p></div>
+  </div>
+</div>
+<p id="note" role="status"></p>
+<section id="rest" class="sheet scrolls" role="dialog" aria-modal="true" aria-labelledby="rest-title" hidden>
+  <div><h1 id="rest-title">Paused</h1><svg id="rest-line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg><p id="rest-text"></p></div>
+  <div class="stack"><button id="resume" class="action first" type="button">Resume</button>
+    <div class="pair"><button id="restart" class="action quiet" type="button">Restart</button><button class="action quiet open-settings" type="button">Settings</button></div></div>
+</section>
+<section id="settings" class="sheet scrolls" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+  <h1 id="settings-title">Settings</h1>
+  <div class="stack">
+    <fieldset id="steer-with"><legend>Steer with</legend>
+      <div class="pair"><label><input class="first" type="radio" name="steer" value="tilt"><span>Tilt</span></label><label><input type="radio" name="steer" value="touch"><span>Touch</span></label></div>
+      <p id="steer-note" role="status"></p></fieldset>
+    <div id="tilt-part">
+      <fieldset id="levels"><legend>Tilt sensitivity</legend>
+        <div><label><input type="radio" name="sense" value="0" aria-label="1, calmest"><i></i></label><label><input type="radio" name="sense" value="1" aria-label="2"><i></i></label><label><input type="radio" name="sense" value="2" aria-label="3, normal"><i></i></label><label><input type="radio" name="sense" value="3" aria-label="4"><i></i></label><label><input type="radio" name="sense" value="4" aria-label="5, quickest"><i></i></label></div>
+        <p class="ends"><span>Calm</span><span>Quick</span></p></fieldset>
+      <div id="meter" aria-hidden="true"><b></b><i id="meter-at"><u></u></i></div>
+      <div id="level-part"><button id="recalibrate" class="action quiet" type="button">Recalibrate</button><p>Hold the phone the way you play, then tap.</p></div>
+    </div>
+    <button id="settings-done" class="action" type="button">Done</button>
+  </div>
 </section>
 <div id="count" role="status" hidden>
   <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="disc" cx="50" cy="50" r="47"/><circle id="count-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>

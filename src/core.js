@@ -1,6 +1,7 @@
 /* ---------- Settings ---------- */
 // Downhill is -z, right is +x, up is +y. Units are meters and seconds.
 const STEP = 1 / 60;
+const PHONE = matchMedia('(pointer: coarse)').matches;      // a phone or tablet: touch controls and the lighter picture
 const GRAVITY = 24;
 const SPEED_MIN = 12, SPEED_MAX = 38;
 const CRUISE_AT_18 = 20, CRUISE_AT_32 = 32, TUCK_BONUS = 6, BRAKE = 14;
@@ -15,6 +16,7 @@ const CROUCH_TIME = 0.12;     // shortest crouch before the board leaves the sno
 const SPIN_STEPS = 42;        // a 360 takes 0.7 s
 const LEAN_MAX = 35 * Math.PI / 180, LEAN_SPRING = 10;
 const CAM_BACK = 6, CAM_UP = 3, CAM_SMOOTH = 0.08;
+const TUCK_PUSH = 11;         // extra push in m/s2 during a swiped tuck, so 1 second is worth it
 const FOV_MIN = 60, FOV_MAX = 85;
 const CHUNK = 64, CELLS = 32; // one chunk is 64 x 64 m, one vertex every 2 m
 const ROWS_AHEAD = 5, ROWS_BEHIND = 1, COLS_SIDE = 4;
@@ -193,5 +195,5 @@ function rnd(lo = 0, hi = 1) {   // repeatable random numbers, so the island is 
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export {
-  STEP, GRAVITY, SPEED_MIN, SPEED_MAX, CRUISE_AT_18, CRUISE_AT_32, TUCK_BONUS, BRAKE, GRIP, DRIFT_GRIP, DRIFT_AT, STEER_RATE, TURN_SLOW, TURN_FAST, HEADING_MAX, JUMP_SPEED, CROUCH_TIME, SPIN_STEPS, LEAN_MAX, LEAN_SPRING, CAM_BACK, CAM_UP, CAM_SMOOTH, FOV_MIN, FOV_MAX, CHUNK, CELLS, ROWS_AHEAD, ROWS_BEHIND, COLS_SIDE, CENTER, clamp, DEG, GRAD_X, GRAD_Z, noiseOut, noise, ZONES, GRADE_LO, GRADE_HI, RUN_END, FADES, DECK_START, mix, zoneMix, blend, TABLE_FROM, TABLE_SIZE, dropTable, lengthTable, gradeAt, baseY, metersRidden, NOISE_STEEPEST, LAYERS, terrain, BANKS, bank, landY, rnd, lerp,
+  PHONE, TUCK_PUSH, STEP, GRAVITY, SPEED_MIN, SPEED_MAX, CRUISE_AT_18, CRUISE_AT_32, TUCK_BONUS, BRAKE, GRIP, DRIFT_GRIP, DRIFT_AT, STEER_RATE, TURN_SLOW, TURN_FAST, HEADING_MAX, JUMP_SPEED, CROUCH_TIME, SPIN_STEPS, LEAN_MAX, LEAN_SPRING, CAM_BACK, CAM_UP, CAM_SMOOTH, FOV_MIN, FOV_MAX, CHUNK, CELLS, ROWS_AHEAD, ROWS_BEHIND, COLS_SIDE, CENTER, clamp, DEG, GRAD_X, GRAD_Z, noiseOut, noise, ZONES, GRADE_LO, GRADE_HI, RUN_END, FADES, DECK_START, mix, zoneMix, blend, TABLE_FROM, TABLE_SIZE, dropTable, lengthTable, gradeAt, baseY, metersRidden, NOISE_STEEPEST, LAYERS, terrain, BANKS, bank, landY, rnd, lerp,
 };

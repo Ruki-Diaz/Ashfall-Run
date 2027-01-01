@@ -1,6 +1,6 @@
 // Zone 1: fountains of lava, smoke, basalt and boulders.
 import * as THREE from 'three';
-import { CENTER, ZONES, landY, rnd, clamp } from './core.js';
+import { PHONE, CENTER, ZONES, landY, rnd, clamp } from './core.js';
 import { VENT_COUNT, fireLight, glowMaterial, shared } from './view.js';
 import { matrix, place, scatter } from './world.js';
 import { puffs } from './sky.js';
@@ -13,9 +13,9 @@ vents.forEach((v, i) => shared.uVents.value[i].copy(v));
 {
   const PER = 420, n = PER * vents.length, g = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1);
   const from = new Float32Array(n * 4), rand = Float32Array.from({ length: n * 4 }, () => rnd());
-  for (let i = 0; i < n; i++) vents[i / PER | 0].toArray(from, i * 4);
+  for (let i = 0; i < n; i++) vents[i % vents.length].toArray(from, i * 4);      // in turns, so a phone can draw the first half
   g.index = plane.index; g.attributes.position = plane.attributes.position;
-  g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(from, 4)); g.setAttribute('aRand', new THREE.InstancedBufferAttribute(rand, 4)); g.instanceCount = n;
+  g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(from, 4)); g.setAttribute('aRand', new THREE.InstancedBufferAttribute(rand, 4)); g.instanceCount = PHONE ? n / 2 : n;
   const drops = new THREE.Mesh(g, glowMaterial(`
     attribute vec4 aFrom, aRand; varying vec2 vUv; varying vec3 vLight;
     void main() {

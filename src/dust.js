@@ -1,6 +1,6 @@
 // Embers, snow and ice dust around the camera.
 import * as THREE from 'three';
-import { rnd } from './core.js';
+import { PHONE, rnd } from './core.js';
 import { glowMaterial, scene } from './view.js';
 
 // One cloud of points that wraps around the camera. Color and movement blend between zones.
@@ -25,6 +25,7 @@ export const dust = new THREE.Points(new THREE.BufferGeometry(), glowMaterial(`
   const count = 1500, rand = Float32Array.from({ length: count * 4 }, () => rnd());
   dust.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   dust.geometry.setAttribute('aRand', new THREE.BufferAttribute(rand, 4));
+  if (PHONE) dust.geometry.setDrawRange(0, 700);
   dust.frustumCulled = false; dust.renderOrder = 7;
   scene.add(dust);
 }

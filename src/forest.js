@@ -1,7 +1,7 @@
 // Zone 2: 3,000 bare dead trees in a dark gorge.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CENTER, DEG, FADES, ZONES, blend, landY, noise, noiseOut, rnd, zoneMix } from './core.js';
+import { PHONE, CENTER, DEG, FADES, ZONES, blend, landY, noise, noiseOut, rnd, zoneMix } from './core.js';
 import { scene, standard } from './view.js';
 import { matrix, place, scatter } from './world.js';
 import { puffs } from './sky.js';
@@ -65,7 +65,7 @@ const bark = standard({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide 
 
 // The trees stand in a table sorted by distance. Fixed pools show the ones near the rider: full trees
 // that cast shadows, full trees without, and simple ones. Nothing is created in a run.
-const TREE_SHADOW = 100, TREE_FULL = 150, TREE_FAR = 300;    // a shadow is up to 40 m long, so trees to 100 m can reach the 60 m where shadows end
+const TREE_SHADOW = PHONE ? 70 : 100, TREE_FULL = PHONE ? 95 : 150, TREE_FAR = 300;    // a shadow is up to 40 m long, so trees to 100 m can reach the 60 m where shadows end
 export const trees = { m: new Float32Array(TREE_COUNT * 16), c: new Float32Array(TREE_COUNT * 3), x: new Float32Array(TREE_COUNT), d: new Float32Array(TREE_COUNT), kind: new Uint8Array(TREE_COUNT), shownAt: NaN };
 const shapes = Array.from({ length: KINDS }, (_, k) => [deadTree(k, false), deadTree(k, true)]);
 // forest[kind * 3 + level]: 0 casts shadows, 1 full without shadow, 2 simple.

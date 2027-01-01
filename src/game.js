@@ -1,7 +1,7 @@
 // Ashfall Run: controls, physics, danger, score, screens and the main loop.
 import * as THREE from 'three';
-import { BRAKE, CAM_BACK, CAM_SMOOTH, CAM_UP, CENTER, CHUNK, CROUCH_TIME, CRUISE_AT_18, CRUISE_AT_32, DECK_START, DEG, DRIFT_AT, DRIFT_GRIP, FADES, FOV_MAX, FOV_MIN, GRAVITY, GRIP, HEADING_MAX, JUMP_SPEED,
-  LEAN_MAX, LEAN_SPRING, ROWS_AHEAD, RUN_END, SPEED_MAX, SPEED_MIN, SPIN_STEPS, STEER_RATE, STEP, TUCK_BONUS, TURN_FAST, TURN_SLOW, ZONES, baseY, blend, clamp, gradeAt, landY, lerp, metersRidden, mix, rnd, terrain, zoneMix } from './core.js';
+import { PHONE, BRAKE, CAM_BACK, CAM_SMOOTH, CAM_UP, CENTER, CHUNK, CROUCH_TIME, CRUISE_AT_18, CRUISE_AT_32, DECK_START, DEG, DRIFT_AT, DRIFT_GRIP, FADES, FOV_MAX, FOV_MIN, GRAVITY, GRIP, HEADING_MAX, JUMP_SPEED,
+  LEAN_MAX, LEAN_SPRING, ROWS_AHEAD, RUN_END, SPEED_MAX, SPEED_MIN, SPIN_STEPS, STEER_RATE, STEP, TUCK_BONUS, TUCK_PUSH, TURN_FAST, TURN_SLOW, ZONES, baseY, blend, clamp, gradeAt, landY, lerp, metersRidden, mix, rnd, terrain, zoneMix } from './core.js';
 import { camera, glowMaterial, look as lookNow, mixLook, post, render, renderer, scene, settlePace, shared, softDot, standard, updateLight, watchPace } from './view.js';
 import { chunks, drawMirror, drawnY, groundMaterial } from './ground.js';
 import { updateSky } from './sky.js';
@@ -13,16 +13,18 @@ import './harbor.js';
 import './ship.js';
 import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, shadow, spinner, spots, underglow } from './figure.js';
 import { dust } from './dust.js';
+import { backNumber, backPart, buzz, dropFingers, framePhone, lesson, pauseRun, phone, playOnPhone, stayAwake, stepPhone, usePhone } from './phone.js';
+import { motion } from './motion.js';
 
 let warmUp = false;
 /* ---------- Rider ---------- */
-const input = { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0, drag: 0 };
+const input = { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0, spinWay: 0, drag: 0, dash: 0 };
 const KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
 };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || phone.paused || e.target.closest?.('.sheet')) return;
   touching(false);
   if (run.phase === 'menu') {
     if (e.code === 'Space' || e.code === 'Enter') { if (!e.repeat) play(); e.preventDefault(); }
@@ -46,49 +48,9 @@ addEventListener('keyup', e => {
   else if (e.code === 'Space') input.jumpHeld = false;
 });
 function clearInput() { Object.assign(input, { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0 }); }
-addEventListener('blur', () => { clearInput(); dropPad(); });
-// Phone: the left half steers like a small joystick that starts where the thumb lands. The right half
-// jumps on a tap, and spins if a second tap follows at once.
-const PAD_REACH = 58, PAD_TUCK = 40;             // pixels for full steering, and pixels up or down for tuck or brake
-const pad = { id: -1, x: 0, y: 0, tap: -1 };
-const padBox = document.getElementById('pad'), padKnob = document.getElementById('pad-knob'), tapRing = document.getElementById('tap');
-const deadZone = v => Math.abs(v) < 6 ? 0 : clamp((v - Math.sign(v) * 6) / (PAD_REACH - 6), -1, 1);
-function movePad(e) {
-  // If the thumb goes past the edge, the pad comes along, so turning back always answers at once.
-  const limit = PAD_REACH + 8;
-  pad.x = clamp(pad.x, e.clientX - limit, e.clientX + limit); pad.y = clamp(pad.y, e.clientY - limit, e.clientY + limit);
-  const dx = e.clientX - pad.x, dy = e.clientY - pad.y;
-  input.drag = deadZone(dx); input.tuck = dy < -PAD_TUCK; input.brake = dy > PAD_TUCK;
-  padBox.style.transform = `translate(${pad.x}px, ${pad.y}px)`;
-  padKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  padBox.classList.toggle('tuck', input.tuck); padBox.classList.toggle('brake', input.brake);
-}
-function dropPad() {
-  pad.id = pad.tap = -1; input.drag = 0;
-  padBox.classList.remove('on', 'tuck', 'brake'); tapRing.classList.remove('on');
-}
-const touching = on => document.body.classList.toggle('touch', on);
-if (matchMedia('(pointer: coarse)').matches) touching(true);
-renderer.domElement.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' || run.phase !== 'ride') return;
-  touching(true); e.preventDefault();
-  if (e.clientX < innerWidth / 2) {
-    if (pad.id >= 0) return;
-    pad.id = e.pointerId; pad.x = e.clientX; pad.y = e.clientY;
-    padBox.classList.add('on'); movePad(e);
-  } else {
-    pad.tap = e.pointerId;
-    tapRing.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; tapRing.classList.add('on');
-    if (rider.grounded ? input.jumpAsked : rider.airTime < 0.16) input.spin = 8;
-    else { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; }
-  }
-});
-addEventListener('pointermove', e => { if (e.pointerId === pad.id) movePad(e); });
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
-  if (e.pointerId === pad.id) { pad.id = -1; input.drag = 0; input.tuck = input.brake = false; padBox.classList.remove('on', 'tuck', 'brake'); }
-  if (e.pointerId === pad.tap) { pad.tap = -1; input.jumpHeld = false; tapRing.classList.remove('on'); }
-});
-
+addEventListener('blur', () => { clearInput(); dropFingers(); });
+const touching = on => { phone.active = on; document.body.classList.toggle('touch', on); };
+touching(phone.active);
 
 // Add ?speed=38 to the address to hold a fixed speed while testing.
 const askedSpeed = parseFloat(new URLSearchParams(location.search).get('speed'));
@@ -96,7 +58,7 @@ const rider = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(),
   yaw: 0, steer: 0, grip: GRIP, speed: SPEED_MIN, slip: 0, slope: 0,
   grounded: true, drifting: false, airTime: 0, liftOffs: 0, slowest: SPEED_MIN,
-  crouch: 0, spinNext: false, spinStep: -1, spinSide: 1, spinAngle: 0, impact: 0, leftGround: false,
+  crouch: 0, spinNext: false, spinStep: -1, spinSide: 1, spinRate: 1, spinAngle: 0, jumped: false, impact: 0, leftGround: false,
   spun: false, spoiled: false, safe: 0, hurt: 0,
   lockSpeed: askedSpeed ? clamp(askedSpeed, SPEED_MIN, SPEED_MAX) : 0,
 };
@@ -135,10 +97,17 @@ function keepOnTrack() {
   if (r.grounded || r.pos.y < ground.h) r.pos.y = ground.h;
 }
 
+// Seconds until the board touches the snow again.
+function airLeft() {
+  const r = rider, rise = r.vel.y - ground.hx * r.vel.x - ground.hz * r.vel.z, high = Math.max(0, r.pos.y - ground.h);
+  return (rise + Math.sqrt(rise * rise + 2 * GRAVITY * high)) / GRAVITY;
+}
 function startSpin() {
   const r = rider;
   if (r.spinStep >= 0) return;
-  r.spinStep = 0; r.spun = true; r.spinSide = r.steer < -0.05 ? -1 : 1;
+  r.spinStep = 0; r.spun = true; r.spinSide = input.spinWay || (r.steer < -0.05 ? -1 : 1);
+  r.spinRate = input.spinWay && !r.grounded ? clamp(SPIN_STEPS / Math.max(airLeft() * 60 - 3, 1), 1, 2.2) : 1;   // a late swipe spins faster, to be round before the landing
+  input.spinWay = 0;
 }
 
 function stepRider() {
@@ -164,9 +133,9 @@ function stepRider() {
 
     // Gravity pulls along the slope. Drag is set so speed settles at the cruise speed for this slope.
     let along = r.vel.dot(forward), slip = r.vel.dot(side);
-    const cruise = cruiseAt(r.slope) + (input.tuck ? TUCK_BONUS : 0);
+    const dash = input.dash > 0 ? input.dash-- : 0, cruise = cruiseAt(r.slope) + (input.tuck || dash ? TUCK_BONUS : 0);
     const drag = GRAVITY * Math.sin(r.slope / DEG) / (cruise * cruise);
-    along += (-GRAVITY * forward.y - drag * along * Math.abs(along) - (input.brake ? BRAKE : 0)) * STEP;
+    along += (-GRAVITY * forward.y - drag * along * Math.abs(along) - (input.brake ? BRAKE : 0) + (dash ? TUCK_PUSH : 0)) * STEP;
     slip += -GRAVITY * side.y * STEP;
 
     // Carving removes 92% of sideways slip on each update. Hard steering lets go and the board drifts.
@@ -182,7 +151,7 @@ function stepRider() {
       input.jumpAsked = false; r.crouch = 0; r.leftGround = true;
       if (r.spinNext) { r.spinNext = false; startSpin(); }
       r.vel.y += JUMP_SPEED;
-      r.grounded = false; r.airTime = 0;
+      r.grounded = false; r.airTime = 0; r.jumped = true;
       flying = true;
     } else {
       // Follow the snow unless it drops away faster than gravity can pull the rider down.
@@ -209,7 +178,7 @@ function stepRider() {
       r.impact = -r.vel.dot(normal);
       r.vel.addScaledVector(normal, r.impact); // landing keeps the speed along the slope
       limitSpeed();
-      r.grounded = true;
+      r.grounded = true; r.jumped = false;
       landingSpray(r.impact);
       feel.dipSpeed += Math.min(r.impact, 14) * 1.05;      // the camera sinks a little and springs back
       scoreLanding();
@@ -219,7 +188,7 @@ function stepRider() {
   keepOnTrack();
 
   if (r.spinStep >= 0) {          // starts quickly, eases out; a late spin finishes on the snow
-    const from = spinTurn(r.spinStep), to = spinTurn(++r.spinStep);
+    const from = spinTurn(r.spinStep), to = spinTurn(r.spinStep = Math.min(r.spinStep + r.spinRate, SPIN_STEPS));
     r.spinAngle -= r.spinSide * (to - from);
     if (r.spinStep >= SPIN_STEPS) { r.spinStep = -1; r.spinAngle = Math.round(r.spinAngle / (2 * Math.PI)) * 2 * Math.PI; }
   }
@@ -239,7 +208,8 @@ function stepFigure() {
   const height = (r.pos.y - ground.h) * normal.y, rising = r.vel.dot(normal);
 
   // Lean: up to 35 degrees at full steering and full speed. This spring settles without overshooting.
-  const wanted = flying || spinning ? 0 : Math.sign(r.steer) * Math.sin(Math.min(Math.abs(r.steer), 1) * Math.PI / 2) * LEAN_MAX * (0.62 + 0.38 * fast);
+  const turning = phone.active ? clamp(r.steer + 0.5 * phone.aim, -1, 1) : r.steer;      // riding sideways on a phone shows the lean too
+  const wanted = flying || spinning ? 0 : Math.sign(turning) * Math.sin(Math.min(Math.abs(turning), 1) * Math.PI / 2) * LEAN_MAX * (0.62 + 0.38 * fast);
   poseSpeed.lean += (LEAN_SPRING * LEAN_SPRING * (wanted - f.lean) - 2 * LEAN_SPRING * poseSpeed.lean) * STEP;
   f.lean = clamp(f.lean + poseSpeed.lean * STEP, -LEAN_MAX, LEAN_MAX);
 
@@ -263,7 +233,7 @@ function stepFigure() {
   const ease = (key, to, rate) => { f[key] += (to - f[key]) * rate; };
   ease('twist', spinning ? r.spinSide : r.steer, 0.14);
   ease('air', flying ? 1 : 0, 0.16);
-  ease('tuck', input.tuck && !flying && countdown === 0 ? 1 : 0, 0.10);
+  ease('tuck', (input.tuck || input.dash > 0) && !flying && countdown === 0 ? 1 : 0, 0.10);
   ease('tight', spinning ? 1 : 0, 0.20);
   ease('load', r.crouch > 0 ? 1 : 0, 0.25);
   ease('pace', fast, 0.10);
@@ -276,7 +246,7 @@ function stepFigure() {
 
 /* ---------- Snow spray and trails ---------- */
 const SPRAY_COLOR = [0xb9a29a, 0xffffff, 0xd2fffa, 0xf3e2d8, 0xffe9d6].map(c => new THREE.Color(c));   // one per zone
-const SPRAY_MAX = 2600;
+const SPRAY_MAX = PHONE ? 1100 : 2600, SHARE = PHONE ? 0.5 : 1;     // phones throw half as much snow and sparks
 const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_MAX * 3), life: new Float32Array(SPRAY_MAX), fade: new Float32Array(SPRAY_MAX), size: new Float32Array(SPRAY_MAX), fall: new Float32Array(SPRAY_MAX), next: 0, owed: 0 };
 {
   const g = new THREE.BufferGeometry();
@@ -328,7 +298,7 @@ function stepSpray() {
   snowColor.copy(SPRAY_COLOR[zone.ai]).lerp(SPRAY_COLOR[zone.bi], zone.t);
   if (!r.grounded || countdown > 0) return;
   const fast = clamp(r.speed / SPEED_MAX, 0, 1), edge = Math.abs(pose.lean) / LEAN_MAX, skid = Math.min(Math.abs(r.slip) / 8, 1), s = Math.sign(pose.lean) || 1;
-  spray.owed += fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0);
+  spray.owed += (fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0)) * SHARE;
   for (; spray.owed >= 1; spray.owed--) {
     // Snow leaves the edge that is cutting and flies to the outside of the turn.
     const power = 0.25 + edge + skid * 0.6;
@@ -336,7 +306,7 @@ function stepSpray() {
   }
 }
 function landingSpray(impact) {
-  for (let i = 0, n = Math.min(90, impact * 9); i < n; i++) throwSnow(any(-0.8, 0.7), any(-0.15, 0.15), any(-3.6, 3.6), any(0.6, 3.4), any(0.5, 0.95));
+  for (let i = 0, n = Math.min(90, impact * 9) * SHARE; i < n; i++) throwSnow(any(-0.8, 0.7), any(-0.15, 0.15), any(-3.6, 3.6), any(0.6, 3.4), any(0.5, 0.95));
 }
 
 // Two glowing lines left by the board's edges. Each keeps its last points and fades with distance.
@@ -408,18 +378,18 @@ let countdown = 0, going = 0;
 const countBox = document.getElementById('count'), countText = document.getElementById('count-text'), countRing = document.getElementById('count-ring');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function drawCountdown(mix) {
-  const on = countdown > 0 || going > 0;
+  const back = phone.back > 0 && !phone.paused, on = (countdown > 0 || going > 0 || back) && !phone.paused;
   if (countBox.hidden === on) countBox.hidden = !on;
   if (!on) return;
-  const label = countdown > 0 ? String(Math.ceil(countdown / COUNT_STEP)) : 'GO!';
+  const counting = countdown > 0 || back, label = back ? String(backNumber()) : counting ? String(Math.ceil(countdown / COUNT_STEP)) : 'GO!';
   if (countText.textContent !== label) countText.textContent = label;
-  const t = countdown > 0 ? clamp(1 - ((countdown - 1) % COUNT_STEP + 1 - mix) / COUNT_STEP, 0, 1) : clamp(1 - (going - mix) / GO_TIME, 0, 1);
+  const t = back ? clamp(backPart(), 0, 1) : counting ? clamp(1 - ((countdown - 1) % COUNT_STEP + 1 - mix) / COUNT_STEP, 0, 1) : clamp(1 - (going - mix) / GO_TIME, 0, 1);
   const arrive = 1 - Math.pow(1 - clamp(t / 0.28, 0, 1), 3), leave = clamp((t - 0.78) / 0.22, 0, 1);
   countText.style.opacity = Math.min(clamp(t / 0.10, 0, 1), 1 - leave);
   countText.style.transform = calm.matches ? 'none' : `scale(${(1.7 - 0.7 * arrive - 0.12 * leave).toFixed(3)})`;
-  countBox.classList.toggle('go', countdown <= 0);
-  countBox.style.opacity = countdown > 0 ? 1 : 1 - leave;
-  countRing.style.strokeDashoffset = countdown > 0 ? t : 0;
+  countBox.classList.toggle('go', !counting);
+  countBox.style.opacity = counting ? 1 : 1 - leave;
+  countRing.style.strokeDashoffset = counting ? t : 0;
 }
 
 /* ---------- Score ---------- */
@@ -433,11 +403,11 @@ function addScore(points, label) {
 }
 // Called at touchdown. A spin counts if it is finished, or within its last 0.1 s.
 function scoreLanding() {
-  const r = rider, finished = r.spinStep < 0 || SPIN_STEPS - r.spinStep <= 7;
+  const r = rider, finished = r.spinStep < 0 || (SPIN_STEPS - r.spinStep) / r.spinRate <= 7;
   if (!r.spoiled && finished) {
     if (r.spun) { run.tricks++; addScore(r.airTime >= 0.6 ? 400 : 300, r.airTime >= 0.6 ? 'Jump and 360 spin' : '360 spin'); }
     else if (r.airTime >= 0.6) addScore(100, 'Jump');
-  } else if (!r.spoiled) showPoints(0, 'Spin not finished');
+  } else if (!r.spoiled && !run.practice) showPoints(0, 'Spin not finished');
   r.spun = r.spoiled = false;
 }
 
@@ -543,10 +513,11 @@ function hitRider(b) {
   feel.kick = 1; feel.hurt = 1;
   poseSpeed.bend += 9; poseSpeed.lean += (b.at.x > r.pos.x ? -1 : 1) * 2.5;
   b.broken = true;                               // the rock shatters, so you never ride through it
-  burst(b.at, 46, 0.8);
+  burst(b.at, 46, 0.8); buzz([70, 40, 110]);
   showPoints(0, 'Hit! 40% slower');
 }
 function burst(at, n, power) {
+  n *= SHARE;
   for (let i = 0; i < n; i++) {
     const a = any(0, 6.283), out = any(1, 9) * power;
     emit(at.x, at.y + 0.3, at.z, Math.cos(a) * out, any(3, 13) * power, Math.sin(a) * out, any(0.4, 1.0), i % 4 ? any(0.06, 0.2) : any(0.6, 1.5), 1, any(0.3, 0.62), 0.1, 1);
@@ -556,7 +527,7 @@ function burst(at, n, power) {
 function stepBombs() {
   const r = rider;
   if (r.safe > 0) r.safe--;
-  if (run.phase === 'ride' && --nextBomb <= 0) aimBomb();
+  if (run.phase === 'ride' && !run.practice && --nextBomb <= 0) aimBomb();
   for (const b of bombs) {
     if (b.state === 'idle') continue;
     b.was.copy(b.at);
@@ -621,7 +592,7 @@ const avalanche = { d: -HEAD_START, was: -HEAD_START, gap: HEAD_START, speed: SP
   const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
   g.index = plane.index; g.attributes.position = plane.attributes.position;
   g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: PUFFS * 4 }, () => rnd()), 4));
-  g.instanceCount = PUFFS;
+  g.instanceCount = PHONE ? 260 : PUFFS;
   avalanche.cloud = new THREE.Mesh(g, glowMaterial(`
     attribute vec4 aRand; uniform vec3 uFront; uniform float uGrade, uWidth, uReach; varying vec2 vUv; varying float vAge, vDist, vHigh; varying vec4 vRand;
     void main() {
@@ -653,6 +624,7 @@ const avalanche = { d: -HEAD_START, was: -HEAD_START, gap: HEAD_START, speed: SP
 const cruiseAt = slope => CRUISE_AT_18 + (CRUISE_AT_32 - CRUISE_AT_18) * clamp((slope - 18) / 14, 0, 1);
 const topSpeedAt = slope => Math.min(SPEED_MAX, cruiseAt(slope) + TUCK_BONUS);
 function stepAvalanche() {
+  if (run.practice) return;
   const a = avalanche;
   a.was = a.d;
   a.speed = Math.min(AVALANCHE_SHARE * topSpeedAt(rider.slope), a.speed + AVALANCHE_GAIN * STEP);   // builds up at the start, like you do
@@ -714,7 +686,7 @@ function shakeCamera(t, dt) {
   camera.translateX(feel.shakeX); camera.translateY(feel.shakeY); camera.rotateZ(feel.roll);
 }
 const wind = (() => {
-  const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), n = 90;
+  const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), n = PHONE ? 50 : 90;
   g.index = plane.index; g.attributes.position = plane.attributes.position;
   g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, () => rnd()), 4));
   g.instanceCount = n;
@@ -767,7 +739,7 @@ function drawLine(svg, id) {
     if (chaser > 0) { parts.head.setAttribute('cx', sx.toFixed(1)); parts.head.setAttribute('cy', lineY(chaser).toFixed(1)); }
   };
 }
-const moveLine = drawLine($('line'), 'hud'), moveEndLine = drawLine($('end-line'), 'end');
+const moveLine = drawLine($('line'), 'hud'), moveEndLine = drawLine($('end-line'), 'end'), moveRestLine = drawLine($('rest-line'), 'rest');
 const written = new Map();
 function write(el, text) { if (written.get(el) !== text) { written.set(el, text); el.textContent = text; } }
 const number = n => Math.round(n).toLocaleString('en-US');
@@ -784,7 +756,7 @@ function showPoints(points, label, double) {     // three popups take turns, the
 const last_ = new Float64Array(16).fill(NaN);
 const changed = (i, v) => last_[i] !== v && ((last_[i] = v), true);
 const hud = { score: $('score-n'), combo: $('combo'), comboN: $('combo-n'), comboLeft: $('combo-left'), speed: $('speed'), speedN: $('speed-n'), speedBar: $('speed-bar'), zone: $('zone'), chase: $('chase'),
-  flash: $('flash'), hurt: $('hurt'), powder: $('powder'), keys: $('keys'), thumbs: $('thumbs') };
+  flash: $('flash'), hurt: $('hurt'), powder: $('powder'), keys: $('keys') };
 function drawHud(dt) {
   const d = clamp(-figure.position.z, 0, RUN_END), a = avalanche, h = hud;
   feel.flash = Math.max(0, feel.flash - dt / 0.28); feel.hurt = Math.max(0, feel.hurt - dt / 0.6);
@@ -808,25 +780,25 @@ function drawHud(dt) {
   const white = run.how === 'buried' ? clamp(run.ended / 0.7, 0, 1) : 0;
   const powder = countdown > 0 ? 0 : Math.round(Math.max(white, Math.pow(clamp(1 - a.gap / 28, 0, 1), 1.4) * 0.8) * 100);
   if (changed(12, powder)) h.powder.style.opacity = powder / 100;
-  const help = pad.id < 0 && (countdown > 0 || metersRidden(d) < 110) ? 1 : 0;      // gone as soon as the thumb is down
-  if (changed(13, help)) h.keys.style.opacity = h.thumbs.style.opacity = help;
+  const help = countdown > 0 || metersRidden(d) < 110 ? 1 : 0;
+  if (changed(13, help)) h.keys.style.opacity = help;
 }
 
 /* ---------- End of the run ---------- */
 let best = 0;                                    // kept only while the page is open
 function endRun(how) {
   run.phase = 'ending'; run.how = how; run.ended = 0;
-  clearInput(); dropPad();
-  if (how === 'buried') feel.kick = 1;
+  clearInput(); if (phone.active) dropFingers();
+  if (how === 'buried') { feel.kick = 1; buzz(260); }
 }
 function showEnd() {
   const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), old = best, zone = zoneMix(d);
-  run.phase = 'over'; settlePace();
+  run.phase = 'over'; settlePace(); stayAwake(false);
   best = Math.max(best, run.score);
   write($('again'), buried ? 'Try again' : 'Ride again');
-  $('end').className = buried ? 'buried' : 'safe';
+  $('end').className = 'scrolls ' + (buried ? 'buried' : 'safe');
   write($('end-title'), buried ? 'Buried' : 'You made it');
-  write($('end-text'), buried ? `The avalanche caught you ${PLACES[zone.t > 0.5 ? zone.bi : zone.ai]}, ${number(metersRidden(d))} m down. Tuck to pull away from it.`
+  write($('end-text'), buried ? `The avalanche caught you ${PLACES[zone.t > 0.5 ? zone.bi : zone.ai]}, ${number(metersRidden(d))} m down. ${phone.active ? 'Swipe down' : 'Tuck'} to pull away from it.`
     : `All ${number(RUN_METERS)} m, from the lava field to the ship’s bridge, and the avalanche never got you.`);
   write($('end-score'), number(run.score));
   write($('end-best'), run.score > old && run.score > 0 ? 'Your best score yet' : `Your best is ${number(best)}`);
@@ -861,17 +833,30 @@ function menuCamera() {
 }
 const curtain = $('curtain');
 let leaving = false;
-function play() {                                // the jump from the ship to the crater happens behind a short fade
-  if (leaving || run.phase !== 'menu') return;
+function leave(next) {                           // the jump to the start of a run happens behind a short fade
+  if (leaving) return;
   leaving = true;
   curtain.classList.add('on');
   setTimeout(() => {
-    reset(); leaving = false;
+    next(); leaving = false;
     requestAnimationFrame(() => requestAnimationFrame(() => curtain.classList.remove('on')));
   }, calm.matches ? 0 : 260);
 }
-$('play').addEventListener('click', play);
+const play = () => { if (run.phase === 'menu') leave(() => reset()); };
+$('play').addEventListener('click', () => phone.active ? playOnPhone() : play());
 
+
+// The practice ride of the tutorial: already moving, with nothing that can go wrong.
+function startPractice() {
+  reset(34);
+  run.practice = true;
+  avalanche.d = avalanche.was = -1e4; avalanche.gap = 1e4;
+}
+usePhone({
+  rider, run, input, reset, leave, settle: settlePace, practice: startPractice, waiting: () => countdown,
+  whereNow: () => { const zone = zoneMix(-rider.pos.z); return `${(zone.t > 0.5 ? zone.b : zone.a).name}, ${number(run.score)} points`; },
+  restLine: () => moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d),
+});
 
 /* ---------- World: everything that follows the rider's position ---------- */
 let worldTime = 0;
@@ -904,12 +889,17 @@ const view = {
   pos: new THREE.Vector3(), look: new THREE.Vector3(),
 };
 const travel = new THREE.Vector3(), camGround = {};
+const tallness = () => clamp((1 - camera.aspect) / 0.45, 0, 1);     // 0 on any screen that is wider than tall
 function stepCamera(smooth) {
+  // A tall phone screen is narrow. There the camera stands higher and further back, looks further ahead and
+  // turns only half as far as the rider, so a mark on the track stays in the picture.
+  const tall = tallness();
   travel.copy(rider.speed > 0.01 ? rider.vel : forward);
+  travel.x *= 1 - 0.5 * tall;
   travel.y = ground.hx * travel.x + ground.hz * travel.z;   // direction of travel along the slope
   travel.normalize();
-  view.offset.lerp(tmp.copy(travel).multiplyScalar(-CAM_BACK).addScaledVector(normal, CAM_UP), smooth);
-  view.aim.lerp(tmp.copy(travel).multiplyScalar(9).addScaledVector(normal, 1), smooth);
+  view.offset.lerp(tmp.copy(travel).multiplyScalar(-CAM_BACK - 2 * tall).addScaledVector(normal, CAM_UP + 3.2 * tall), smooth);
+  view.aim.lerp(tmp.copy(travel).multiplyScalar(9 + 6 * tall).addScaledVector(normal, 1 - tall), smooth);
   view.air += (rider.pos.y - ground.h - view.air) * smooth;
   const fast = clamp((rider.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1);
   view.fov += (FOV_MIN + (FOV_MAX - FOV_MIN) * fast - view.fov) * smooth;
@@ -940,7 +930,7 @@ function reset(from = 0) {       // from the top there is a countdown; zone keys
     crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
   countdown = from ? 0 : 3 * COUNT_STEP; going = 0;
   Object.assign(rider, { spun: false, spoiled: false, safe: 0, hurt: 0 });
-  Object.assign(run, { phase: 'ride', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '' });
+  Object.assign(run, { phase: 'ride', score: 0, combo: 0, nearMisses: 0, tricks: 0, hits: 0, fastest: 0, ended: 0, how: '', practice: false });
   Object.assign(feel, { slow: 0, ease: 0, flash: 0, hurt: 0, kick: 0, dip: 0, dipSpeed: 0 });
   Object.assign(avalanche, { d: from - HEAD_START, was: from - HEAD_START, gap: HEAD_START, speed: SPEED_MIN });
   for (const b of bombs) b.state = 'idle';
@@ -954,7 +944,7 @@ function reset(from = 0) {       // from the top there is a countdown; zone keys
   if (from) limitSpeed(); else rider.speed = 0;
   basis.makeBasis(side, normal, tmp.copy(forward).negate());
   rider.quat.setFromRotationMatrix(basis);
-  input.jumpAsked = input.jumpHeld = false; input.spin = 0; dropPad();
+  input.jumpAsked = input.jumpHeld = false; input.spin = 0; if (phone.active) { dropFingers(); stayAwake(run.phase === 'ride'); }
   Object.assign(pose, newPose()); poseSpeed.lean = poseSpeed.bend = 0;
   spray.life.fill(0); spray.owed = 0; trails.on.fill(0); trails.last.copy(rider.pos);
   for (let i = 0; i < TRAIL_POINTS; i++) trailPoint(rider.pos, forward, 0.62, trails.at, i * 6);    // no leftovers from the last run
@@ -973,7 +963,7 @@ function draw(mix, dt = 0) {
   poseFigure(shown);
   camera.position.lerpVectors(before.cam, after.cam, mix);
   camera.lookAt(look.lerpVectors(before.look, after.look, mix));
-  camera.fov = before.fov + (after.fov - before.fov) * mix + (run.phase === 'menu' ? 0 : 14 * clamp(1 - camera.aspect, 0, 0.6));   // a tall phone sees a bit more
+  camera.fov = before.fov + (after.fov - before.fov) * mix + (run.phase === 'menu' ? 0 : 4 * tallness());
   camera.updateProjectionMatrix();
 
   const at = figure.position;
@@ -1031,10 +1021,11 @@ function updateReadout(fps) {
 }
 
 const stats = { steps: 0, workMs: 0 };
-let last = 0, owed = 0, frames = 0, readoutAt = 0;
+let last = 0, owed = 0, frames = 0, readoutAt = 0, stillAt = 0;
 // One update of the whole game: 1/60 s.
 function tick() {
   if (run.phase === 'menu') { stepFigure(); stepFeel(); menuCamera(); return; }
+  if (phone.active) stepPhone(countdown);
   if (countdown > 0) { if (--countdown === 0) going = GO_TIME; }
   else {
     stepRider();
@@ -1044,7 +1035,7 @@ function tick() {
     if (going > 0) going--;
     if (run.combo > 0) run.combo--;
     run.fastest = Math.max(run.fastest, rider.speed);
-    if (run.phase === 'ride' && -rider.pos.z > RUN_END) endRun('finished');
+    if (run.phase === 'ride' && -rider.pos.z > RUN_END) { if (run.practice) leave(startPractice); else endRun('finished'); }
   }
   stepFigure();
   stepSpray();
@@ -1056,8 +1047,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   const start = performance.now();
   const real = Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
-  let passed = gameTime(real);
-  if (run.phase === 'ride' && countdown === 0) watchPace(now - last);
+  const share = phone.active ? framePhone(real) : 1;
+  if (phone.paused) {                            // a still picture, drawn again now and then in case the browser dropped it
+    last = now;
+    if (now - stillAt > 400) { stillAt = now; draw(owed / STEP, 0); }
+    return;
+  }
+  let passed = share && gameTime(real) * share;
+  if (run.phase === 'ride' && countdown === 0 && share) watchPace(now - last);
   if (run.phase === 'ending' || run.phase === 'over') {
     run.ended += real;
     // Reaching the bridge: time slows to a stop behind the results. Buried: the snow rolls over first.
@@ -1086,12 +1083,20 @@ function frame(now) {
 }
 
 // Draw every zone once before the clock starts, so nothing has to compile or upload mid-run.
-for (let n = 5; n >= 1; n--) { reset(zoneEntry(n)); warmUp = true; draw(1); warmUp = false; }
+// The first picture also takes in what lies outside the view, which on a narrow phone is a lot.
+const culled = [];
+scene.traverse(o => { if (o.frustumCulled) culled.push(o); });
+for (let n = 5; n >= 1; n--) {
+  for (const o of culled) o.frustumCulled = n < 5;
+  reset(zoneEntry(n)); warmUp = true;
+  draw(1); render(clock);                        // with the deck's mirror and without: shadows need their own shaders for each
+  warmUp = false;
+}
 const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.get('zone'), 10);
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, avalanche, spray, trails, forest, trees, placed, pad,
+  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, avalanche, spray, trails, forest, trees, placed, phone, lesson, motion, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;
