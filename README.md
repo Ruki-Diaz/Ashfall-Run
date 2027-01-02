@@ -1,6 +1,6 @@
 # Ashfall Run
 
-Ride a snowboard from a volcano's crater to the sea while an avalanche comes down behind you. The run is 2,190 m long and crosses a lava field, a dead forest, an ice cave, a harbor village and the deck of a ship. It runs in the browser on computers and phones.
+Ride a snowboard from a volcano's crater to the sea while an avalanche comes down behind you. The run is 2,190 m long and crosses a lava field, a dead forest, an ice cave, a harbor village and the deck of a ship. It runs in the browser on computers and phones, and as an Android app.
 
 ![A rider in an orange suit on the ship's deck, with the sun low over the bay](screenshots/step8-game.jpg)
 
@@ -44,9 +44,11 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Graphics:** in Settings you can choose Auto, Low or High. Auto starts with the full picture and lowers it when the game stays under 40 frames a second. Low is easier on old phones and batteries.
 
+**Android app:** the back button pauses a ride, closes what is open, and leaves the game from the start screen. Where there is an ad ready, you can also watch one to dig yourself out.
+
 **Inside another page:** when the game runs in a frame on another site, that site decides whether it gets the tilt of your phone. If not, you steer by dragging, and the game tells you.
 
-On a phone, use "Add to Home Screen" to play full screen. The best score, daily run, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
+On a phone, use "Add to Home Screen" to play full screen. The best score, daily run, coins, missions, suits, boards, settings and mute are kept in your browser. The website sends nothing anywhere. The Android app shows ads from Google, and asks for consent first where the law wants it.
 
 ## Run it on your computer
 
@@ -74,13 +76,41 @@ npm run build:crazygames
 
 This makes the folder `dist-crazygames`, without ads, links or anything that only the website needs. The texts, the covers and the checklist for the submission are in [store/crazygames](store/crazygames/SUBMISSION.md).
 
+## Make the Android app
+
+The app is the same game with [Capacitor](https://capacitorjs.com) around it, in the folder `android`. You need:
+
+- [Android Studio](https://developer.android.com/studio) 2026.1.4 or newer. It brings its own Java.
+- Android 17 (API 37), from **Tools > SDK Manager** in Android Studio.
+
+```sh
+npm install
+npm run build:android
+npx cap open android
+```
+
+The second command builds the game and copies it into the app. Run it again after every change. The third opens Android Studio, which loads a few things the first time.
+
+**On your phone:** open **Settings > About phone** and tap the build number seven times. Then turn on **USB debugging** in the developer options, connect the phone, choose it at the top of Android Studio and press Run.
+
+This version shows Google's test ads. They say "Test Ad" and earn nothing. Never tap real ads in your own app, or Google may close your AdMob account.
+
+### Your own ads and the version for Google Play
+
+1. In [AdMob](https://admob.google.com), add the app and make two ad units: **Rewarded** and **Interstitial**. Under **Privacy & messaging**, make the message for European users. Without it, Google shows no form there and sends no ads.
+2. Copy `admob.properties.example` to `admob.properties` and fill in your three IDs. This file stays on your computer.
+3. Raise `versionCode` in `android/app/build.gradle` by one. Google Play takes every number only once.
+4. Run `npm run release:android`. It stops if an ID is missing or is a test ID.
+5. In Android Studio, choose **Build > Generate Signed App Bundle or APK > Android App Bundle**. The first time, choose **Create new** and make your key. Keep it outside this folder, and keep a copy of the key and its password in a safe place. Nobody else needs them, and they never go into git.
+6. Choose **release**. Android Studio shows where it puts the `.aab` file for Google Play.
+
 ## Publish on Netlify
 
 Choose this repository in Netlify. `netlify.toml` already holds the build command, the folder and the Node version.
 
 ## Requirements
 
-A browser with WebGL 2: any recent Chrome, Edge, Firefox or Safari.
+A browser with WebGL 2: any recent Chrome, Edge, Firefox or Safari. The app needs Android 8 or newer.
 
 ## More
 

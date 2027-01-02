@@ -5,7 +5,7 @@ import { allowed, calibrate, framed, listenEarly, loseMotion, motion, sensors, s
 import { graphics, setGraphics } from './graphics.js';
 import { forgetFingers, watchFingers } from './swipe.js';
 import { load, save } from './store.js';
-import { PORTAL } from './build.js';
+import { APP, PORTAL } from './build.js';
 import { sound, startSound, switchSound } from './sound.js';
 import { music } from './music.js';
 
@@ -88,7 +88,7 @@ export function dropFingers() { forgetFingers(); letGo(); game.input.drag = 0; g
 const WHY = {
   denied: ['Motion access is off, so drag to steer.', 'Motion access is off for this page. Close the browser completely, open the game again and tap Allow.'],
   framed: ['No tilt in this window, so drag to steer.', PORTAL ? 'The tilt of the phone doesn’t reach the game here.' : 'The page around the game keeps the tilt of the phone to itself. Open the game on a page of its own to tilt.'],
-  missing: ['No tilt sensor found, so drag to steer.', 'This phone or browser shares no tilt with the page. It also needs a secure address that starts with https.'],
+  missing: ['No tilt sensor found, so drag to steer.', APP ? 'This phone has no sensor for tilt, or keeps it to itself.' : 'This phone or browser shares no tilt with the page. It also needs a secure address that starts with https.'],
 };
 // Called from a tap, because that is the only moment an iPhone will ask for motion access.
 async function useTilt() {
@@ -245,9 +245,11 @@ function openSettings() {
 /* ---------- Small helpers ---------- */
 export function buzz(pattern) { if (phone.active && navigator.vibrate) navigator.vibrate(pattern); }     // iPhones have no vibration for web pages
 // With tilt alone nobody touches the screen, and the phone would dim it.
-let awake = null, wanted = false;
+let awake = null, wanted = false, screenOn = () => {};
+export const useScreen = f => { screenOn = f; f(wanted && phone.active); };      // the Android app has its own way
 export async function stayAwake(on) {
   wanted = on;
+  if (APP) return screenOn(on && phone.active);
   if (on && (!phone.active || !allowed('screen-wake-lock'))) return;
   try {
     if (on && !awake && navigator.wakeLock) {

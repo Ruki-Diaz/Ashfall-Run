@@ -1,0 +1,6 @@
+# Your own ad IDs for `npm run release:android`.
+# Copy this file to admob.properties and fill in the IDs from AdMob. Git ignores that file.
+# The app ID has a ~ in it, the two ad units have a /.
+appId=
+rewarded=
+interstitial=

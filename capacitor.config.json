@@ -1,0 +1,14 @@
+{
+  "appId": "com.rukidiaz.ashfallrun",
+  "appName": "Ashfall Run",
+  "webDir": "dist-android",
+  "backgroundColor": "#2a1834",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": true
+    }
+  }
+}

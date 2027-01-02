@@ -186,56 +186,31 @@ After "Buried", the screen **Dig out?** can let the run go on, before the result
 
 ## Ads
 
-There are none. `src/ads.js` is the one door for them, and the game knows nothing else about ads:
+Only the Android app has them, and for now only Google's test ads. `src/ads.js` is the one door for them, and the game knows nothing else about ads:
 
 | Question | Answer without a provider |
 |---|---|
-| `available()` | `false`, so no button for an ad is ever shown |
+| `available(kind)` | `false`, so no button for an ad is ever shown |
 | `rewarded()` | `false`. True only if an ad was watched to its end |
-| `interstitial()` | Nothing happens. The game does not ask for one yet |
+| `between(next)` | Does what the player asked for, at once |
 
 - **During an ad** the game stands still, takes no input, and waits behind a dark screen. Sound stops when the ad appears and comes back when it is over. The player's own mute stays as it was.
-- **When something goes wrong** there is no reward, and the game goes on: an error, a skipped ad, one that does not appear within 15 s, or one that is not over after 150 s.
+- **When something goes wrong** there is no reward, and the game goes on: an error, a skipped ad, one that does not appear within 15 s, or one that is not over after 150 s. That last limit waits as long as an ad covers the whole screen. A reward that was already earned counts in any case.
+- **Two kinds, no banners.** One to watch for digging out, which the player chooses. One between two runs, which comes by itself.
+- **An ad between two runs** comes only when the player leaves the result screen with a button or a key:
 
-## Sound
+| Rule | Number |
+|---|---|
+| First runs after opening the game without one | 2 |
+| At most one in so many runs | 3, so after run 3, 6, 9 |
+| After a run with an ad for digging out | None. It comes after the next run |
+| With Android's back button, in a pause, when leaving the game | None |
+| Not loaded in time | None, and nobody waits. The next result screen tries again |
 
-- **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
-- **Board:** a scrape that grows with the lean, a skid or the brake, and stops in the air. Sand, snow, ice, cobbles and steel each have their own pitch.
-- **Avalanche:** a murmur from about 100 m that becomes a roar right behind you.
-- **Single sounds:** jump, landing (harder is louder), lava bomb (quieter with distance, from its own side), near miss (a rush of air and two bells), a coin (a bright metal ring), a hit by a rock, being buried, a finished mission (three bells going up), in the Locker a zip, counted coins and two dull knocks, and a beep for 3, 2, 1 with a chord for GO.
-- **Slow motion:** wind and board drop in pitch with it.
-- **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
-- **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident, and the Locker on phones under 740 px high, where the wallet needs the room. The choice is remembered.
-
-## Music
-
-Made in code, without audio files. 120 beats a minute, always in or around D minor, so any zone can follow any other.
-
-| Where | Chords, one bar each | Lead | Mood |
-|---|---|---|---|
-| Lava field | Dm, Dm, Bb, C | Plucked saw wave | Restless |
-| Dead forest | Gm, Dm, Gm, A | Wooden keys with a long echo, snare half as often | Few notes, eerie |
-| Ice cave | Bbmaj7, Am7, Bbmaj7, Cadd9 | Glass bells, glassy chords, hardly any snare | Drops of light |
-| Harbor village | F, C, Dm, Bb | Marimba, off the beat | Warm |
-| Ship deck | Bb, C, Dm, F | Broad horn, bass in octaves | Head up, the last stretch |
-| Menus, Locker and results | Bbmaj7, Fsus2, Am7, Cadd9 | A few wooden keys, no drums | Calm |
-
-- **Tune:** eight bars per zone, 16 s. A new zone begins with the next bar, so at most 2 s later, with a soft cymbal.
-- **The avalanche sets the intensity,** from 0 at 100 m to 1 at 12 m. It rises within about 1 s and lets go within about 3 s. Above 0.18, 0.42 and 0.70 the next level begins:
-
-| Level | Drums | Bass | More |
-|---|---|---|---|
-| 0 | Kick twice a bar, soft hat | Few notes | |
-| 1 | Kick on every beat, snare | More notes | |
-| 2 | Hat twice as often, a short roll every four bars | Galloping | Short strings |
-| 3 | Full, with deep drums | 16th notes | Strings in 16ths that rub against the chord |
-
-- **Brighter too:** filters on chords and lead open with the intensity, so the change is gradual and not only in steps.
-- **3, 2, 1:** one chord and a bass that grows. GO is the first beat.
-- **Slow motion** makes it dull for that moment. **Buried:** it sinks under the snow, and the calm music follows behind the result.
-- **When it plays:** only after the first tap or key that starts something. It stops in Pause, while 3, 2, 1 counts you back in, and when the page is hidden. After a pause it goes on from the start of the bar.
-- **Louder too:** at full intensity the chords play at 2 times their normal level, the lead at 2.2, the strings at 4 (from a quiet start), the bass at 1.5 and the drums at 1.35. Without this the roar drowned the music exactly when it matters.
-- **Loudness, measured at 30 m/s and weighted like the ear:** far from the avalanche about 7 to 9 dB below wind and board, between 60 and 15 m at most 4 dB below everything else, at 5 m about 4 to 5 dB below the roar. Coins, near misses and blasts stay at least 5 dB above its loudest notes in the range where you hear them. It does not go through the limiter of the other sounds, so a blast never pushes it down.
+- **Consent first:** each time the app opens it asks Google whether the law where the player is wants consent. If so, the game asks for Google's form, but only on the start or result screen, never in a ride or a pause. Should it arrive late, after the player has already started, the ride pauses. Nothing of the ads starts before the answer, and a no is final until the player changes it.
+- **Ad choices** in Settings, next to Done, opens that form again. It is only there when Google says the player has this right.
+- **Loading:** one ad of each kind waits ready. One that did not load is tried again after 10 s, 1 minute and then every 5 minutes. After 55 minutes a waiting ad is replaced, because Google drops it after an hour. Without a connection there are no ads, and the game plays as always.
+- **Content:** ads for a general audience or with parental guidance at most (Google's rating PG).
 
 ## Screens
 
@@ -244,14 +219,14 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
 - **Settings:** two switches, Music and Sound, and Graphics: Auto, Low or High. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. Without tilt, the calibration makes way for the reason. In the CrazyGames version, a phone that gets no tilt shows only audio and graphics, larger and over the mountain. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
-- **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
+- **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load. In the app it speaks about the phone and the Play Store, not about browsers.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Daily run says "New today" or today's best, and shows the streak next to a flame, which is only an outline until you have ridden today. Locker shows the coins you have. On a tall screen the Daily button has a row of its own above the other two.
 - **Locker:** the name and the wallet, a switch for suits and boards, a row of slanted samples with their prices, and one big button. The panel is on the left of a wide screen and at the bottom of a tall one.
 - **During the ride:** a small slanted tag next to the name of the zone says "Daily" or the lap, yellow in the daily run and white otherwise. A normal first lap has none.
 - **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. At the bridge the big button is Next lap, and a round arrow starts over. After a daily run it shows today's best and the streak. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
 - **Dig out?:** seen from under the snow: the surface with its light is at the top, the dark below. The slope shows where you are, and the snow on it slides 110 m back. The buttons are where the thumb is on a tall phone, and next to the text on one held sideways.
-- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high. On a computer, the key hints under the board are one row: they leave out pause and restart up to 1240 px of width, because their buttons are next to it, and the brake up to 960 px.
-- **Sizes:** everything fits without scrolling at 800x450, 1080x607, 360x640 and 390x844, with the smallest text at 13 px. Phones and tablets on their side have the speed, the line and the score in one row at the top.
+- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, on wide windows under 590 px, and wherever the rest would not fit with it, for example below a notch. Settings leave out the line about steering on phones up to 815 px high, unless it says why there is no tilt. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high. On a computer, the key hints under the board are one row: they leave out pause and restart up to 1240 px of width, because their buttons are next to it, and the brake up to 960 px.
+- **Sizes:** everything fits without scrolling at 800x450, 1080x607, 360x640, 360x780, 375x812 and 390x844, with the smallest text at 13 px. It also fits with a notch of up to 59 px at the top or 48 px at the side, and no button or text lies under one. Phones and tablets on their side have the speed, the line and the score in one row at the top.
 
 ## Controls
 
@@ -269,6 +244,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 | Next lap, or try again | Space or Enter on the result screen. R starts over from lap 1 | Buttons on the result screen |
 | Dig out after being buried | C continues, Esc ends the run | Buttons |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
+| One step back (Android app) | | Android's back button or gesture |
 | All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 | Music or sounds alone, and the graphics | Settings: the gear, or its button in Pause | The same |
 | Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
@@ -317,7 +293,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - Coins cost two draw calls, and one more where the ship's deck mirrors them. They spin, appear and fly to the rider in the shader.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.
 - **Lighter picture on phones and tablets:** pixel ratio at most 1.5, a quarter of the shadow pixels, glow blurred at quarter size, half the smoke, sparks, snow and dust, and simple trees from 95 m.
-- The screen stays awake during a run, where the page around the game allows it.
+- The screen stays awake during a run, where the page around the game allows it. In menus and in a pause it may go dark.
 - **Graphics** (`src/graphics.js`): everything that can be drawn with less listens to one setting, so a change works in the middle of a run. No shader is compiled for it, and the rules of the game never change.
 
 | | High, and Auto at first | Low |
@@ -344,19 +320,51 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 
 One constant, `__TARGET__`, is fixed while building. `src/build.js` turns it into names, and whatever does not belong to a version is left out of its files.
 
-| | Website | CrazyGames |
-|---|---|---|
-| Command | `npm run build` | `npm run build:crazygames` |
-| Folder | `dist` | `dist-crazygames`, 15 files, 4.5 MB |
-| First steering on a phone | Tilt, after the iPhone asks for motion access | Dragging, so one tap starts the ride |
-| Tilt in Settings | Always | Only where the page passes it on |
-| Button for an ad | Hidden until there is a provider | Not in the page |
-| `?zone`, `?speed`, `?debug`, `?test` | Work. Such rides save nothing | Left out |
-| Share pictures, icons, manifest | Yes | Left out |
-| Right click | The browser's menu | Nothing |
+| | Website | CrazyGames | Android app |
+|---|---|---|---|
+| Command | `npm run build` | `npm run build:crazygames` | `npm run build:android` |
+| Folder | `dist` | `dist-crazygames`, 15 files, 4.5 MB | `dist-android`, 16 files, 4.5 MB, copied into `android/` |
+| First steering on a phone | Tilt, after the iPhone asks for motion access | Dragging, so one tap starts the ride | Tilt |
+| Tilt in Settings | Always | Only where the page passes it on | Always |
+| Button for an ad | Hidden until there is a provider | Not in the page | When an ad is ready |
+| Ads | None | None | Google's test ads. The real ones only with `npm run release:android` |
+| `?zone`, `?speed`, `?debug`, `?test` | Work. Such rides save nothing | Left out | Left out |
+| Share pictures, icons, manifest | Yes | Left out | Left out. The app has its own icon |
+| Right click | The browser's menu | Nothing | The browser's menu |
 
 - **Tests** of a store version set `ASHFALL_TEST=1` while building. It puts the test hook back and must never be published.
 - **Covers and videos** for CrazyGames are in `store/crazygames`, with the texts and the checklist. The covers are one moment of the real game with the camera in front of the rider, and the title as on the start screen. The videos are scripted rides at real speed, 60 pictures a second, without sound. They are not in git because of their size.
+
+### The Android app
+
+The same game in a frame made by Capacitor 9, in the folder `android`. Only this version contains `src/app.js` (going to the background, the screen that stays on) and `src/admob.js` (Google's ads), and only here `src/back.js` listens to the back button.
+
+| | |
+|---|---|
+| App ID | `com.rukidiaz.ashfallrun`. It can never change after the first publication |
+| Made for | Android 17 (API 37) |
+| Runs on | Android 8 (API 26) and newer, with OpenGL ES 3 |
+| Permissions | Internet and vibration. Google's ad library adds its own, for example for the advertising ID |
+
+- **Full screen:** the bars of Android are hidden. A swipe from the edge shows them for a moment. The picture goes behind the notch, buttons and text stay clear of it.
+- **Back button, one step at a time:**
+
+| Where | What it does |
+|---|---|
+| Ride, practice ride, countdown | Pauses |
+| Pause | Goes on, with the 3, 2, 1 |
+| Settings, Locker | Closes it |
+| Dig out? | Ends the run and shows the result |
+| Result | To the start screen, without an ad |
+| Ad, or the snow coming over you | Nothing |
+| Start screen, loading screen, error screen | Leaves the game |
+
+- **Going to the background** pauses a ride and stops the sound. Coming back shows the pause screen. Anything of Android on top of the game pauses it too, like the notifications or Google's form.
+- **The screen stays on** during a ride, and may go dark in every menu and in a pause.
+- **Icon:** the one of the website in two layers, so Android can cut it into any shape, and a version in one color for themed icons. While the app opens, its slope and rider stand on plum.
+- **Ad IDs** come from one place. Google's test IDs are in `vite.config.js`. The real ones are in `admob.properties`, which is never committed. The build stops when that file is missing, is not complete, or holds test IDs. Gradle reads the app ID out of the finished game, so the app and its ads always belong together.
+- **Signing:** the key and its password belong to the owner alone. `.gitignore` keeps keys out of git.
+- **Backup:** Android may copy the saved game to the player's next phone.
 
 ## Build order
 
@@ -383,7 +391,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | Done |
 | 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Smallest text 13 px. Drag after 4 s without tilt. Auto lowers under 40 fps | Done |
 | 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames`. 4.5 MB, one tap to the ride, 3 covers, 2 videos of 19 s | Done |
-| 9 | Android app with Capacitor and AdMob test ads | Target API 36. Interstitial at most every third run, never in the first two | |
+| 9 | Android app with Capacitor 9 and AdMob test ads | Target API 37, Android 8 and newer. An ad between runs at most every third run, never in the first two | Written and tested in a browser. Not yet built or run on a phone |
 | 10 | Play Store kit: privacy page, app-ads.txt, pictures, texts, checklist | Target age 13+ | |
 | 11 | CrazyGames SDK and ads, only after an invitation | | |
 
@@ -412,6 +420,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Done: the first stage stayed. A second one under 40 fps takes the Low setting. Low and High turn Auto off |
 | Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Done: 4 s without data switches to dragging, and a feature is asked for only where the page allows it |
 | Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | Done: the CrazyGames build starts with dragging, and asks for tilt only in Settings |
+| Target API 36, and the Capacitor 8 docs (step 9) | Capacitor 9 is out. It is made for API 37 and Android 8 or newer, and care for version 8 ends on 30 May 2027 | Done with version 9, agreed with the owner |
+| The screen stays on only during a ride (step 9) | Opening the start screen counted as a ride for a moment, so phones kept the screen on there too | Done: fixed for all versions |
 | No links or leftovers (step 8) | `?zone`, `?speed`, `?debug` and `?test` work on the public site | From step 1, runs started with `?zone` or `?speed` save nothing. Done: store builds leave all four out |
 
 ### Decisions
@@ -435,6 +445,10 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **Dragging because of a missing tilt is not saved** as your choice, so tilt is back on a page that allows it.
 - **CrazyGames players on a phone start with dragging.** Its pages keep the tilt to themselves today, and a question about motion would be a second tap. If nothing passes the tilt on, Settings shows only audio and graphics.
 - **No SDK in the first CrazyGames version.** It is optional there, and nothing in the game needs it yet.
+- **The first two runs are free of ads each time the app is opened,** not only once after installing. And the count starts again then, so nobody meets an ad right after coming back.
+- **The back button never brings an ad.** Whoever presses it wants to get out, and an ad there would feel like a trap.
+- **The button for ad choices is hidden where no law asks for it,** so most players see the same Settings as on the website.
+- **The app's own Android code is one small class,** for full screen and for noticing that something lies on top. Everything else is in the game, where it can be tested in a browser.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

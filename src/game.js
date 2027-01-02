@@ -1,4 +1,5 @@
 // Ashfall Run: controls, physics, danger, score, screens and the main loop.
+import { useBack } from './back.js';      // first, so it works while the rest still loads
 import * as THREE from 'three';
 import { PHONE, BRAKE, CAM_BACK, CAM_SMOOTH, CAM_UP, CENTER, CHUNK, CROUCH_TIME, CRUISE_AT_18, CRUISE_AT_32, DECK_START, DEG, DRIFT_AT, DRIFT_GRIP, FADES, FOV_MAX, FOV_MIN, GRAVITY, GRIP, HEADING_MAX, JUMP_SPEED,
   LEAN_MAX, LEAN_SPRING, ROWS_AHEAD, RUN_END, SPEED_MAX, SPEED_MIN, SPIN_STEPS, STEER_RATE, STEP, TUCK_BONUS, TUCK_PUSH, TURN_FAST, TURN_SLOW, ZONES, baseY, blend, clamp, gradeAt, landY, lerp, metersRidden, mix, rnd, terrain, zoneMix } from './core.js';
@@ -21,8 +22,8 @@ import { FLIGHT, WARNING, course, resumeCourse, setCourse, stepCourse } from './
 import { dateOf, drawDaily, inARow, recordDaily, today, useDaily } from './daily.js';
 import { coins, drawCoins, resetCoins, showCoins, stepCoins, useCoins } from './coins.js';
 import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dropFingers, framePhone, goOn, lesson, pauseRun, phone, playOnPhone, restart, stayAwake, stepPhone, usePhone } from './phone.js';
-import { ads, useProvider } from './ads.js';
-import { closeOffer, offerRevive, revive, reviveKey, useRevive } from './revive.js';
+import { ads, between, runOver, useProvider } from './ads.js';
+import { closeOffer, end as endOffer, offerRevive, revive, reviveKey, useRevive } from './revive.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
 import { asked } from './build.js';
@@ -61,7 +62,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (run.phase === 'over') {
-    if (press || code === 'KeyR') { if (once) press ? goAgain() : reset(); e.preventDefault(); }
+    if (press || code === 'KeyR') { if (once) press ? goAgain() : startOver(); e.preventDefault(); }
     return;
   }
   if (run.phase === 'ending') return;
@@ -832,7 +833,7 @@ function keepScore() {
 const zoneAt = d => { const z = zoneMix(d); return z.t > 0.5 ? z.bi : z.ai; }, where = d => `${run.lap > 1 ? `in lap ${run.lap}, ` : ''}${PLACES[zoneAt(d)]}, ${number(metersRidden(d))} m down`;
 function showEnd() {
   const buried = run.how === 'buried', d = buried ? run.caught.d : RUN_END, lap = run.lap;
-  run.phase = 'over'; settlePace(); stayAwake(false);
+  run.phase = 'over'; settlePace(); stayAwake(false); runOver();
   const mine = keepScore();                      // the daily run has a best score of its own
   write($('again'), buried ? 'Try again' : 'Next lap'); $('over').hidden = buried;
   write($('end-hint'), buried ? 'Or press Space or R' : 'Space for the next lap, R to start over');
@@ -848,12 +849,15 @@ function showEnd() {
   write($('end-speed'), run.fastest.toFixed(0) + ' m/s'); write($('end-near'), String(run.nearMisses)); write($('end-tricks'), String(run.tricks)); write($('end-hits'), String(run.hits));
   moveEndLine(d, buried ? d : avalanche.d);
   showMissions(); showCoins();
-  $('end').hidden = false; $('hud').classList.add('away');
+  $('end').hidden = false; $('hud').classList.add('away'); fitEnd();
   if (!document.body.classList.contains('touch')) $('again').focus({ preventScroll: true });
 }
-function goAgain() { if (run.how === 'finished') reset(0, run.lap + 1); else reset(); }
+// Where a notch or a small window leaves too little room, the drawing of the slope goes, before anything has to scroll.
+function fitEnd() { const e = $('end'); if (e.hidden) return; e.classList.remove('tight'); e.classList.toggle('tight', e.scrollHeight > e.clientHeight + 1); }
+addEventListener('resize', fitEnd);
+const goAgain = () => between(() => { if (run.how === 'finished') reset(0, run.lap + 1); else reset(); }), startOver = () => between(() => reset());
 $('again').addEventListener('click', goAgain);
-$('over').addEventListener('click', () => reset());
+$('over').addEventListener('click', startOver);
 
 /* ---------- Start screen ---------- */
 // Behind the title is the real game: the rider waits at the crater, above the bay.
@@ -861,7 +865,7 @@ const MENU_AT = 14;
 function showMenu() {
   run.daily = false;
   reset(MENU_AT);
-  run.phase = 'menu';
+  run.phase = 'menu'; stayAwake(false);
   avalanche.d = avalanche.was = -1e4; avalanche.gap = 1e4;
   rider.vel.set(0, 0, 0); rider.speed = 0;
   closeLocker(false); drawDoor(); drawDaily(); drawMissions();
@@ -899,8 +903,23 @@ function play(daily = false) {
 }
 $('play').addEventListener('click', () => play());
 $('daily').addEventListener('click', () => play(true));
-function toMenu() { settlePace(); leave(() => { closeLesson(); showMenu(); stayAwake(false); }); }
-for (const b of document.querySelectorAll('.to-menu')) b.addEventListener('click', toMenu);
+function toMenu() { settlePace(); leave(() => { closeLesson(); showMenu(); }); }
+for (const b of document.querySelectorAll('.to-menu')) b.addEventListener('click', () => { if (run.phase === 'over') between(toMenu); else toMenu(); });
+// One step back, for Android's back button. False on the start screen: from there it leaves the game.
+function back() {
+  if (!document.body.classList.contains('ready')) return false;      // still loading
+  if (leaving || ads.showing) return true;
+  if (!$('settings').hidden) closeSettings();
+  else if (locker.open) closeLocker();
+  else if (revive.open) endOffer();
+  else if (phone.paused) goOn();
+  else if (run.phase === 'ride') pauseRun();
+  else if (run.phase === 'over') toMenu();
+  else return run.phase !== 'menu';
+  return true;
+}
+useBack(back);
+if (__TARGET__ === 'android') import('./app.js').then(m => m.startApp({ pause: pauseRun, resting: () => document.body.classList.contains('ready') && !leaving && (run.phase === 'menu' || run.phase === 'over') }));
 
 
 // The practice ride of the tutorial: already moving, with nothing that can go wrong.

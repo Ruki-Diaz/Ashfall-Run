@@ -11,5 +11,11 @@ reference.*
 reference-*
 screenshots/*compare*
 
+# Your own ad IDs, and everything that signs the Android app. None of it may ever be public.
+admob.properties
+*.jks
+*.keystore
+keystore.properties
+
 # The preview videos are about 37 MB each. They stay on this computer, next to the covers.
 store/**/*.mp4

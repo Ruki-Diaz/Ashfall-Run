@@ -51,6 +51,10 @@ Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the ha
 - [Three.js](https://threejs.org), MIT license
 - [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT license: unpacks the models, comes with Three.js
 - [Vite](https://vite.dev), MIT license: only used to build the game
+- [Capacitor](https://capacitorjs.com) with its App plugin, MIT license: the frame of the Android app
+- [AdMob plugin](https://github.com/capacitor-community/admob) and [Keep Awake plugin](https://github.com/capacitor-community/keep-awake) for Capacitor, MIT license: only in the Android app
+- [AndroidX](https://developer.android.com/jetpack/androidx), Apache license 2.0: only in the Android app
+- Google Mobile Ads SDK and User Messaging Platform, under Google's own terms: only in the Android app
 
 The license texts are published with the game in `licenses.txt`.
 

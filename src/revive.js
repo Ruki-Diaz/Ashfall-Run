@@ -62,7 +62,7 @@ async function watch() {
   if (seen) return game.leave(game.digOut);
   if (draw()) $('offer-note').textContent = 'The ad didn’t play to its end, so it doesn’t count.'; else end();
 }
-function end() { if (ready()) { closeOffer(); game.showEnd(); } }
+export function end() { if (ready()) { closeOffer(); game.showEnd(); } }
 export function reviveKey(e) {                   // true: the key was for this screen
   if (!revive.open) return false;
   if (e.repeat) return true;
