@@ -27,9 +27,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>html { background: #2a1834; }</style>
 <link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/phone.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="coin" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.5" fill="#a85a08"/><circle cx="16" cy="16" r="14.2" fill="#ffc53d"/><circle cx="16" cy="16" r="11.2" fill="#e8930f"/><path d="M7.5 21.4L13.9 10.2L16 12.7L18.1 10.2L24.5 21.4Z" fill="#ffe394"/><path d="M5.6 9.8A12.2 12.2 0 0 1 14 4.1" fill="none" stroke="#fff6d8" stroke-width="1.7" stroke-linecap="round"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="coin" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.5" fill="#a85a08"/><circle cx="16" cy="16" r="14.2" fill="#ffc53d"/><circle cx="16" cy="16" r="11.2" fill="#e8930f"/><path d="M7.5 21.4L13.9 10.2L16 12.7L18.1 10.2L24.5 21.4Z" fill="#ffe394"/><path d="M5.6 9.8A12.2 12.2 0 0 1 14 4.1" fill="none" stroke="#fff6d8" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="i-home" viewBox="0 0 32 32"><path fill="currentColor" d="M16 3.5L2 16.6L5 19.8L7 18V28H13.2V20H18.8V28H25V18L27 19.8L30 16.6Z"/></symbol><symbol id="i-again" viewBox="0 0 32 32"><path fill="none" stroke="currentColor" stroke-width="3.8" d="M24.6 20A9.5 9.5 0 1 1 22.7 9.3"/><path fill="currentColor" d="M27.6 14.2L26.7 4.3L17.7 13.3Z"/></symbol><symbol id="i-gear" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4.6"><circle cx="16" cy="16" r="7.6"/><circle cx="16" cy="16" r="12.2" stroke-dasharray="4.8 4.782"/></g></symbol></svg>
 <div id="powder" class="veil"></div>
 <div id="hurt" class="veil"></div>
 <div id="hud">
@@ -82,7 +84,7 @@
   </div>
   <div id="haul" role="img"><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="haul-n"></b><span>this run</span><i></i><b id="wallet-n"></b><span>in <em>your </em>wallet</span></div>
   <ol id="end-missions" class="missions" aria-label="Missions"></ol>
-  <div class="doors"><button id="again" class="action" type="button">Try again</button><button id="over" class="action quiet" type="button" aria-label="Start over from lap 1" title="Start over (R)" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path class="turn" d="M24.6 20A9.5 9.5 0 1 1 22.7 9.3"/><path class="tip" d="M27.6 14.2L26.7 4.3L17.7 13.3Z"/></svg></button><button class="action quiet to-menu" type="button">Main menu</button></div>
+  <div class="doors"><button id="again" class="action" type="button">Try again</button><button id="over" class="action quiet" type="button" aria-label="Start over from lap 1" title="Start over (R)" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-again"/></svg><span>Start over</span></button><button class="action quiet to-menu" type="button"><svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-home"/></svg>Main menu</button></div>
   <p id="end-hint" class="hint for-keys"></p>
   <button class="gear open-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
@@ -109,8 +111,9 @@
 <p id="note" role="status"></p>
 <section id="rest" class="sheet scrolls" role="dialog" aria-modal="true" aria-labelledby="rest-title" hidden>
   <div><h1 id="rest-title">Paused</h1><svg id="rest-line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg><p id="rest-text"></p></div>
+  <ol id="rest-missions" class="missions" aria-label="Missions"></ol>
   <div class="stack"><button id="resume" class="action first" type="button">Resume</button>
-    <div class="pair"><button class="action quiet restart" type="button">Restart</button><button class="action quiet open-settings" type="button">Settings</button><button class="action quiet to-menu" type="button">Main menu</button></div>
+    <div class="pair"><button class="action quiet restart" type="button"><svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-again"/></svg>Restart</button><button class="action quiet open-settings" type="button"><svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-gear"/></svg>Settings</button><button class="action quiet to-menu" type="button"><svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-home"/></svg>Main menu</button></div>
     <p class="hint for-keys">Or press P or Esc to go on, R to restart</p></div>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>
@@ -152,7 +155,7 @@
   <div id="load-text" role="progressbar" aria-labelledby="load-what" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b><span id="load-n">0</span>%</b><p id="load-what">Loading the island</p></div>
 </div>
 <!-- Styled here, because this must also work when the style sheet did not load. -->
-<div id="error" role="alert" style="position:fixed;inset:0;z-index:9;display:none;place-content:center start;gap:18px;padding:24px max(24px,9vw);background:linear-gradient(#3b2350,#2a1834 60%);color:#fff;font:500 19px/1.5 'Avenir Next Condensed','Bahnschrift','Roboto Condensed','Arial Narrow',system-ui,sans-serif">
+<div id="error" role="alert" style="position:fixed;inset:0;z-index:9;display:none;place-content:center start;gap:18px;padding:24px max(24px,9vw);background:linear-gradient(#3b2350,#2a1834 60%);color:#fff;font:500 19px/1.5 'Ashfall','Avenir Next Condensed','Roboto Condensed','Arial Narrow',system-ui,sans-serif">
   <h1 id="error-title" style="margin:0;font-size:clamp(44px,9vw,92px);line-height:.95;font-style:italic;font-weight:800;letter-spacing:-.02em;max-width:9em"></h1>
   <div aria-hidden="true" style="width:min(340px,70vw);height:9px;transform:skewX(-24deg);background:linear-gradient(90deg,#ff5a1f 20%,#dfe4ff 0 40%,#2fd3c7 0 60%,#ffc53d 0 80%,#ea3b52 0)"></div>
   <p id="error-text" style="max-width:32em;margin:0"></p>

@@ -42,9 +42,17 @@ All are packed into `props.glb`.
 
 The files were made smaller for the game: fewer triangles, compressed models, 256 to 1024 pixel textures, and a smaller copy of the sky for lighting. They are in `src/assets/`. Every license was checked on the author's own page on 1 January 2027.
 
+## Typeface
+
+| Asset | Author | Used for | File in the game |
+|---|---|---|---|
+| [Aileron](https://dotcolon.net/fonts/aileron/) Bold, Heavy and Black | Sora Sagano, dot colon | All text. The two fonts of the game, "Ashfall", are cut from it: narrower, heavier and leaned | `src/fonts/ashfall-italic.woff2`, `src/fonts/ashfall-text.woff2` |
+
+Its license was checked on the author's page on 2 January 2027.
+
 ## Made in code
 
-Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files. The icons are drawn for the game, and the share picture and screenshots are taken from it. Text uses fonts already on the player's device, and every sound is made in code, so there are no font or audio files.
+Mountains, sea, volcano, lava, smoke, the 3,000 dead trees, the ice cave, the harbor village and the whole ship have no source files. The icons are drawn for the game, and the share picture and screenshots are taken from it. Every sound is made in code, so there are no audio files.
 
 ## Software
 

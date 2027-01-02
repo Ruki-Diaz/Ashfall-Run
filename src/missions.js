@@ -1,5 +1,5 @@
 // Three missions at a time. A finished one pays at once and is replaced, but the new one only counts from the next run or lap.
-// goals.js holds the list. This notes what happens in a run, pays, and draws the rows on the start and result screens.
+// goals.js holds the list. This notes what happens in a run, pays, and draws the rows on the start, pause and result screens.
 import { RUN_END, STEP, clamp, zoneMix } from './core.js';
 import { GOALS, START } from './goals.js';
 import { earn } from './coins.js';
@@ -110,6 +110,8 @@ function row(g, have, look) {                    // look: '', 'done' or 'new'
   return li;
 }
 export function drawMissions() { $('start-missions').replaceChildren(...missions.slots.map(s => row(s.goal, s.have, ''))); }
+// In the pause of a run: how far it is by now.
+export function restMissions(hide) { $('rest-missions').hidden = hide; $('rest-missions').replaceChildren(...missions.slots.map(s => row(s.goal, s.done ? s.goal.need : value(s), s.done ? 'done' : ''))); }
 // The result: how far this run got. A finished mission shows its reward first, then makes room for the new one.
 export function showMissions() {
   bankMissions();

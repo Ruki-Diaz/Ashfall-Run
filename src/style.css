@@ -1,3 +1,8 @@
+@font-face { font-family: "Ashfall"; font-style: italic; font-weight: 100 900; src: url("./fonts/ashfall-italic.woff2?inline") format("woff2"); }
+@font-face { font-family: "Ashfall"; font-style: normal; font-weight: 100 900; src: url("./fonts/ashfall-text.woff2?inline") format("woff2"); }
+
+/* Everything here is for both, or for a computer. phone.css comes after this layer, so it wins without extra weight. */
+@layer base {
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1834; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { position: fixed; inset: 0; }
   canvas { display: block; touch-action: none; }
@@ -8,26 +13,26 @@
     background: rgba(22, 24, 27, .84); color: #f3f4f5;
     font: 500 13px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-variant-numeric: tabular-nums; pointer-events: none;
-  }
+ }
   #readout span:nth-child(odd) { color: #a9afb5; }
   #readout span:nth-child(even) { text-align: right; min-width: 9ch; }
   #count {
     position: fixed; top: 31%; left: 50%; width: clamp(150px, 27vmin, 250px); aspect-ratio: 1;
     transform: translate(-50%, -50%); display: grid; place-items: center; pointer-events: none;
     color: #fff; container-type: inline-size;
-  }
+ }
   #count[hidden] { display: none; }
   #count svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
   #count circle { fill: none; stroke-width: 5; }
   #count .disc { fill: rgba(28, 16, 38, .46); stroke: rgba(255, 255, 255, .2); }
   #count-ring { stroke: #ff7a1a; stroke-linecap: round; stroke-dasharray: 1; }
   #count-text {
-    position: relative; font: italic 800 62cqw/1 "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+    position: relative; font: italic 800 62cqw/1 var(--face);
     font-variant-numeric: lining-nums; text-indent: -.06em; will-change: transform, opacity;
-  }
+ }
   #count.go svg { display: none; }
   #count.go #count-text { font-size: 84cqw; text-indent: 0; white-space: nowrap; text-shadow: 0 .03em .28em rgba(60, 16, 40, .6); }
-  :root { --plum: #2a1834; --snow: #faf7fd; --ember: #ff6a13; --face: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; }
+  :root { --plum: #2a1834; --snow: #faf7fd; --ember: #ff6a13; --face: "Ashfall", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; }
   [hidden] { display: none !important; }
   #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font: 600 19px/1.2 var(--face); transition: opacity .3s; }
   #hud.away { opacity: 0; }
@@ -46,7 +51,8 @@
   .line .me .dot { fill: var(--ember); stroke: none; }
   #way p { display: flex; justify-content: space-between; gap: 16px; margin: 0; }
   #here { display: flex; align-items: center; gap: 14px; margin-top: -18px; }
-  #chase { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 8px !important; white-space: nowrap; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px rgba(42, 24, 52, .8); }
+  #chase { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px rgba(42, 24, 52, .8); }
+  #way #chase { margin-top: 8px; }
   #chase.danger { padding: 3px 14px; background: #fff; color: #b3123a; text-shadow: none; transform: translateX(-50%) skewX(-10deg); }
   #tally { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(28px, env(safe-area-inset-right)); text-align: right; }
   #score-n { display: block; font: italic 800 64px/.95 var(--face); font-variant-numeric: tabular-nums lining-nums; }
@@ -60,7 +66,7 @@
   @keyframes clink-a { 30% { transform: scale(1.38) rotate(-14deg); filter: brightness(1.5); } } @keyframes clink-b { 30% { transform: scale(1.38) rotate(-14deg); filter: brightness(1.5); } }
   #combo.on { opacity: 1; } #combo.on #combo-n { color: #ffc53d; } #combo.on .track { visibility: visible; }
   #speed { position: absolute; left: max(28px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 190px; }
-  #speed-n { font: italic 800 104px/.8 var(--face); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.02em; margin-left: -4px; }
+  #speed-n { font: italic 800 104px/.8 var(--face); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.005em; margin-left: -4px; }
   #speed .unit { margin-left: 8px; font-size: 22px; }
   #speed .track { position: relative; height: 9px; margin-top: 14px; background: rgba(255, 255, 255, .24); transform: skewX(-24deg); overflow: hidden; }
   #speed-bar { display: block; height: 100%; background: #fff; transform-origin: left; }
@@ -80,11 +86,11 @@
   #keys {
     position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 20px; white-space: nowrap;
     font-size: 18px; text-shadow: 0 1px 8px rgba(42, 24, 52, .95); transition: opacity .6s;
-  }
+ }
   /* Two rows when the window is too narrow for the speed, the keys and the buttons side by side. */
-  @media (max-width: 1240px) { #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } #keys span:nth-child(n + 6) { display: none; } }      /* pause and restart have buttons right next to it */
+  @media (max-width: 1240px) { :where(body:not(.touch)) #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } :where(body:not(.touch)) #keys span:nth-child(n + 6) { display: none; } }      /* pause and restart have buttons right next to it */
   /* Narrower still: smaller, and without the brake. */
-  @media (max-width: 960px) { #keys { flex-wrap: nowrap; gap: 12px; max-width: none; left: calc(50% - 6px); font-size: 15px; } #keys kbd { margin-right: 3px; padding: 1px 5px; font-size: 13px; } #keys span:nth-child(3) { display: none; } #points { margin-left: 56px; } .pop { font-size: 18px; } .pop b { font-size: 32px; } }
+  @media (max-width: 960px) { :where(body:not(.touch)) #keys { flex-wrap: nowrap; gap: 12px; max-width: none; left: calc(50% - 6px); font-size: 15px; } :where(body:not(.touch)) #keys kbd { margin-right: 3px; padding: 1px 5px; font-size: 13px; } :where(body:not(.touch)) #keys span:nth-child(3) { display: none; } :where(body:not(.touch)) #points { margin-left: 56px; } :where(body:not(.touch)) .pop { font-size: 18px; } :where(body:not(.touch)) .pop b { font-size: 32px; } }
   kbd { display: inline-block; min-width: 1.1em; margin-right: 5px; padding: 2px 7px; text-align: center; font: 700 16px/1.25 var(--face); color: var(--plum); background: #fff; border-radius: 4px; text-shadow: none; }
 
   #end { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; overflow: auto; touch-action: pan-y; z-index: 2; padding: 24px max(24px, calc(50vw - 430px), var(--right)) 24px max(24px, calc(50vw - 430px), var(--left)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
@@ -95,7 +101,7 @@
   #end.safe .bleed { display: none; }
   /* The evening sky of the game, down to where the snow starts. */
   #dusk { bottom: 0; height: 100vh; z-index: -1; background: radial-gradient(circle at 76% calc(100% - 150px), #fff1d6 0 46px, rgba(255, 224, 170, .55) 48px, transparent 230px), linear-gradient(#5a3d8f calc(100% - 470px), #b86a86 calc(100% - 250px), #ffb36b calc(100% - 60px)); }
-  #end-title { margin: 0; font: italic 800 clamp(84px, 19vmin, 190px)/.9 var(--face); letter-spacing: -.025em; margin-left: -.04em; }
+  #end-title { margin: 0; font: italic 800 clamp(84px, 19vmin, 190px)/.9 var(--face); letter-spacing: -.005em; margin-left: -.04em; }
   #end.buried #end-title { padding-bottom: .06em; animation: sink .9s .1s cubic-bezier(.2, .8, .3, 1) both; }
   @keyframes sink { from { transform: translateY(-.16em); } }
   #drift { bottom: -2px; height: clamp(44px, 10vmin, 96px); }
@@ -114,50 +120,44 @@
   #again:focus-visible { outline-color: var(--plum); } #end.safe #again:focus-visible { outline-color: #fff; }
   #end .hint { margin: 12px 0 0; font-size: 18px; opacity: .82; }
   @media (max-width: 760px) {
-    #way { left: max(16px, env(safe-area-inset-left)); right: 16px; width: auto; transform: none; }
-    #tally { top: 92px; right: 16px; } #score-n { font-size: 46px; }
-    #here { margin-top: -10px; gap: 10px; } #zone { font-size: 16px; }
-    #chase { top: 182px; } #speed { left: 16px; width: 140px; } #speed-n { font-size: 74px; }
-    #points { left: 0; right: 0; margin: 0; justify-items: center; } .pop { font-size: 18px; } .pop b { font-size: 32px; }
-    #keys { display: none; } #end { font-size: 18px; } #end dl { flex-wrap: wrap; gap: 10px 24px; } #end-score { font-size: 64px; }
+    :where(body:not(.touch)) #way { left: max(16px, env(safe-area-inset-left)); right: 16px; width: auto; transform: none; }
+    :where(body:not(.touch)) #tally { top: 92px; right: 16px; } :where(body:not(.touch)) #score-n { font-size: 46px; }
+    :where(body:not(.touch)) #here { margin-top: -10px; gap: 10px; } :where(body:not(.touch)) #zone { font-size: 16px; }
+    :where(body:not(.touch)) #chase { top: 182px; } :where(body:not(.touch)) #speed { left: 16px; width: 140px; } :where(body:not(.touch)) #speed-n { font-size: 74px; }
+    :where(body:not(.touch)) #points { left: 0; right: 0; margin: 0; justify-items: center; } :where(body:not(.touch)) .pop { font-size: 18px; } :where(body:not(.touch)) .pop b { font-size: 32px; }
+    :where(body:not(.touch)) #keys { display: none; } :where(body:not(.touch)) #end { font-size: 18px; } :where(body:not(.touch)) #end dl { flex-wrap: wrap; gap: 10px 24px; } :where(body:not(.touch)) #end-score { font-size: 64px; }
     /* Narrow: the label of the left number goes, the coin beside it says enough. */
-    #haul { gap: min(8px, 2vw); height: 52px; padding: 0 18px 0 14px; font-size: min(18px, 4.3vw); } #haul b { font-size: min(32px, 7.6vw); } #haul .coin { width: 30px; height: 30px; } #haul-n + span { display: none; } #haul i { margin: 0 6px 0 2px; } #haul { max-width: calc(100% - 10px); box-sizing: border-box; } #haul.full span { display: none; }
-  }
-  @media (max-width: 420px) { #haul em { display: none; } }
-  @media (max-width: 380px) { #haul { padding: 0 14px 0 12px; } #haul b { font-size: 6.9vw; } }
-  @media (max-height: 780px) and (orientation: landscape) { #end { padding-block: 16px; } #end-title { font-size: clamp(72px, 15.5vmin, 120px); } #end .result { margin: 14px 0 18px; } #haul { margin-bottom: 20px; } }
-  @media (max-height: 560px) { #haul { height: 50px; margin-bottom: 18px; } #score-n { font-size: 46px; } #speed-n { font-size: 70px; } #end-title { font-size: 72px; } #drift { height: 30px; } #end-text { margin: 8px 0; } #end .result { margin: 10px 0 14px; } #end-line { display: none !important; } }
+    :where(body:not(.touch)) #haul { gap: min(8px, 2vw); height: 52px; padding: 0 18px 0 14px; font-size: min(18px, 4.3vw); } :where(body:not(.touch)) #haul b { font-size: min(32px, 7.6vw); } :where(body:not(.touch)) #haul .coin { width: 30px; height: 30px; } :where(body:not(.touch)) #haul-n + span { display: none; } :where(body:not(.touch)) #haul i { margin: 0 6px 0 2px; } :where(body:not(.touch)) #haul { max-width: calc(100% - 10px); box-sizing: border-box; } :where(body:not(.touch)) #haul.full span { display: none; }
+ }
+  @media (max-width: 420px) { :where(body:not(.touch)) #haul em { display: none; } }
+  @media (max-width: 380px) { :where(body:not(.touch)) #haul { padding: 0 14px 0 12px; } :where(body:not(.touch)) #haul b { font-size: 6.9vw; } }
+  @media (max-height: 780px) and (orientation: landscape) { :where(body:not(.touch)) #end { padding-block: 16px; } :where(body:not(.touch)) #end-title { font-size: clamp(72px, 15.5vmin, 120px); } :where(body:not(.touch)) #end .result { margin: 14px 0 18px; } :where(body:not(.touch)) #haul { margin-bottom: 20px; } }
+  @media (max-height: 560px) { :where(body:not(.touch)) #haul { height: 50px; margin-bottom: 18px; } :where(body:not(.touch)) #score-n { font-size: 46px; } :where(body:not(.touch)) #speed-n { font-size: 70px; } :where(body:not(.touch)) #end-title { font-size: 72px; } :where(body:not(.touch)) #drift { height: 30px; } :where(body:not(.touch)) #end-text { margin: 8px 0; } :where(body:not(.touch)) #end .result { margin: 10px 0 14px; } :where(body:not(.touch)) #end-line { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { #end, #end.buried #end-title, #coins .coin { animation-name: none !important; } .pop.a { animation-name: fade-a; } .pop.b { animation-name: fade-b; } }
   @keyframes fade-a { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } @keyframes fade-b { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
   html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #curtain { background: var(--plum); z-index: 6; transition: opacity .25s; } #curtain.on { opacity: 1; }
-  .action { justify-self: start; border: 0; padding: 13px 30px 14px; font: italic 800 28px/1 var(--face); color: #fff; background: #c93c00; transform: skewX(-10deg); cursor: pointer; touch-action: manipulation; }
-  .action:hover { background: #a83200; } .action:active { background: #8a2900; }
+  .action { justify-self: start; border: 0; padding: 13px 30px 14px; font: italic 800 28px/1 var(--face); color: #fff; background: linear-gradient(#f75400, #dd4200); box-shadow: 0 5px 0 var(--edge); transform: skewX(-10deg); cursor: pointer; touch-action: manipulation; transition: transform .07s, box-shadow .07s, filter .15s; --edge: #8a2600; }
+  .action:hover { filter: brightness(1.1); } .action:active { transform: skewX(-10deg) translateY(4px); box-shadow: 0 1px 0 var(--edge); }
   .action:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   #start {
     position: fixed; inset: 0; z-index: 3; display: grid; align-content: space-between; justify-items: start; color: #fff; font: 500 21px/1.4 var(--face);
     padding: max(5.5vh, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) max(5.5vh, env(safe-area-inset-bottom)) max(6vw, env(safe-area-inset-left));
     background: radial-gradient(ellipse 72% 78% at 0 100%, rgba(42, 24, 52, .82), rgba(42, 24, 52, .42) 55%, transparent 78%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%);
-  }
+ }
   /* The title rides down the same slope as the run, with the five zones under its feet. */
   #mast { width: max-content; transform: rotate(5.6deg); transform-origin: 0 0; }
-  #start h1 { margin: 0; font: italic 800 min(19.4vw, 27vh)/.8 var(--face); letter-spacing: -.035em; margin-left: -.03em; white-space: nowrap; }
+  #start h1 { margin: 0; font: italic 800 min(19.4vw, 27vh)/.8 var(--face); letter-spacing: -.005em; margin-left: -.03em; white-space: nowrap; }
   #slope { display: flex; height: clamp(8px, 1.5vh, 14px); margin-top: .9vh; transform: skewX(-24deg); }
   #slope i { display: block; }
   #start h1 br { display: none; }
   #start p { margin: 0 0 20px; } #start p span { display: block; }
   #play { font-size: 40px; padding: 15px 46px 17px; }
   #start .how { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; padding-right: 64px; font-size: 18px; }
-  .touch .for-keys { display: none !important; }
 
   /* ---------- Phone: play ---------- */
   :root { --top: max(14px, env(safe-area-inset-top)); --low: max(18px, env(safe-area-inset-bottom)); --left: max(18px, calc(env(safe-area-inset-left) + 8px)); --right: max(18px, calc(env(safe-area-inset-right) + 8px)); }
-  .touch #hud::after { display: none; }
   /* The thumb plays at the bottom, so every number sits at the top. */
-  .touch #way { left: var(--left); right: calc(var(--right) + 72px); top: calc(var(--top) + 6px); width: auto; transform: none; }
-  .touch #speed { left: var(--left); top: calc(var(--top) + 78px); bottom: auto; width: 124px; } .touch #speed-n { font-size: 64px; }
-  .touch #tally { right: var(--right); top: calc(var(--top) + 74px); } .touch #score-n { font-size: 50px; }
-  .touch #chase { top: 150px; }
   /* Mouse and keyboard: pause, restart and mute in one row, bottom right. Phone: only pause, top right. */
   #tools { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
   .tool { width: 58px; height: 58px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
@@ -165,7 +165,6 @@
   #tools .mute { position: static; } body:not(.touch) #tools button { background: rgba(42, 24, 52, .62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .26); transition: background .15s, box-shadow .15s; }
   body:not(.touch) #tools button:hover { background: rgba(42, 24, 52, .9); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
   .tool:active, body:not(.touch) #tools button:active { background: #c93c00; }
-  .touch #tools { display: contents; } .touch #pause { position: absolute; z-index: 1; top: var(--top); right: var(--right); }
   #hud.away #tools button { visibility: hidden; }
   /* Mute: the same shape as the pause button. Bottom right with a mouse. On a phone it sits where the pause
      button was, on every screen except the ride, where a thumb could hit it by accident. */
@@ -174,129 +173,59 @@
   .mute .off { stroke: #ff8a3d; visibility: hidden; } .muted .mute .off { visibility: visible; } .muted .mute .wave { visibility: hidden; } .muted .mute .horn { opacity: .6; }
   .mute:hover { background: rgba(42, 24, 52, .85); } .mute:active { background: #c93c00; } .mute:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #end.buried .mute { background: var(--plum); } #end.buried .mute:focus-visible { outline-color: var(--plum); }
-  .touch .mute { top: var(--top); right: var(--right); bottom: auto; } .sheet .mute, #end.safe .mute { background: rgba(250, 247, 253, .15); } .sheet .mute:active, #end.safe .mute:active { background: #c93c00; }
+   .sheet .mute, #end.safe .mute { background: rgba(250, 247, 253, .15); } .sheet .mute:active, #end.safe .mute:active { background: #c93c00; }
   .tool:focus-visible, .sheet input:focus-visible + * { outline: 3px solid #fff; outline-offset: 3px; }
-  /* Where the thumb steers, in Touch mode. */
-  #pad { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .18s; } #pad.on { opacity: 1; }
-  #pad::before { content: ""; position: absolute; left: -92px; top: -7px; width: 184px; height: 14px; background: linear-gradient(90deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .18) 42% 58%, rgba(255, 255, 255, .7)); transform: skewX(-24deg); }
-  #pad-knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 106, 19, .9); border: 4px solid #fff; box-sizing: border-box; }
-  /* Every swipe the game took leaves a short glowing line, like the board does. */
-  #trace { position: fixed; z-index: 1; width: 170px; height: 20px; margin: -10px 0 0 -130px; transform-origin: 130px 50%; pointer-events: none; opacity: 0; clip-path: polygon(0 50%, 100% 0, 92% 50%, 100% 100%); background: linear-gradient(90deg, transparent, var(--ember) 60%, #ffe2b0); }
-  #trace.left { rotate: 180deg; } #trace.up { rotate: -90deg; } #trace.down { rotate: 90deg; }
-  #trace.a { animation: trace-a .42s ease-out; } #trace.b { animation: trace-b .42s ease-out; }
-  @keyframes trace-a { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
-  @keyframes trace-b { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
-  @media (orientation: portrait) { .touch #count { top: 38%; } .touch #note { top: calc(38% + clamp(75px, 13.5vmin, 125px) + 16px); } }      /* the message stays clear of the countdown: below it here, left of it on a phone held sideways */
-  /* Narrow phones: the warning moves to the left, clear of the coins on the right. */
-  @media (max-width: 400px) and (orientation: portrait) { .touch #chase { left: 0; transform: none; font-size: 18px; } .touch #chase.danger { left: 5px; transform: skewX(-10deg); } .touch #coins { font-size: 29px; gap: 7px; } .touch #coins .coin { width: 25px; height: 25px; } }
-  @media (orientation: portrait) { .touch #points { top: max(37%, calc(var(--top) + 266px)); } }      /* below a finished mission */
-  #note { position: fixed; z-index: 6; left: var(--left); right: var(--right); top: calc(var(--top) + 196px); margin: 0 auto; width: fit-content; max-width: 26em; text-wrap: balance; padding: 11px 18px 12px; font: 600 19px/1.3 var(--face); color: var(--plum); background: var(--snow); transform: skewX(-10deg) translateY(-10px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; }
-  #note.on { opacity: 1; visibility: visible; transform: skewX(-10deg); }
-
-  /* ---------- Phone: tutorial ---------- */
-  #lesson { position: fixed; inset: 0; z-index: 1; pointer-events: none; color: #fff; font: 500 19px/1.3 var(--face); background: linear-gradient(transparent 62%, rgba(42, 24, 52, .66) 76%, rgba(42, 24, 52, .9)); }
-  #lesson.away { visibility: hidden; }
-  #hud.practice #way, #hud.practice #tally, #hud[inert] { opacity: 0; }
-  #steps { position: absolute; top: calc(var(--top) + 22px); left: var(--left); display: flex; gap: 7px; transform: skewX(-24deg); }
-  #steps i { width: min(13.5vw, 54px); height: 12px; background: rgba(255, 255, 255, .28); transition: background .3s; }
-  #steps .full:nth-child(1) { background: #ff5a1f; } #steps .full:nth-child(2) { background: #ffc53d; } #steps .full:nth-child(3) { background: #2fd3c7; } #steps .now { background: #fff; }
-  #skip { position: absolute; top: var(--top); right: calc(var(--right) + 70px); height: 58px; padding: 0 20px; font-size: 22px; pointer-events: auto; background: rgba(42, 24, 52, .55); box-shadow: none; }
-  #lesson-card { position: absolute; left: var(--left); right: var(--right); bottom: calc(var(--low) + 4vh); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; max-width: 460px; margin: 0 auto; }
-  #lesson h2 { margin: 0 0 5px; font: italic 800 min(10vw, 40px)/.95 var(--face); letter-spacing: -.01em; text-wrap: balance; } #lesson p { margin: 0; text-wrap: balance; }
-  #art { display: block; width: 148px; overflow: visible; } #lesson:not(.tilt, .drag) #art { width: 112px; margin-inline: -18px 2px; }
-  #art .case { fill: rgba(42, 24, 52, .7); stroke: #fff; stroke-width: 6; }
-  #art path { fill: none; stroke-linecap: round; stroke-linejoin: round; } #art .hill { stroke: rgba(255, 255, 255, .35); stroke-width: 5; } #art .board { stroke: var(--ember); stroke-width: 7; }
-  #art .side { stroke: rgba(255, 255, 255, .45); stroke-width: 9; transition: stroke .2s; }
-  #art .finger { fill: #fff; } #art .streak { fill: var(--ember); }
-  #lesson:not(.tilt, .drag) .side, #lesson.tilt #art-swipe, #lesson.done #art-swipe { visibility: hidden; }
-  #lesson.did-left .left, #lesson.did-right .right { stroke: var(--ember); }
-  #lesson.tilt #art-phone { animation: sway 2.6s ease-in-out infinite; } #lesson.tilt.live #art-phone { animation: none; transform: rotate(var(--live, 0deg)); }
-  @keyframes sway { 0%, 50%, 100% { transform: rotate(0); } 20%, 30% { transform: rotate(-19deg); } 70%, 80% { transform: rotate(19deg); } }
-  #lesson.side { --far: 27; } #lesson.up, #lesson.down { --far: 46; } #lesson.up #art-swipe { transform: rotate(-90deg); } #lesson.down #art-swipe { transform: rotate(90deg); }
-  #art .finger { animation: finger 1.7s ease-in-out infinite; } #art .streak { animation: streak 1.7s ease-in-out infinite; }
-  @keyframes finger { 0% { transform: translateX(calc(var(--far) * -1px)); opacity: 0; } 16%, 26% { transform: translateX(calc(var(--far) * -1px)); opacity: 1; } 58%, 74% { transform: translateX(calc(var(--far) * 1px)); opacity: 1; } 100% { transform: translateX(calc(var(--far) * 1px)); opacity: 0; } }
-  @keyframes streak { 0%, 26% { transform: translateX(calc(var(--far) * -1px)) scaleX(0); opacity: 1; } 58%, 74% { transform: translateX(calc(var(--far) * -1px)) scaleX(calc(var(--far) * .02)); opacity: 1; } 100% { transform: translateX(calc(var(--far) * -1px)) scaleX(calc(var(--far) * .02)); opacity: 0; } }
-  #lesson.drag .streak { display: none; } #lesson.drag .finger { animation: slide 2.6s ease-in-out infinite; }
-  @keyframes slide { 0%, 50%, 100% { transform: none; } 20%, 30% { transform: translateX(-24px); } 70%, 80% { transform: translateX(24px); } }
-
   /* ---------- Phone: pause and settings ---------- */
-  .action.quiet { background: rgba(250, 247, 253, .13); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .6); font-size: 24px; } .action.quiet:active { background: rgba(250, 247, 253, .34); }
-  #end.buried .quiet { color: var(--plum); background: none; box-shadow: inset 0 0 0 2px var(--plum); }
-  .doors { display: flex; gap: 14px; } .touch .doors .quiet { align-items: center; justify-content: center; }
+  .action.quiet { background: linear-gradient(#5d3d78, #4a2c60); font-size: 24px; --edge: #1d0e28; }
+  .doors { display: flex; gap: 14px; }
   .sheet { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 26px; overflow: hidden auto; touch-action: pan-y; color: #fff; font: 500 19px/1.35 var(--face); animation: arrive .18s both;
     padding: calc(var(--top) + 26px) max(24px, calc(50vw - 230px), env(safe-area-inset-right)) calc(var(--low) + 16px) max(24px, calc(50vw - 230px), env(safe-area-inset-left)); background: linear-gradient(rgba(42, 24, 52, .9), rgba(42, 24, 52, .62) 45%, rgba(42, 24, 52, .94)); }
   .sheet p { margin: 0; }
-  .sheet h1 { margin: 0; font: italic 800 min(24vw, 15vh, 120px)/.9 var(--face); letter-spacing: -.03em; margin-left: -.03em; }
+  .sheet h1 { margin: 0; font: italic 800 min(24vw, 15vh, 120px)/.9 var(--face); letter-spacing: -.005em; margin-left: -.03em; }
   #rest h1 { transform: rotate(5.6deg); transform-origin: 0 100%; } #rest-line { display: block; width: 100%; margin: 18px 0 10px; overflow: visible; } #rest-text { font-size: 24px; font-weight: 600; }
   .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .pair .action { padding-inline: 6px; }
-  .touch #rest .pair .action { align-items: center; justify-content: center; } .touch #rest .to-menu { grid-column: 1 / -1; }
+
   /* Paused on a wide screen: one block in the middle, lined up with the result screen. */
   body:not(.touch) #rest { align-content: center; gap: 38px; padding-inline: max(24px, calc(50vw - 430px)); background: linear-gradient(100deg, rgba(42, 24, 52, .94), rgba(42, 24, 52, .8) 60%, rgba(42, 24, 52, .5)); }
   body:not(.touch) #rest h1 { font-size: clamp(84px, 19vmin, 190px); } body:not(.touch) #rest-line { max-width: 680px; margin: 26px 0 16px; }
   body:not(.touch) #rest .stack { display: flex; flex-wrap: wrap; gap: 14px; } body:not(.touch) #rest .pair { display: flex; flex-wrap: wrap; } body:not(.touch) #rest .action { width: auto; min-height: 0; padding: 13px 30px 14px; } body:not(.touch) #rest .quiet { font-size: 24px; } body:not(.touch) #rest #resume { font-size: 28px; }
   #rest .hint { flex-basis: 100%; font-size: 18px; opacity: .82; }
-  .action.quiet { transition: background .15s; } .action.quiet:hover { background: rgba(250, 247, 253, .26); } #end.buried .quiet:hover { background: rgba(42, 24, 52, .1); }
   .sheet .action { min-height: 62px; width: 100%; } .sheet .action:not(.quiet) { min-height: 74px; font-size: 36px; }
   #settings { background: linear-gradient(160deg, #3b2350, var(--plum) 60%); } #settings h1 { font-size: min(17vw, 10vh, 84px); }
   #settings .stack { gap: clamp(14px, 2.6vh, 26px); }
   .settings-end { display: flex; gap: 14px; } .settings-end .action { flex: 1.25 1 0; width: auto; padding-inline: 12px; } .settings-end .quiet { flex-grow: 1; align-items: center; justify-content: center; min-height: 0; min-width: max-content; }      /* The Android app puts a button for ad choices next to Done. */
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { padding: 0; margin-bottom: 9px; font-size: 22px; font-weight: 700; }
   .sheet input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; inset: 0; cursor: pointer; } .sheet label { position: relative; display: block; cursor: pointer; }
-  #steer-with span { display: grid; place-items: center; min-height: 62px; font: italic 800 28px/1 var(--face); transform: skewX(-10deg); background: rgba(250, 247, 253, .13); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
-  #steer-with input:checked + span { background: #fff; color: var(--plum); }
-  #steer-note { margin-top: 11px; min-height: 2.7em; text-wrap: pretty; }
-  /* Five steps in the five colors of the run. */
-  #tilt-part { display: grid; gap: 16px; transition: opacity .2s; } #tilt-part.off { opacity: .32; }
-  #levels div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; } #levels label { height: 62px; display: flex; align-items: flex-end; }
-  #levels i { display: block; width: 100%; height: 100%; background: rgba(255, 255, 255, .2); transform: skewX(-10deg); }
-  #levels label:nth-child(1) i { height: 36%; } #levels label:nth-child(2) i { height: 52%; } #levels label:nth-child(3) i { height: 68%; } #levels label:nth-child(4) i { height: 84%; }
-  #levels label:has(input:checked) i, #levels label:has(~ label input:checked) i { background: var(--lit); }
-  #levels label:nth-child(1) { --lit: #ff5a1f; } #levels label:nth-child(2) { --lit: #dfe4ff; } #levels label:nth-child(3) { --lit: #2fd3c7; } #levels label:nth-child(4) { --lit: #ffc53d; } #levels label:nth-child(5) { --lit: #ea3b52; }
-  .ends { display: flex; justify-content: space-between; margin-top: 6px !important; font-size: 18px; }
-  /* Shows live how far the phone steers. */
-  #meter { position: relative; height: 16px; margin: 6px 0; background: rgba(255, 255, 255, .2); transform: skewX(-24deg); overflow: hidden; } #meter b { position: absolute; inset: 0 49.5%; background: rgba(255, 255, 255, .6); }
-  #meter-at { position: absolute; inset: 0; } #meter-at u { position: absolute; inset: 0 calc(50% - 15px); background: var(--ember); }
-  #level-part { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: center; } #level-part .action { padding-inline: 8px; }
   @media (max-width: 760px) {
-    #start { background: linear-gradient(transparent 52%, rgba(42, 24, 52, .86) 74%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%); } #mast { margin-left: 3vw; }
-    #start h1 { font-size: min(30vw, 22vh); line-height: .8; } #start h1 br { display: inline; } #start { font-size: 20px; }
-    #play { font-size: 40px; } .touch #start > div:last-child { width: 100%; } .touch .doors { display: grid; grid-template-columns: 1.7fr 1fr; } .touch .doors .action { justify-self: stretch; padding: 0 10px; min-height: 76px; } .touch #start .doors { margin: 0 4px; }
-    .touch #again { font-size: 34px; } .touch #end .doors { width: 100%; }
-  }
+    :where(body:not(.touch)) #start { background: linear-gradient(transparent 52%, rgba(42, 24, 52, .86) 74%), linear-gradient(rgba(42, 24, 52, .5), transparent 46%); } :where(body:not(.touch)) #mast { margin-left: 3vw; }
+    :where(body:not(.touch)) #start h1 { font-size: min(30vw, 22vh); line-height: .8; } :where(body:not(.touch)) #start h1 br { display: inline; } :where(body:not(.touch)) #start { font-size: 20px; }
+    :where(body:not(.touch)) #play { font-size: 40px; }
+
+ }
   /* The result on a tall phone: the buttons stay down where the thumb is. */
-  @media (orientation: portrait) {
-    .touch #start .head button { position: static; width: 48px; height: 48px; background: rgba(250, 247, 253, .15); } .touch #start .head svg { width: 30px; height: 30px; }      /* beside the heading, clear of the title */
-    .touch #end { display: flex; flex-direction: column; padding-bottom: calc(var(--low) + 16px); } .touch #haul { align-self: flex-start; } .touch #end .doors { margin-top: auto; } .touch #end header { padding-top: calc(var(--top) + 6.5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #rest h1 { font-size: min(21vw, 15vh, 120px); } .touch #again { white-space: nowrap; }
-    .touch #end-title { font-size: min(27vw, 150px); } .touch #end.safe #end-title { font-size: min(23vw, 130px); } .touch #end-score { font-size: 72px; } .touch #end .result { align-content: start; margin: 18px 0; } .touch #haul { margin-bottom: 20px; } .touch #end dl { width: 100%; justify-content: space-between; } .touch #end dt { font-size: 17px; }
-  }
+
   /* Short phones: the same, a size smaller. */
   @media (max-height: 740px) and (orientation: portrait) {
-    .touch #end { font-size: 17px; } .touch #end header { padding-top: calc(var(--top) + 5vh); } .touch #end.safe header { padding-top: calc(var(--top) + 66px); } .touch #end-title { font-size: min(21vw, 100px); } .touch #end.safe #end-title { font-size: 17vw; white-space: nowrap; } .touch #end .result { margin: 12px 0 14px; } .touch #haul { height: 46px; margin-bottom: 16px; } .touch #end-score { font-size: 60px; } .touch #end-text { margin: 10px 0 14px; }
-    #lesson-card { bottom: var(--low); } #lesson h2 { font-size: min(9vw, 34px); } #lesson { font-size: 17px; } #lesson #art { width: 116px; } #lesson:not(.tilt, .drag) #art { width: 92px; }
-    #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } #settings h1 { font-size: 52px; } #settings .stack { gap: 11px; } #tilt-part { gap: 9px; } legend { font-size: 19px; margin-bottom: 6px; }
-    #settings .action { min-height: 52px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } #steer-with span { min-height: 52px; } #levels label { height: 50px; } .ends { font-size: 16px; margin-top: 3px !important; } #meter { margin: 2px 0; }
-  }
-  @media (max-height: 700px) and (orientation: portrait) { .touch #end-text { margin-bottom: 4px; } .touch #end.safe header { padding-top: calc(var(--top) + 58px); } }
+
+    :where(body:not(.touch)) #lesson-card { bottom: var(--low); } :where(body:not(.touch)) #lesson h2 { font-size: min(9vw, 34px); } :where(body:not(.touch)) #lesson { font-size: 17px; } :where(body:not(.touch)) #lesson #art { width: 116px; } :where(body:not(.touch)) #lesson:not(.tilt, .drag) #art { width: 92px; }
+    :where(body:not(.touch)) #settings { font-size: 17px; gap: 12px; padding-top: calc(var(--top) + 8px); } :where(body:not(.touch)) #settings h1 { font-size: 52px; } :where(body:not(.touch)) #settings .stack { gap: 11px; } :where(body:not(.touch)) #tilt-part { gap: 9px; } :where(body:not(.touch)) legend { font-size: 19px; margin-bottom: 6px; }
+    :where(body:not(.touch)) #settings .action { min-height: 52px; font-size: 22px; } :where(body:not(.touch)) #settings .action:not(.quiet) { min-height: 58px; font-size: 30px; } :where(body:not(.touch)) #steer-with span { min-height: 52px; } :where(body:not(.touch)) #levels label { height: 50px; } :where(body:not(.touch)) .ends { font-size: 16px; margin-top: 3px !important; } :where(body:not(.touch)) #meter { margin: 2px 0; }
+ }
+
   /* The smallest phones. */
-  @media (max-height: 600px) and (orientation: portrait) {
-    .touch #start { font-size: 17px; } .touch #end { font-size: 16px; padding-bottom: calc(var(--low) + 4px); } .touch #end.buried header { padding-top: var(--top); } .touch #end-text { margin: 8px 0 10px; } .touch #end .result { margin: 10px 0 12px; gap: 10px; } .touch #end-score { font-size: 50px; }
-    .touch #end dl { flex-wrap: nowrap; gap: 8px; } .touch #end dt { font-size: 15px; } .touch #end dd { font-size: 25px; } .touch #end .doors { gap: 10px; } .touch #end .doors .action { min-height: 58px; } .touch #again { font-size: 28px; } .touch #end .doors .quiet { font-size: 21px; } .touch #haul { height: 42px; margin-bottom: 12px; } .touch #end.safe #end-text { margin: 8px 0 2px; }
-  }
+
   /* A phone on its side: everything in two columns. */
   @media (max-height: 480px) and (orientation: landscape) {
-    #end { padding-block: 14px; } #end-title { font-size: min(72px, 16vh); } #haul { height: 46px; margin-bottom: 14px; } .touch #start h1 br { display: none; } .touch #end .doors { display: flex; } .touch #end .doors .action { min-height: 54px; padding: 0 26px; font-size: 24px; } .touch #end .doors #again { font-size: 28px; }
-    .touch #way { left: calc(var(--left) + 150px); right: calc(var(--right) + 250px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 76px); } .touch #chase { top: 110%; }
-    #note { top: calc(var(--top) + 84px); right: calc(50% + 92px); margin: 0; } .touch #points { top: 43%; } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
-    .touch #start { padding-inline: calc(var(--left) + 14px) calc(var(--right) + 14px); } .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
-    .sheet h1, #settings h1 { font-size: 64px; } #settings { gap: 6px; font-size: 17px; } #settings h1 { font-size: 52px; } #settings .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; } #tilt-part { grid-row: span 2; gap: 8px; } .settings-end { align-self: end; }
-    #settings .action { min-height: 54px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 62px; font-size: 30px; } #levels label { height: 50px; } legend { font-size: 19px; margin-bottom: 6px; } .ends { font-size: 16px; margin-top: 2px !important; }
-  }
+    :where(body:not(.touch)) #end { padding-block: 14px; } :where(body:not(.touch)) #end-title { font-size: min(72px, 16vh); } :where(body:not(.touch)) #haul { height: 46px; margin-bottom: 14px; }
+
+    :where(body:not(.touch)) #note { top: calc(var(--top) + 84px); right: calc(50% + 92px); margin: 0; } :where(body:not(.touch)) #lesson-card { bottom: var(--low); margin: 0; right: 54%; } :where(body:not(.touch)) #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } :where(body:not(.touch)) #lesson h2 { font-size: 32px; } :where(body:not(.touch)) #steps { left: calc(var(--left) + 150px); }
+     :where(body:not(.touch)) .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } :where(body:not(.touch)) #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
+    :where(body:not(.touch)) .sheet h1, :where(body:not(.touch)) #settings h1 { font-size: 64px; } :where(body:not(.touch)) #settings { gap: 6px; font-size: 17px; } :where(body:not(.touch)) #settings h1 { font-size: 52px; } :where(body:not(.touch)) #settings .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; } :where(body:not(.touch)) #tilt-part { grid-row: span 2; gap: 8px; } :where(body:not(.touch)) .settings-end { align-self: end; }
+    :where(body:not(.touch)) #settings .action { min-height: 54px; font-size: 22px; } :where(body:not(.touch)) #settings .action:not(.quiet) { min-height: 62px; font-size: 30px; } :where(body:not(.touch)) #levels label { height: 50px; } :where(body:not(.touch)) legend { font-size: 19px; margin-bottom: 6px; } :where(body:not(.touch)) .ends { font-size: 16px; margin-top: 2px !important; }
+ }
   /* A tablet, or a phone in a large frame, on its side: the numbers in one row at the top, as on a phone, and Settings in two columns. */
-  @media (min-height: 481px) and (orientation: landscape) {
-    .touch #way { left: calc(var(--left) + 170px); right: calc(var(--right) + 330px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 80px); } .touch #chase { top: 105%; }
-    .touch #note { top: calc(var(--top) + 130px); right: calc(50% + 120px); margin: 0; } .touch #steps { left: calc(var(--left) + 170px); } .touch #settings { align-content: center; gap: 30px; padding-inline: max(28px, calc(50vw - 430px), var(--left)) max(28px, calc(50vw - 430px), var(--right)); } .touch #settings .stack { align-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 22px 44px; width: 100%; max-width: 900px; } .touch #tilt-part { grid-column: 2; grid-row: 1 / span 2; } .touch #picture { grid-column: 2; grid-row: 3; align-self: start; min-height: 66px; } .touch .settings-end { grid-column: 1; grid-row: 3; align-self: start; }
-  }
-  @media (max-height: 560px) { #start { font-size: 18px; } #start h1 { font-size: 30vh; } #start p { margin-bottom: 12px; } #play { font-size: 30px; padding: 11px 36px 12px; } #start .how { margin-top: 12px; font-size: 16px; } }
+
+  @media (max-height: 560px) { :where(body:not(.touch)) #start { font-size: 18px; } :where(body:not(.touch)) #start h1 { font-size: 30vh; } :where(body:not(.touch)) #start p { margin-bottom: 12px; } :where(body:not(.touch)) #play { font-size: 30px; padding: 11px 36px 12px; } :where(body:not(.touch)) #start .how { margin-top: 12px; font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) { #curtain { transition: none; } .sheet { animation: none; } #trace.a { animation-name: fade-a; } #trace.b { animation-name: fade-b; } }
   /* ---------- Locker ---------- */
   /* The panel and the rider share the screen: #stage is the part left free, and the camera fits the rider into it. */
@@ -304,7 +233,7 @@
     padding: calc(var(--top) + 6px) max(20px, env(safe-area-inset-right)) calc(var(--low) + 10px) max(20px, env(safe-area-inset-left)); background: linear-gradient(rgba(42, 24, 52, .62), transparent 24%), none; }
   #locker[hidden] { display: none; }
   #locker header { display: grid; justify-items: start; gap: 12px; pointer-events: none; }
-  #locker h1 { margin: 0 0 0 -.03em; font: italic 800 min(19vw, 84px)/.85 var(--face); letter-spacing: -.03em; }
+  #locker h1 { margin: 0 0 0 -.03em; font: italic 800 min(19vw, 84px)/.85 var(--face); letter-spacing: -.005em; }
   /* A price tag, the shape of every number that is about coins. */
   #purse { display: flex; align-items: center; gap: 9px; height: 42px; margin-left: 5px; padding: 0 18px 0 14px; position: relative; isolation: isolate; } #purse::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); background: rgba(42, 24, 52, .72); box-shadow: inset 5px 0 0 #ffc53d; }
   #purse .coin { width: 26px; height: 26px; } #purse b { font: italic 800 28px/1 var(--face); font-variant-numeric: lining-nums tabular-nums; }
@@ -319,29 +248,30 @@
   #pegs .far i { filter: saturate(.75) brightness(.72); } #pegs label:hover i { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
   #pegs input:checked + i { transform: skewX(-10deg) translateY(-8px) scale(1.06); box-shadow: 0 0 0 3px #fff, 0 10px 22px rgba(20, 8, 28, .55); filter: none; }
   #pegs span { display: block; margin: 5px -4px 0; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; color: #ffd257; } #pegs .mine span { color: #fff; } #pegs .on span { color: #fff; } #pegs .on span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; transform: skewX(-10deg); background: var(--ember); } #pegs .far span { color: rgba(255, 255, 255, .78); }
-  #tag { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 14px; padding-bottom: 12px; } #tag h2 { margin: 0; font: italic 800 40px/1 var(--face); letter-spacing: -.015em; } #tag p { margin: 0; text-align: right; }
+  #tag { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 14px; padding-bottom: 12px; } #tag h2 { margin: 0; font: italic 800 40px/1 var(--face); } #tag p { margin: 0; text-align: right; }
   #tag .track { position: absolute; left: 2px; right: 2px; bottom: 0; height: 6px; transform: skewX(-24deg); background: rgba(255, 255, 255, .2); opacity: 0; } #tag.short .track { opacity: 1; } #saved { display: block; height: 100%; transform-origin: left; background: #ffc53d; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
   #locker .doors { display: grid; grid-template-columns: 1.9fr 1fr; gap: 14px; margin: 0 5px; } #locker .action { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 68px; padding: 0 10px; justify-self: stretch; }
   #deal { font-size: 32px; } #deal b { font: inherit; font-variant-numeric: lining-nums; } #deal .coin { width: 30px; height: 30px; margin-left: 4px; } #deal .tick { display: none; width: 28px; height: 28px; } #deal .tick path { fill: none; stroke: #2fd3c7; stroke-width: 5; }
   #deal.own .coin, #deal.own b, #deal.worn .coin, #deal.worn b { display: none; } #deal.worn .tick { display: block; }
-  #deal.worn { background: rgba(47, 211, 199, .14); box-shadow: inset 0 0 0 2px rgba(47, 211, 199, .7); cursor: default; } #deal.poor { background: rgba(250, 247, 253, .1); color: rgba(255, 255, 255, .8); } #deal.poor .coin { opacity: .75; }
+  /* Nothing to press: no edge, so it lies flat. */
+  #deal:is(.worn, .poor) { box-shadow: none; transform: skewX(-10deg) translateY(4px); filter: none; cursor: default; } #deal.worn { background: rgba(47, 211, 199, .22); } #deal.poor { background: rgba(250, 247, 253, .12); color: rgba(255, 255, 255, .8); } #deal.poor .coin { opacity: .75; }
   #locker .hint { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 0; font-size: 16px; }
   #kinds input:focus-visible + span, #pegs input:focus-visible + i { outline: 3px solid #fff; outline-offset: 5px; }
   /* Wide: the panel on the left, the rider on the right. */
   @media (orientation: landscape) {
-    #locker { grid-template: auto minmax(0, 1fr) / clamp(330px, 42vw, 540px) minmax(0, 1fr); column-gap: 20px; padding: max(5.5vh, var(--top)) max(20px, env(safe-area-inset-right)) max(5.5vh, var(--low)) max(6vw, env(safe-area-inset-left)); background: linear-gradient(97deg, rgba(42, 24, 52, .94), rgba(42, 24, 52, .8) 34%, rgba(42, 24, 52, .3) 56%, transparent 68%); }
-    #locker header { gap: clamp(12px, 2.4vh, 24px); } #locker h1 { font-size: clamp(56px, 17vh, 150px); } #purse { height: clamp(36px, 6.4vh, 60px); } #purse b { font-size: clamp(24px, 4.2vh, 40px); } #purse .coin { width: clamp(24px, 4vh, 38px); height: clamp(24px, 4vh, 38px); } #stage { grid-area: 1 / 2 / 3 / 3; margin: 0; } #rack::before { content: none; } #rack { align-self: end; gap: clamp(8px, 2.4vh, 20px); }
-    #pegs i { height: clamp(44px, 12vh, 96px); } #pegs span { font-size: clamp(14px, 2.1vh, 18px); } #tag h2 { font-size: clamp(32px, 6vh, 54px); } #locker .action { min-height: clamp(50px, 9vh, 72px); }
-  }
-  @media (max-height: 560px) and (orientation: landscape) { #locker header { display: flex; align-items: center; gap: 20px; } #locker h1 { font-size: 56px; } #locker { font-size: 17px; } #purse { height: 36px; } #purse b { font-size: 24px; } #kinds span { min-height: 40px; font-size: 21px; } #pegs { margin-top: 8px; } #deal { font-size: 26px; } #locker .quiet { font-size: 21px; } #locker .hint { display: none; } #tag { padding-bottom: 10px; } }
-  @media (max-height: 740px) and (orientation: portrait) { #locker .mute { display: none; } #locker header { display: flex; align-items: center; gap: 12px; } #locker h1 { font-size: 54px; } #purse { height: 36px; padding: 0 13px 0 12px; gap: 7px; } #purse b { font-size: 23px; } #purse .coin { width: 22px; height: 22px; } #kinds span { min-height: 42px; } #rack { gap: 10px; } }
-  @media (max-height: 620px) and (orientation: portrait) { #pegs { gap: 5px; } #pegs i { height: 50px; } #tag h2 { font-size: 32px; } #locker { font-size: 17px; } #locker .action { min-height: 56px; } #deal { font-size: 28px; } #locker h1 { font-size: 46px; } }
+    :where(body:not(.touch)) #locker { grid-template: auto minmax(0, 1fr) / clamp(330px, 42vw, 540px) minmax(0, 1fr); column-gap: 20px; padding: max(5.5vh, var(--top)) max(20px, env(safe-area-inset-right)) max(5.5vh, var(--low)) max(6vw, env(safe-area-inset-left)); background: linear-gradient(97deg, rgba(42, 24, 52, .94), rgba(42, 24, 52, .8) 34%, rgba(42, 24, 52, .3) 56%, transparent 68%); }
+    :where(body:not(.touch)) #locker header { gap: clamp(12px, 2.4vh, 24px); } :where(body:not(.touch)) #locker h1 { font-size: clamp(56px, 17vh, 150px); } :where(body:not(.touch)) #purse { height: clamp(36px, 6.4vh, 60px); } :where(body:not(.touch)) #purse b { font-size: clamp(24px, 4.2vh, 40px); } :where(body:not(.touch)) #purse .coin { width: clamp(24px, 4vh, 38px); height: clamp(24px, 4vh, 38px); } :where(body:not(.touch)) #stage { grid-area: 1 / 2 / 3 / 3; margin: 0; } :where(body:not(.touch)) #rack::before { content: none; } :where(body:not(.touch)) #rack { align-self: end; gap: clamp(8px, 2.4vh, 20px); }
+    :where(body:not(.touch)) #pegs i { height: clamp(44px, 12vh, 96px); } :where(body:not(.touch)) #pegs span { font-size: clamp(14px, 2.1vh, 18px); } :where(body:not(.touch)) #tag h2 { font-size: clamp(32px, 6vh, 54px); } :where(body:not(.touch)) #locker .action { min-height: clamp(50px, 9vh, 72px); }
+ }
+  @media (max-height: 560px) and (orientation: landscape) { :where(body:not(.touch)) #locker header { display: flex; align-items: center; gap: 20px; } :where(body:not(.touch)) #locker h1 { font-size: 56px; } :where(body:not(.touch)) #locker { font-size: 17px; } :where(body:not(.touch)) #purse { height: 36px; } :where(body:not(.touch)) #purse b { font-size: 24px; } :where(body:not(.touch)) #kinds span { min-height: 40px; font-size: 21px; } :where(body:not(.touch)) #pegs { margin-top: 8px; } :where(body:not(.touch)) #deal { font-size: 26px; } :where(body:not(.touch)) #locker .quiet { font-size: 21px; } :where(body:not(.touch)) #locker .hint { display: none; } :where(body:not(.touch)) #tag { padding-bottom: 10px; } }
+  @media (max-height: 740px) and (orientation: portrait) { :where(body:not(.touch)) #locker .mute { display: none; } :where(body:not(.touch)) #locker header { display: flex; align-items: center; gap: 12px; } :where(body:not(.touch)) #locker h1 { font-size: 54px; } :where(body:not(.touch)) #purse { height: 36px; padding: 0 13px 0 12px; gap: 7px; } :where(body:not(.touch)) #purse b { font-size: 23px; } :where(body:not(.touch)) #purse .coin { width: 22px; height: 22px; } :where(body:not(.touch)) #kinds span { min-height: 42px; } :where(body:not(.touch)) #rack { gap: 10px; } }
+  @media (max-height: 620px) and (orientation: portrait) { :where(body:not(.touch)) #pegs { gap: 5px; } :where(body:not(.touch)) #pegs i { height: 50px; } :where(body:not(.touch)) #tag h2 { font-size: 32px; } :where(body:not(.touch)) #locker { font-size: 17px; } :where(body:not(.touch)) #locker .action { min-height: 56px; } :where(body:not(.touch)) #deal { font-size: 28px; } :where(body:not(.touch)) #locker h1 { font-size: 46px; } }
   @media (prefers-reduced-motion: reduce) { #locker { animation: none; } #pegs i, #saved { transition: none; } }
-  @media (orientation: portrait) { #locker .mute { top: var(--top); right: var(--right); bottom: auto; } }
+  @media (orientation: portrait) { :where(body:not(.touch)) #locker .mute { top: var(--top); right: var(--right); bottom: auto; } }
   /* Its door on the start screen shows what is in the wallet. */
   #open-locker { display: flex; align-items: center; justify-content: center; gap: 16px; } #open-locker span { display: flex; align-items: center; gap: 7px; } #open-locker .coin { width: 25px; height: 25px; } #open-locker b { font: inherit; color: #ffd257; font-variant-numeric: lining-nums; }
-  .touch #open-locker { gap: 12px; }
-  @media (max-width: 760px) and (orientation: portrait) { .touch #start .doors { grid-template-columns: 1.5fr 1fr; gap: 12px; } .touch #open-locker { flex-direction: column; gap: 4px; font-size: 22px; } #open-locker .coin { width: 21px; height: 21px; } }
+
+  @media (max-width: 760px) and (orientation: portrait) { :where(body:not(.touch)) #open-locker .coin { width: 21px; height: 21px; } }
 
   /* ---------- Missions ---------- */
   /* Slanted strips that fill up with what is done. The same on the start and the result screen. */
@@ -354,7 +284,7 @@
   #end-missions .mission::before { background: linear-gradient(90deg, rgba(47, 211, 199, .5) calc(var(--share) * 100%), transparent 0), linear-gradient(90deg, #4a2a5c, var(--plum)); } #end.safe #end-missions .mission::before { background: linear-gradient(90deg, rgba(47, 211, 199, .42) calc(var(--share) * 100%), transparent 0), rgba(250, 247, 253, .13); }
   .mission.done { animation: paid-row .5s cubic-bezier(.2, .8, .3, 1); } @keyframes paid-row { 30% { filter: brightness(1.5); transform: translateX(6px); } }
   #start .head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px 4px; } #start h2 { margin: 0 auto 0 0; font: 700 20px/1.2 var(--face); }
-  #start .missions { width: min(430px, 88vw); margin-bottom: 24px; } .touch #start p { display: none; }
+  #start .missions { width: min(430px, 88vw); margin-bottom: 24px; }
   #end-missions { align-self: start; margin-bottom: 26px; } #end-text { text-wrap: balance; }
   /* Settings is an icon next to the speaker. Only phones have it. */
   .gear { position: absolute; top: var(--top); right: calc(var(--right) + 70px); width: 58px; height: 58px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; transform: skewX(-10deg); background: rgba(42, 24, 52, .55); pointer-events: auto; touch-action: manipulation; cursor: pointer; }
@@ -368,26 +298,26 @@
   #toast.a { animation: toast-a 2.8s both; } #toast.b { animation: toast-b 2.8s both; }
   @keyframes toast-a { 0% { opacity: 0; visibility: visible; transform: translateX(-60px); } 9%, 88% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: hidden; transform: translateX(-24px); } }
   @keyframes toast-b { 0% { opacity: 0; visibility: visible; transform: translateX(-60px); } 9%, 88% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: hidden; transform: translateX(-24px); } }
-  @media (max-height: 820px) and (orientation: landscape) { .mission { --height: 32px; font-size: 17px; } #start .missions { margin-bottom: 18px; } #start .head { margin-bottom: 6px; } #start p { margin-bottom: 14px; } }
-  @media (max-width: 760px) { #toast { left: 16px; height: 44px; padding: 0 15px 0 14px; font-size: 18px; gap: 8px; } #toast b { font-size: 22px; } }
-  @media (orientation: portrait) { #start p { display: none; } .touch #end.safe #end-title { font-size: min(18.5vw, 130px); white-space: nowrap; } .touch #end .to-menu { white-space: nowrap; font-size: min(24px, 5.6vw); padding: 0 min(20px, 1vw); } .touch #toast { left: var(--left); top: calc(var(--top) + 214px); } .touch #start .missions { width: auto; margin: 0 4px 16px 0; } .touch #start .head { margin-bottom: 9px; } .touch #end-missions { margin-bottom: 18px; } }
-  @media (max-width: 400px) { .mission { font-size: min(17px, 4.5vw); gap: 7px; padding: 0 10px 0 14px; } .mission b { font-size: 18px; } .mission .pays { min-width: 44px; } #toast { gap: 6px; padding: 0 12px 0 13px; height: 40px; font-size: min(17px, 4.2vw); } #toast b { font-size: 20px; } #toast .tick, #toast .coin { width: 20px; height: 20px; } }
-  @media (max-width: 340px) { .mission { font-size: 13.5px; gap: 5px; padding: 0 9px 0 12px; } .mission .tick { width: 15px; height: 15px; } .mission .pays { min-width: 40px; gap: 4px; } .mission .coin { width: 15px; height: 15px; } #toast { font-size: 13.5px; } }
-  @media (max-height: 740px) and (orientation: portrait) { .mission { --height: 31px; } .missions { gap: 5px; } .touch #start .missions { margin-bottom: 12px; } .touch #start .doors .action { min-height: 66px; } .touch #start .head button { width: 44px; height: 44px; } .touch #end-line { display: none !important; } .touch #end-missions { margin-bottom: 12px; }
-    .touch #end .mute, .touch #end .gear { width: 46px; height: 46px; } .touch #end .gear { right: calc(var(--right) + 55px); } .touch #end .result { margin: 9px 0 11px; } .touch #end-score { font-size: 54px; } .touch #end.safe header { padding-top: calc(var(--top) + 50px); } }
-  @media (max-height: 700px) and (orientation: portrait) { .mission { --height: 28px; } .touch #end.safe #end-text { display: none; } .touch #end.safe .result { margin-top: 20px; } .touch #end.buried #end-text { margin-top: 6px; } .touch #end .doors .action { min-height: 62px; } .touch #haul { margin-bottom: 12px; } }
-  @media (max-width: 340px) and (orientation: portrait) { .touch #end.buried #end-title { font-size: 56px; } }
+  @media (max-height: 820px) and (orientation: landscape) { :where(body:not(.touch)) .mission { --height: 32px; font-size: 17px; } :where(body:not(.touch)) #start .missions { margin-bottom: 18px; } :where(body:not(.touch)) #start .head { margin-bottom: 6px; } :where(body:not(.touch)) #start p { margin-bottom: 14px; } }
+  @media (max-width: 760px) { :where(body:not(.touch)) #toast { left: 16px; height: 44px; padding: 0 15px 0 14px; font-size: 18px; gap: 8px; } :where(body:not(.touch)) #toast b { font-size: 22px; } }
+  @media (orientation: portrait) { :where(body:not(.touch)) #start p { display: none; } }
+  @media (max-width: 400px) { :where(body:not(.touch)) .mission { font-size: min(17px, 4.5vw); gap: 7px; padding: 0 10px 0 14px; } :where(body:not(.touch)) .mission b { font-size: 18px; } :where(body:not(.touch)) .mission .pays { min-width: 44px; } :where(body:not(.touch)) #toast { gap: 6px; padding: 0 12px 0 13px; height: 40px; font-size: min(17px, 4.2vw); } :where(body:not(.touch)) #toast b { font-size: 20px; } :where(body:not(.touch)) #toast .tick, :where(body:not(.touch)) #toast .coin { width: 20px; height: 20px; } }
+  @media (max-width: 340px) { :where(body:not(.touch)) .mission { font-size: 13.5px; gap: 5px; padding: 0 9px 0 12px; } :where(body:not(.touch)) .mission .tick { width: 15px; height: 15px; } :where(body:not(.touch)) .mission .pays { min-width: 40px; gap: 4px; } :where(body:not(.touch)) .mission .coin { width: 15px; height: 15px; } :where(body:not(.touch)) #toast { font-size: 13.5px; } }
+  @media (max-height: 740px) and (orientation: portrait) { :where(body:not(.touch)) .mission { --height: 31px; } :where(body:not(.touch)) .missions { gap: 5px; }
+ }
+  @media (max-height: 700px) and (orientation: portrait) { :where(body:not(.touch)) .mission { --height: 28px; } }
+
   /* Wide: the missions stand to the right of the coins and the buttons. */
-  @media (orientation: landscape) { #end { grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; } #end > :not(.mute, .gear) { grid-column: 1 / -1; } #end > :is(#haul, .doors, .hint) { grid-column: 1; } #end > #end-missions { grid-column: 2; grid-row: span 2; margin-bottom: 0; } #end-title { white-space: nowrap; } #end .doors { gap: 12px; } }
-  @media (max-width: 960px) and (orientation: landscape) { #end { column-gap: 22px; } #end #end-text { max-width: none; } #haul em, #haul-n + span { display: none; } #end .doors .action { padding-inline: 20px !important; } .mission { padding-right: 9px; } }
-  @media (max-width: 760px) and (orientation: landscape) { #end { padding-inline: max(20px, calc(env(safe-area-inset-left) + 8px)) max(14px, calc(env(safe-area-inset-right) + 6px)); column-gap: 14px; } .touch #start .doors { display: flex; } .touch #start .doors .action { min-height: 54px; padding: 0 30px; } .mission { font-size: 15px; gap: 6px; } .mission .pays { min-width: 42px; } .mission .tick { width: 15px; height: 15px; } .mission .coin { width: 16px; height: 16px; } }
-  @media (max-height: 400px) { #start h1 { font-size: 25vh; } .touch #start h2 { display: none; } #start .missions { margin-bottom: 11px; } }
+  @media (orientation: landscape) { :where(body:not(.touch)) #end { grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; } :where(body:not(.touch)) #end > :not(.mute, .gear) { grid-column: 1 / -1; } :where(body:not(.touch)) #end > :is(#haul, .doors, .hint) { grid-column: 1; } :where(body:not(.touch)) #end > #end-missions { grid-column: 2; grid-row: span 2; margin-bottom: 0; } :where(body:not(.touch)) #end-title { white-space: nowrap; } :where(body:not(.touch)) #end .doors { gap: 12px; } }
+  @media (max-width: 960px) and (orientation: landscape) { :where(body:not(.touch)) #end { column-gap: 22px; } :where(body:not(.touch)) #end #end-text { max-width: none; } :where(body:not(.touch)) #haul em, :where(body:not(.touch)) #haul-n + span { display: none; } :where(body:not(.touch)) #end .doors .action { padding-inline: 20px !important; } :where(body:not(.touch)) .mission { padding-right: 9px; } }
+  @media (max-width: 760px) and (orientation: landscape) { :where(body:not(.touch)) #end { padding-inline: max(20px, calc(env(safe-area-inset-left) + 8px)) max(14px, calc(env(safe-area-inset-right) + 6px)); column-gap: 14px; } :where(body:not(.touch)) .mission { font-size: 15px; gap: 6px; } :where(body:not(.touch)) .mission .pays { min-width: 42px; } :where(body:not(.touch)) .mission .tick { width: 15px; height: 15px; } :where(body:not(.touch)) .mission .coin { width: 16px; height: 16px; } }
+  @media (max-height: 400px) { :where(body:not(.touch)) #start h1 { font-size: 25vh; } :where(body:not(.touch)) #start .missions { margin-bottom: 11px; } }
   /* The buttons get a row of their own here. The :not(#haul) only gives that rule enough weight. */
-  @media (max-height: 340px) { #end-text { display: none; } #end .result { margin: 12px 0 10px; gap: 6px 24px; } #end-score { font-size: 48px; } #end-title { font-size: 44px; } .touch #end .doors .action { min-height: 48px; padding-inline: 14px !important; font-size: 20px; } .touch #end .doors #again { font-size: 24px; } #haul { height: 40px; } .gear, .mute { width: 48px; height: 48px; } .gear { right: calc(var(--right) + 58px); } #haul i, #haul-n ~ b, #haul-n ~ span { display: none !important; } #end > #end-missions { grid-row: auto; margin-bottom: 10px; } #end > .doors:not(#haul) { grid-column: 1 / -1; } }
-  @media (max-height: 560px) { .mission { --height: 28px; font-size: 16px; } .missions { gap: 5px; } .mission b { font-size: 18px; } #start p { display: none; } #start .head { margin-bottom: 4px; } #start h2 { font-size: 18px; } #start .missions { width: min(360px, 60vw); margin-bottom: 13px; } #toast { top: 30%; height: 42px; font-size: 18px; } }
-  @media (max-height: 340px) { #toast { height: 38px; font-size: 16px; } #toast b { font-size: 20px; } }
-  @media (max-height: 620px) and (min-height: 561px) and (orientation: landscape) { #end-title { font-size: 76px; } #end .result { margin: 10px 0 12px; } }
-  @media (max-height: 590px) and (orientation: landscape) { #end-line { display: none !important; } }
+  @media (max-height: 340px) { :where(body:not(.touch)) #end-text { display: none; } :where(body:not(.touch)) #end .result { margin: 12px 0 10px; gap: 6px 24px; } :where(body:not(.touch)) #end-score { font-size: 48px; } :where(body:not(.touch)) #end-title { font-size: 44px; } :where(body:not(.touch)) #haul { height: 40px; } :where(body:not(.touch)) .gear, :where(body:not(.touch)) .mute { width: 48px; height: 48px; } :where(body:not(.touch)) .gear { right: calc(var(--right) + 58px); } :where(body:not(.touch)) #haul i, :where(body:not(.touch)) #haul-n ~ b, :where(body:not(.touch)) #haul-n ~ span { display: none !important; } :where(body:not(.touch)) #end > #end-missions { grid-row: auto; margin-bottom: 10px; } :where(body:not(.touch)) #end > .doors:not(#haul) { grid-column: 1 / -1; } }
+  @media (max-height: 560px) { :where(body:not(.touch)) .mission { --height: 28px; font-size: 16px; } :where(body:not(.touch)) .missions { gap: 5px; } :where(body:not(.touch)) .mission b { font-size: 18px; } :where(body:not(.touch)) #start p { display: none; } :where(body:not(.touch)) #start .head { margin-bottom: 4px; } :where(body:not(.touch)) #start h2 { font-size: 18px; } :where(body:not(.touch)) #start .missions { width: min(360px, 60vw); margin-bottom: 13px; } :where(body:not(.touch)) #toast { top: 30%; height: 42px; font-size: 18px; } }
+  @media (max-height: 340px) { :where(body:not(.touch)) #toast { height: 38px; font-size: 16px; } :where(body:not(.touch)) #toast b { font-size: 20px; } }
+  @media (max-height: 620px) and (min-height: 561px) and (orientation: landscape) { :where(body:not(.touch)) #end-title { font-size: 76px; } :where(body:not(.touch)) #end .result { margin: 10px 0 12px; } }
+  @media (max-height: 590px) and (orientation: landscape) { :where(body:not(.touch)) #end #end-line { display: none; } }
   @media (prefers-reduced-motion: reduce) { .mission.done { animation: none; } #toast.a { animation-name: fade-toast-a; } #toast.b { animation-name: fade-toast-b; } }
   @keyframes fade-toast-a { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } } @keyframes fade-toast-b { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
   /* ---------- Settings: music and sound ---------- */
@@ -399,11 +329,11 @@
   body:not(.touch) :is(#steer-with, #tilt-part) { display: none; }
   body:not(.touch) :is(#start, #end)[inert] { visibility: hidden; }      /* the mountain shows behind Settings, as in Pause */
   body:not(.touch) #settings { background: linear-gradient(100deg, rgba(42, 24, 52, .95), rgba(42, 24, 52, .82) 60%, rgba(42, 24, 52, .5)); align-content: center; gap: 34px; padding-inline: max(24px, calc(50vw - 430px)); } body:not(.touch) #settings h1 { font-size: clamp(64px, 15vmin, 150px); } body:not(.touch) #settings .stack { grid-template-columns: minmax(0, 1fr); max-width: 560px; gap: 30px; } body:not(.touch) .settings-end { justify-self: start; } body:not(.touch) .settings-end .action { flex: none; padding-inline: 26px; } body:not(.touch) #settings-done { padding-inline: 46px; }
-  @media (max-width: 420px), (max-height: 480px) { #audio .pair { gap: 10px; } #audio span { min-height: 52px; padding: 0 11px 0 14px; font-size: 23px; } #audio i { width: 46px; height: 24px; } #audio i::after { width: 18px; height: 16px; } #audio input:checked + span i::after { transform: translateX(20px); } }
-  @media (max-height: 600px) and (orientation: portrait), (max-height: 440px) and (orientation: landscape) { .touch #steer-note:not(.why), .touch #audio legend { display: none; } .touch #settings .stack { row-gap: 9px; } }
-  @media (max-width: 660px) and (orientation: landscape), (max-width: 340px) { #audio span { gap: 6px; padding: 0 8px 0 10px; font-size: 20px; } #audio i { width: 36px; } #audio input:checked + span i::after { transform: translateX(10px); } }
-  @media (max-width: 760px) and (max-height: 440px) { .touch #tilt-part { grid-row: span 3; } .touch #level-part { grid-template-columns: 1fr; } .touch #level-part p { display: none; } }
-  @media (max-height: 340px) { #settings h1 { font-size: 36px; } .touch #steer-with span, .touch #audio span { min-height: 44px; } #settings .action:not(.quiet) { min-height: 48px; font-size: 25px; } .touch #rest .stack { margin-top: 34px; } }
+  @media (max-width: 420px), (max-height: 480px) { :where(body:not(.touch)) #audio .pair { gap: 10px; } :where(body:not(.touch)) #audio span { min-height: 52px; padding: 0 11px 0 14px; font-size: 23px; } :where(body:not(.touch)) #audio i { width: 46px; height: 24px; } :where(body:not(.touch)) #audio i::after { width: 18px; height: 16px; } :where(body:not(.touch)) #audio input:checked + span i::after { transform: translateX(20px); } }
+
+  @media (max-width: 660px) and (orientation: landscape), (max-width: 340px) { :where(body:not(.touch)) #audio span { gap: 6px; padding: 0 8px 0 10px; font-size: 20px; } :where(body:not(.touch)) #audio i { width: 36px; } :where(body:not(.touch)) #audio input:checked + span i::after { transform: translateX(10px); } }
+
+  @media (max-height: 340px) { :where(body:not(.touch)) #settings h1 { font-size: 36px; } :where(body:not(.touch)) #settings .action:not(.quiet) { min-height: 48px; font-size: 25px; } }
   @media (prefers-reduced-motion: reduce) { #audio i, #audio i::after { transition: none; } }
   /* ---------- Settings: graphics ---------- */
   #picture div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -412,68 +342,63 @@
   /* A computer: music and graphics side by side when there is little height. */
   @media (max-height: 700px) { body:not(.touch) #settings { gap: 22px; } body:not(.touch) #settings .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; gap: 24px 34px; } body:not(.touch) .settings-end { grid-column: 1; } body:not(.touch) #audio span, body:not(.touch) #picture span { min-height: 54px; font-size: 23px; } body:not(.touch) #audio span { padding: 0 11px 0 14px; } body:not(.touch) :is(#audio p, #picture-note) { font-size: 17px; text-wrap: balance; } }
   /* A phone: one row with its name in front, and no second heading for the switches. */
-  .touch #audio legend, .touch #picture-note { display: none; } .touch #picture { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; } .touch #picture legend { float: left; margin: 0; } .touch #picture span { min-height: 48px; font-size: 22px; } .touch #picture div { gap: 7px; }
+
   /* A notch takes its room from the gaps, and from the drawing of the slope on the result screen. */
-  .touch #end > * { flex: none; } #end.tight #end-line { display: none !important; }
-  @media (orientation: portrait) { .touch #end.tight .result { margin: 12px 0; } .touch #end.tight #haul, .touch #end.tight #end-missions { margin-bottom: 12px; } }
-  @media (max-height: 370px) and (orientation: landscape) { .touch #settings { gap: 2px; } }
-  @media (orientation: portrait) { .touch #settings .stack { gap: clamp(9px, calc(1.7vh - (var(--top) + var(--low) - 32px) * .13), 26px); } .touch #steer-note { min-height: 0; } }
-  @media (max-height: 815px) and (orientation: portrait) { .touch #steer-note:not(.why) { display: none; } .touch #picture span { min-height: 44px; } .touch #level-part p { font-size: 15px; } .touch #settings .stack { gap: 10px; } }
-  @media (max-height: 480px) and (orientation: landscape) { .touch #settings .stack { grid-template-rows: auto auto 1fr; } .touch .settings-end { grid-column: 1; grid-row: 3; } .touch #tilt-part { grid-column: 2; grid-row: 1 / span 2; } .touch #picture { grid-column: 2; grid-row: 3; align-self: end; min-height: 62px; } }
-  @media (max-height: 480px) and (orientation: landscape) { .touch #toast { top: calc(var(--top) + 142px); } } @media (max-width: 620px) and (orientation: landscape) { .touch #chase { font-size: 18px; left: 56%; } } @media (max-width: 760px) and (orientation: landscape) { .touch #points { left: 50%; right: auto; margin-left: 42px; justify-items: start; } .touch #points .pop { font-size: 15px; } .touch #points .pop b { font-size: 26px; } .touch #toast { height: 36px; font-size: 15px; } .touch #toast b { font-size: 18px; } }      /* below the warning */
+  #end.tight #end-line { display: none; }
+
+          /* below the warning */
   /* A phone in a frame that never passes the tilt on, as on CrazyGames: two things to set, so they are larger and the mountain shows behind them. */
-  .no-tilt :is(#start, #end)[inert] { visibility: hidden; } .no-tilt #settings { background: linear-gradient(100deg, rgba(42, 24, 52, .95), rgba(42, 24, 52, .82) 60%, rgba(42, 24, 52, .5)); }
-  .touch.no-tilt #settings .stack { gap: 26px; } .touch.no-tilt #audio legend { display: block; } .touch.no-tilt #picture { display: block; min-height: 0; } .touch.no-tilt #picture legend { float: none; margin-bottom: 8px; } .touch.no-tilt :is(#audio, #picture) span { min-height: 58px; } .touch.no-tilt #picture div { gap: 10px; }
-  @media (orientation: landscape) { .touch.no-tilt #settings { align-content: center; gap: clamp(8px, 5vh, 30px); } .touch.no-tilt #settings .stack { align-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: clamp(14px, 6vh, 32px) 34px; } .touch.no-tilt #picture { grid-column: 2; grid-row: 1; align-self: start; } .touch.no-tilt .settings-end { grid-column: 1; grid-row: 2; } }
+
   /* Without tilt there is nothing to calibrate, and the reason needs the room. */
-  .touch #settings:has(#steer-note.why) :is(#meter, #level-part) { display: none; } @media (max-width: 760px) and (orientation: landscape) { .touch #steer-note.why { font-size: 14px; line-height: 1.15; } }
-  @media (max-height: 600px) and (orientation: portrait) { .touch #level-part { grid-template-columns: 1fr; } .touch #level-part p { display: none; } .touch #levels label { height: 42px; } .touch #settings { gap: 8px; } .touch #settings .stack { gap: 8px; } }
-  @media (max-height: 340px) { .touch #meter { display: none; } .touch #levels label { height: 40px; } .touch #recalibrate { min-height: 44px; } }
+
   /* A large wallet takes the room of its labels, so the missions beside it are never cut. */
-  #haul.long em { display: none; } @media (max-width: 960px) and (orientation: landscape) { #haul.long span { display: none; } } @media (max-width: 760px) and (orientation: landscape) { #haul span { display: none; } }
-  @media (min-width: 961px) { #haul.full #haul-n + span { display: none; } }
+  #haul.long em { display: none; } @media (max-width: 960px) and (orientation: landscape) { :where(body:not(.touch)) #haul.long span { display: none; } } @media (max-width: 760px) and (orientation: landscape) { :where(body:not(.touch)) #haul span { display: none; } }
+  @media (min-width: 961px) { :where(body:not(.touch)) #haul.full #haul-n + span { display: none; } }
   /* ---------- Daily run and laps ---------- */
   /* Which ride this is, beside the name of the zone. */
   #lap { padding: 2px 9px 3px; font: italic 800 17px/1.1 var(--face); font-variant-numeric: lining-nums; white-space: nowrap; color: var(--plum); background: #fff; transform: skewX(-10deg); } #lap.daily { background: #ffc53d; } #lap:empty { display: none; }
-  @media (max-width: 760px) { #lap { padding: 1px 7px 2px; font-size: 14px; } }
+  @media (max-width: 760px) { :where(body:not(.touch)) #lap { padding: 1px 7px 2px; font-size: 14px; } }
   .flame { flex: none; width: 24px; height: 24px; } .flame path { fill: var(--ember); } .flame .core { fill: #ffe394; }
   #daily { display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; } #daily-note { font: 600 18px/1 var(--face); font-variant-numeric: lining-nums; color: #8ff0e8; } #daily.rode #daily-note { color: #fff; }
   #streak { display: none; align-items: center; gap: 5px; } #daily.streak #streak { display: flex; } #streak b { font: inherit; font-size: 24px; color: #ffb27a; font-variant-numeric: lining-nums; }
   #daily:not(.rode) .flame path { fill: none; stroke: #ffb27a; stroke-width: 2.6; } #daily:not(.rode) .flame .core { display: none; }      /* only an outline until you have ridden today */
   .bests { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; } #end-streak { display: flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; } #end-streak[hidden] { display: none; } #end-streak .flame { width: 20px; height: 20px; }
-  #over { display: flex; align-items: center; justify-content: center; padding-inline: 15px; } #over[hidden] { display: none; } #over svg { width: 32px; height: 32px; } #over .turn { fill: none; stroke: currentColor; stroke-width: 3.4; } #over .tip { fill: currentColor; }
+  /* The best score so far gets a flag instead of a line of text. */
+  #end.record #end-best { display: inline-block; margin-top: 8px; padding: 5px 13px 6px; font: italic 800 22px/1 var(--face); color: var(--plum); background: #ffc53d; transform: skewX(-10deg); animation: flag .5s .9s cubic-bezier(.2, .8, .3, 1.3) both; }
+  @keyframes flag { from { opacity: 0; transform: skewX(-10deg) scale(1.9) rotate(-7deg); } 60% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #end.record #end-best { animation: none; } }
+  #over span { display: none; }
+  #over { display: flex; align-items: center; justify-content: center; padding-inline: 15px; } #over[hidden] { display: none; } #over svg { width: 32px; height: 32px; }
   @media (orientation: portrait) {
-    #start .doors { flex-wrap: wrap; } .touch #start .doors { display: grid; grid-template-columns: 1.5fr 1fr; } .touch #start .doors .action { justify-self: stretch; }
-    .touch #daily { grid-column: 1 / -1; order: -1; justify-content: flex-start; } .touch #start .doors #daily { min-height: 54px; padding: 0 18px; } .touch #daily-note { margin-left: auto; }
-    .touch #end .doors:has(#over:not([hidden])) { grid-template-columns: 1fr auto auto; gap: 12px; } .touch #end .doors #over { padding: 0 14px; } .touch #end #over:not([hidden]) + .to-menu { white-space: normal; width: min-content; padding: 0 18px; font-size: 21px; }
-  }
-  @media (min-width: 761px) and (orientation: portrait) { .touch #speed, .touch #tally { top: calc(var(--top) + 122px); } }      /* a tablet: the line above is taller */
-  @media (min-width: 761px) and (max-width: 900px) { #score-n { font-size: 54px; } }
-  @media (max-width: 960px) and (orientation: landscape) { #daily, #open-locker { padding-inline: 18px !important; gap: 11px; } }
-  @media (max-width: 760px) and (orientation: landscape) { #start .doors { gap: 11px; } .touch #start .doors #play { padding-inline: 24px; } #daily, #open-locker { padding-inline: 13px !important; gap: 9px; } #zone { white-space: nowrap; } .touch #end #over:not([hidden]) + .to-menu { white-space: normal; width: min-content; padding-inline: 16px !important; font-size: 20px; } }
-  @media (max-width: 620px) and (orientation: landscape) { #daily-note { display: none; } #zone, #lap { font-size: 13.5px; } #here { gap: 6px; } .touch #score-n { font-size: 38px; } }
-  @media (max-height: 560px) { #score-n { font-size: 46px; } #daily-note { font-size: 17px; } }
-  @media (max-height: 340px) { #end-streak { display: none !important; } }
-  @media (max-height: 740px) and (orientation: portrait) { .touch #start .doors { gap: 9px 12px; } .touch #start .doors #daily { min-height: 44px; } .touch #start .doors .action:not(#daily) { min-height: 62px; } }
-  @media (max-width: 340px) { .touch #start .doors #daily { gap: 9px; padding: 0 12px; font-size: 20px; } #daily-note { font-size: 16px; } #streak b { font-size: 20px; } .touch #score-n { font-size: 40px; } }
+    :where(body:not(.touch)) #start .doors { flex-wrap: wrap; }
+
+ }
+        /* a tablet: the line above is taller */
+  @media (min-width: 761px) and (max-width: 900px) { :where(body:not(.touch)) #score-n { font-size: 54px; } }
+  @media (max-width: 960px) and (orientation: landscape) { :where(body:not(.touch)) #daily, :where(body:not(.touch)) #open-locker { padding-inline: 18px !important; gap: 11px; } }
+  @media (max-width: 760px) and (orientation: landscape) { :where(body:not(.touch)) #start .doors { gap: 11px; } :where(body:not(.touch)) #daily, :where(body:not(.touch)) #open-locker { padding-inline: 13px !important; gap: 9px; } :where(body:not(.touch)) #zone { white-space: nowrap; } }
+  @media (max-width: 620px) and (orientation: landscape) { :where(body:not(.touch)) #daily-note { display: none; } :where(body:not(.touch)) #zone, :where(body:not(.touch)) #lap { font-size: 13.5px; } :where(body:not(.touch)) #here { gap: 6px; } }
+  @media (max-height: 560px) { :where(body:not(.touch)) #score-n { font-size: 46px; } :where(body:not(.touch)) #daily-note { font-size: 17px; } }
+  @media (max-height: 340px) { :where(body:not(.touch)) #end-streak { display: none !important; } }
+
+  @media (max-width: 340px) { :where(body:not(.touch)) #daily-note { font-size: 16px; } :where(body:not(.touch)) #streak b { font-size: 20px; } }
   /* ---------- Dig out ---------- */
   /* Under the snow: the light comes from above. All the buttons are the same, whether you go on or not. */
   #offer { outline: none; z-index: 3; background: radial-gradient(ellipse 90% 46% at 62% 0, rgba(196, 178, 224, .5), transparent), linear-gradient(#5b4380, #3a2450 38%, var(--plum) 72%); } #offer[hidden] { display: none; }
   #roof { position: absolute; left: 0; top: 0; width: 100%; height: clamp(34px, 9vh, 92px); }
   #offer h1 { animation: dig .6s .05s cubic-bezier(.2, .8, .3, 1) both; } @keyframes dig { from { opacity: 0; transform: translateY(.5em); } }
   #offer h1 { padding-bottom: .16em; } #offer-text { max-width: 30em; text-wrap: pretty; } #offer-line { display: block; width: 100%; margin: 18px 0 14px; overflow: visible; }
-  #offer-cost { font-variant-numeric: lining-nums tabular-nums; } #offer-cost, #offer-note { margin-top: 8px !important; }
-  .touch #offer { padding-top: calc(var(--top) + 84px); }      /* clear of the speaker button */ #offer-note:empty { display: none; } #offer-note { color: #ffd257; font-weight: 600; }
+  #offer-cost { font-variant-numeric: lining-nums tabular-nums; } #offer-cost, #offer-note { margin-top: 8px; }
+        /* clear of the speaker button */ #offer-note:empty { display: none; } #offer-note { color: #ffd257; font-weight: 600; }
   #choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } #choices .action { display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; } #choices [hidden] { display: none; }
   #choices span { display: flex; align-items: center; gap: 7px; } #choices .coin { width: .95em; height: .95em; transform: skewX(10deg); } #choices b { font: inherit; font-variant-numeric: lining-nums; }
   body:not(.touch) #offer { align-content: center; gap: 30px; padding-inline: max(24px, calc(50vw - 430px)); } body:not(.touch) #offer h1 { font-size: clamp(84px, 19vmin, 190px); } body:not(.touch) #offer-line { max-width: 680px; }
-  body:not(.touch) #choices, .touch #choices { justify-content: start; } #offer .hint { font-size: 18px; opacity: .82; }
+  body:not(.touch) #choices { justify-content: start; } #offer .hint { font-size: 18px; opacity: .82; }
   body:not(.touch) #choices { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; width: max-content; max-width: 100%; } body:not(.touch) #choices .action { min-height: 60px; padding: 0 30px; font-size: 28px; }
   @media (max-width: 900px) { body:not(.touch) #choices .action { padding: 0 12px; font-size: min(28px, 3.5vw); gap: 10px; } }
-  @media (max-height: 560px) { body:not(.touch) #offer { gap: 18px; padding-top: 44px; } body:not(.touch) #offer h1 { font-size: 72px; } #offer-line { display: none; } }
-  @media (max-height: 740px) and (orientation: portrait) { #offer { font-size: 18px; } #choices { gap: 11px; } .touch #choices .action { min-height: 62px; font-size: 31px; } .touch #offer { gap: 14px; } #offer:has(#offer-note:not(:empty)) #offer-line { display: none; } }
-  @media (max-height: 600px) and (orientation: portrait) { .touch #offer { gap: 14px; padding-top: calc(var(--top) + 62px); font-size: 17px; } .touch #offer h1 { font-size: 64px; } .touch #choices .action { min-height: 54px; font-size: 28px; } }
-  @media (max-height: 700px) and (orientation: landscape) { .touch #offer { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 36px; padding-top: calc(var(--top) + 30px); font-size: min(19px, 5.2vh); } .touch #offer .stack { margin-top: 34px; } .touch #choices { gap: 10px; } .touch #choices .action { min-height: 58px; font-size: 28px; } }
+  @media (max-height: 560px) { body:not(.touch) #offer { gap: 18px; padding-top: 44px; } body:not(.touch) #offer h1 { font-size: 72px; } :where(body:not(.touch)) #offer-line { display: none; } }
+  @media (max-height: 740px) and (orientation: portrait) { :where(body:not(.touch)) #offer { font-size: 18px; } :where(body:not(.touch)) #choices { gap: 11px; } :where(body:not(.touch)) #offer:has(#offer-note:not(:empty)) #offer-line { display: none; } }
+
   @media (prefers-reduced-motion: reduce) { #offer h1 { animation: none; } }
   /* While an ad loads. The ad itself appears on top of this. */
   #ad-wait { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; gap: 16px; color: #fff; background: var(--plum); font: italic 800 34px/1 var(--face); } #ad-wait[hidden] { display: none; } #ad-wait p { margin: 0; }
@@ -489,7 +414,8 @@
   #loading .done path { stroke-width: 11; }
   #load-rider { position: absolute; left: 0; top: 30%; width: 26px; height: 26px; margin: -13px; box-sizing: border-box; border: 6px solid #fff; border-radius: 50%; background: var(--ember); box-shadow: 0 0 0 3px var(--plum); }
   #load-text { position: absolute; left: max(clamp(24px, 4.7vw, 76px), env(safe-area-inset-left)); bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px)); }
-  #load-text b { display: block; font: italic 800 clamp(72px, 15vmin, 150px)/.85 var(--face); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; }
+  #load-text b { display: block; font: italic 800 clamp(72px, 15vmin, 150px)/.85 var(--face); letter-spacing: -.005em; font-variant-numeric: tabular-nums lining-nums; }
   #load-text p { margin: 12px 0 0 .2em; }
   .ready #loading { opacity: 0; visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { #loading { transition: none; } }
+}

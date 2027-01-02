@@ -16,7 +16,8 @@ import './ship.js';
 import { BOARD_EDGE, BOARD_HALF, bonesByName, figure, fill, leaner, poseFigure, shadow, spinner, spots, underglow } from './figure.js';
 import { dust } from './dust.js';
 import { boardPaint, glow, stepLooks, suitPaint } from './looks.js';
-import { bankMissions, drawMissions, missions, resetMissions, showMissions, stepMissions, useMissions } from './missions.js';
+import { bankMissions, drawMissions, missions, resetMissions, restMissions, showMissions, stepMissions, useMissions } from './missions.js';
+import { countUp } from './result.js';
 import { closeLocker, drawDoor, locker, lockerKey, openLocker, stepLocker, useLocker } from './locker.js';
 import { FLIGHT, WARNING, course, resumeCourse, setCourse, stepCourse } from './course.js';
 import { dateOf, drawDaily, inARow, recordDaily, today, useDaily } from './daily.js';
@@ -785,13 +786,13 @@ function showPoints(points, label, double) {     // three popups take turns, the
 }
 const last_ = new Float64Array(16).fill(NaN);
 const changed = (i, v) => last_[i] !== v && ((last_[i] = v), true);
-const hud = { score: $('score-n'), combo: $('combo'), comboN: $('combo-n'), comboLeft: $('combo-left'), speed: $('speed'), speedN: $('speed-n'), speedBar: $('speed-bar'), zone: $('zone'), chase: $('chase'),
+const hud = { score: $('score-n'), tally: $('tally'), combo: $('combo'), comboN: $('combo-n'), comboLeft: $('combo-left'), speed: $('speed'), speedN: $('speed-n'), speedBar: $('speed-bar'), zone: $('zone'), chase: $('chase'),
   flash: $('flash'), hurt: $('hurt'), powder: $('powder'), keys: $('keys') };
 function drawHud(dt) {
   const d = clamp(-figure.position.z, 0, RUN_END), a = avalanche, h = hud;
   feel.flash = Math.max(0, feel.flash - dt / 0.28); feel.hurt = Math.max(0, feel.hurt - dt / 0.6);
   if (changed(0, Math.round(lineX(d))) | changed(1, a.d > 0 ? Math.round(lineX(a.d)) : 0)) moveLine(d, a.d);
-  if (changed(2, run.score)) h.score.textContent = number(run.score);
+  if (changed(2, run.score)) { h.score.textContent = number(run.score); h.tally.classList.toggle('long', run.score > 99999); }
   const active = run.combo > 0 ? 1 : 0, left = Math.ceil(run.combo / COMBO_STEPS * 48);
   if (changed(3, active)) { h.comboN.textContent = active ? '×2' : '×1'; h.combo.classList.toggle('on', active === 1); }
   if (changed(4, left)) h.comboLeft.style.transform = `scaleX(${left / 48})`;
@@ -830,26 +831,27 @@ function keepScore() {
   run.old ??= kept.old;
   return { ...kept, old: run.old };
 }
-const zoneAt = d => { const z = zoneMix(d); return z.t > 0.5 ? z.bi : z.ai; }, where = d => `${run.lap > 1 ? `in lap ${run.lap}, ` : ''}${PLACES[zoneAt(d)]}, ${number(metersRidden(d))} m down`;
+const zoneAt = d => { const z = zoneMix(d); return z.t > 0.5 ? z.bi : z.ai; }, where = d => `${run.lap > 1 ? `in lap ${run.lap}, ` : ''}${PLACES[zoneAt(d)]}, ${number(metersRidden(d))}\u00a0m down`;
 function showEnd() {
   const buried = run.how === 'buried', d = buried ? run.caught.d : RUN_END, lap = run.lap;
   run.phase = 'over'; settlePace(); stayAwake(false); runOver();
   const mine = keepScore();                      // the daily run has a best score of its own
   write($('again'), buried ? 'Try again' : 'Next lap'); $('over').hidden = buried;
   write($('end-hint'), buried ? 'Or press Space or R' : 'Space for the next lap, R to start over');
-  $('end').className = 'scrolls ' + (buried ? 'buried' : 'safe');
+  const better = run.score > mine.old && run.score > 0;
+  $('end').className = `scrolls ${buried ? 'buried' : 'safe'}${better ? ' record' : ''}`;
   write($('end-title'), buried ? 'Buried' : lap > 1 ? `Lap ${lap} done` : 'You made it');
   const daily = run.day ? `Daily run, ${dateOf(run.day)}. ` : '';
   write($('end-text'), buried ? `${daily}The avalanche caught you ${where(d)}.${daily || lap > 1 ? '' : ` ${phone.active ? 'Swipe down' : 'Tuck'} to pull away from it.`}`
     : `${daily || `All ${number(RUN_METERS)} m, down to the ship’s bridge. `}The next avalanche is faster, and more bombs fall.`);
-  write($('end-score'), number(run.score));
-  const better = run.score > mine.old && run.score > 0;
-  write($('end-best'), run.day ? better ? 'Your best today' : `Today’s best is ${number(mine.best)}` : better ? 'Your best score yet' : `Your best is ${number(mine.best)}`);
+  write($('end-score'), number(run.score)); $('end-score').style.setProperty('--signs', number(run.score).length);
+  write($('end-best'), better ? run.day ? 'Best today' : 'New best' : `${run.day ? 'Today’s' : 'Your'} best is ${number(mine.best)}`);
   $('end-streak').hidden = !run.day; if (run.day) { write($('end-streak-n'), inARow(mine.streak)); $('end-streak').setAttribute('aria-label', `${inARow(mine.streak)} in a row`); }
   write($('end-speed'), run.fastest.toFixed(0) + ' m/s'); write($('end-near'), String(run.nearMisses)); write($('end-tricks'), String(run.tricks)); write($('end-hits'), String(run.hits));
-  moveEndLine(d, buried ? d : avalanche.d);
   showMissions(); showCoins();
   $('end').hidden = false; $('hud').classList.add('away'); fitEnd();
+  const { score } = run, snow = buried ? d : avalanche.d;
+  countUp(t => { write($('end-score'), number(score * t)); moveEndLine(d * t, snow * t); });
   if (!document.body.classList.contains('touch')) $('again').focus({ preventScroll: true });
 }
 // Where a notch or a small window leaves too little room, the drawing of the slope goes, before anything has to scroll.
@@ -869,20 +871,27 @@ function showMenu() {
   avalanche.d = avalanche.was = -1e4; avalanche.gap = 1e4;
   rider.vel.set(0, 0, 0); rider.speed = 0;
   closeLocker(false); drawDoor(); drawDaily(); drawMissions();
-  menuCamera();
-  record(before); record(after);
   $('start').hidden = false; $('hud').classList.add('away');
+  placeRider(); menuCamera();
+  record(before); record(after);
   if (!document.body.classList.contains('touch')) $('play').focus({ preventScroll: true });
 }
 const menuLook = new THREE.Vector3();
+// On a tall screen the rider stands in the middle of what the title and the missions leave free.
+let standsAt = 0;                                // pixels below the middle of the screen
+function placeRider() { if (!$('start').hidden) standsAt = ($('mast').getBoundingClientRect().bottom + $('start-missions').getBoundingClientRect().top - innerHeight) / 2; }
+addEventListener('resize', placeRider);
 function menuCamera() {
   const sway = calm.matches ? 0 : Math.sin(clock * 0.16), tall = clamp(1.5 - innerWidth / innerHeight, 0, 1);
   // The rider stands right of the middle on a wide screen, and in the middle on a tall one.
-  view.pos.set(rider.pos.x - 1.9 + 1.7 * tall + sway * 0.5, rider.pos.y + 2.0 + 1.7 * tall, rider.pos.z + 4.6 + 3.0 * tall);
-  const short = tall * clamp((780 - innerHeight) / 120, 0, 1);      // and higher on a short phone, above the missions
-  menuLook.set(rider.pos.x - 4.6 + 3.4 * tall + sway * 0.9, rider.pos.y - 0.35 - 1.0 * tall - 0.9 * short, rider.pos.z - 9);
-  view.look.copy(menuLook);
+  view.pos.set(rider.pos.x - 1.9 + 1.7 * tall + sway * 0.5, rider.pos.y + 2.0 + 0.9 * tall, rider.pos.z + 4.6 + 1.5 * tall);
   view.fov = 58 + 6 * tall;
+  menuLook.set(rider.pos.x - 4.6 + 3.4 * tall + sway * 0.9, rider.pos.y - 0.35 - 1.0 * tall, rider.pos.z - 9);
+  if (innerHeight > innerWidth) {
+    const down = Math.atan2(view.pos.y - rider.pos.y - 0.9, view.pos.z - rider.pos.z) - Math.atan(standsAt * 2 / innerHeight * Math.tan(view.fov / DEG / 2));
+    menuLook.y = view.pos.y - Math.tan(down) * (view.pos.z - menuLook.z);
+  }
+  view.look.copy(menuLook);
 }
 const curtain = $('curtain');
 let leaving = false;
@@ -931,7 +940,7 @@ function startPractice() {
 usePhone({
   rider, run, input, reset, leave, dropJump, leaving: () => leaving, settle: settlePace, practice: startPractice, waiting: () => countdown,
   whereNow: () => { const zone = zoneMix(-rider.pos.z); return `${run.day ? 'Daily run, ' : ''}${run.lap > 1 ? `${run.day ? 'lap' : 'Lap'} ${run.lap}, ` : ''}${(zone.t > 0.5 ? zone.b : zone.a).name}, ${number(run.score)} points`; },
-  restLine: () => moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d),
+  restLine: () => { moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d); restMissions(run.practice); },
 });
 useCoins({ rider, run, bombs, normal, emit, any, get share() { return thrown(); }, markAt: FLIGHT - WARNING, clock: () => clock });
 useMissions({ rider, run, avalanche, buzz });

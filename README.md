@@ -36,7 +36,7 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Locker:** spend coins on five more suits and four more boards, from 300 to 2,500 coins. Open it from the start screen, or press L. You can try everything on for free. They change how you look, not how you ride.
 
-**Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens.
+**Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens, and on a phone in Pause too.
 
 **Other keyboards:** steering stays at the same place on every keyboard, and the hints show your letters. On a French one that is Q, D and Z.
 
