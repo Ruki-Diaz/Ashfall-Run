@@ -4,7 +4,8 @@ import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } 
 import { calibrate, listenEarly, motion, startMotion, stepMotion } from './motion.js';
 import { forgetFingers, watchFingers } from './swipe.js';
 import { load, save } from './store.js';
-import { startSound } from './sound.js';
+import { sound, startSound, switchSound } from './sound.js';
+import { music } from './music.js';
 
 const $ = id => document.getElementById(id);
 const SENSE = [0.6, 0.8, 1, 1.25, 1.6];          // tilt sensitivity, 1 is the middle of five
@@ -153,8 +154,8 @@ function stepLesson() {
 const sheets = ['rest', 'settings'];
 function show(name) {                            // one sheet at a time, or none
   for (const s of sheets) $(s).hidden = s !== name;
-  $('hud').inert = !!name;
-  if (name) $(name).querySelector('.first').focus({ preventScroll: true });
+  for (const behind of ['hud', 'start', 'end']) $(behind).inert = !!name;      // Tab and Enter stay on the sheet
+  if (name) [...$(name).querySelectorAll('.first')].find(e => e.checkVisibility()).focus({ preventScroll: true });
 }
 export function pauseRun() {
   if (game.run.phase !== 'ride' || phone.paused || game.leaving() || !document.body.classList.contains('ready')) return;
@@ -202,15 +203,21 @@ export function framePhone(real) {
 }
 
 /* ---------- Settings ---------- */
+// A computer has only the part about sound.
 let cameFrom = '';
-export const closeSettings = () => show(cameFrom);
+export function closeSettings() {
+  show(cameFrom);
+  if (!cameFrom && !phone.active) $(game.run.phase === 'menu' ? 'play' : 'again').focus({ preventScroll: true });      // so Space plays, and does not open this again
+}
 function drawSettings() {
   const tilt = phone.steer === 'tilt', why = WHY[motion.state];
   for (const el of document.getElementsByName('steer')) el.checked = el.value === phone.steer;
   for (const el of document.getElementsByName('sense')) el.checked = +el.value === phone.sense;
+  $('music-on').checked = sound.music; $('sfx-on').checked = sound.sfx;
   $('tilt-part').classList.toggle('off', !tilt);
   for (const el of $('tilt-part').querySelectorAll('input, button')) el.disabled = !tilt;
   $('steer-note').textContent = !tilt && why ? why[1] : tilt ? 'Tilt the phone to steer. Swipe to jump, tuck and spin.' : 'Drag anywhere to steer. Swipe to jump, tuck and spin.';
+  $('steer-note').classList.toggle('why', !tilt && !!why);      // the smallest screens show only this one
   motion.sense = SENSE[phone.sense];
 }
 function openSettings() {
@@ -244,6 +251,7 @@ export function usePhone(hooks) {
   $('skip').addEventListener('click', endLesson);
   for (const b of document.querySelectorAll('.open-settings')) b.addEventListener('click', openSettings);
   $('settings-done').addEventListener('click', closeSettings);
+  for (const which of ['music', 'sfx']) $(which + '-on').addEventListener('change', e => { switchSound(which, e.target.checked); if (which === 'music' && e.target.checked) music.taste(); });
   $('recalibrate').addEventListener('click', async () => {
     if (await useTilt()) { calibrate(); $('meter').animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], 500); }
     drawSettings();

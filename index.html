@@ -52,7 +52,7 @@
   <div id="mast"><h1 id="title">Ashfall <br>Run</h1><div id="slope" aria-hidden="true"></div></div>
   <div>
     <p><span>Ride from the crater to the sea.</span><span>Tuck to stay ahead of the avalanche.</span></p>
-    <div class="head"><h2>Missions</h2><button class="gear open-settings for-touch" type="button" aria-label="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button><button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button></div>
+    <div class="head"><h2>Missions</h2><button class="gear open-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button><button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button></div>
     <ol id="start-missions" class="missions" aria-label="Missions"></ol>
     <div class="doors"><button id="play" class="action" type="button">Play</button><button id="daily" class="action quiet" type="button" title="Daily run (D)"><span class="name">Daily run</span><span id="daily-note"></span><span id="streak"><svg class="flame" viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1.5C18.6 8.4 27 11.6 27 20.2A11 10.8 0 0 1 5 20.2C5 15.6 7.4 12.8 9.6 10.4C10.2 13 11.2 14.4 12.8 15C12 9.6 13.4 4.8 17 1.5Z"/><path class="core" d="M16.4 15.6C17.4 18.6 20.8 20 20.8 23.8A4.8 4.8 0 0 1 11.2 23.8C11.2 21 14.8 19.4 16.4 15.6Z"/></svg><b id="streak-n">0</b></span></button><button id="open-locker" class="action quiet" type="button" title="Locker (L)">Locker<span><svg class="coin" viewBox="0 0 32 32" aria-hidden="true"><use href="#coin"/></svg><b id="door-n">0</b></span></button></div>
     <div class="how for-keys"><span><kbd>A</kbd><kbd>D</kbd>Steer</span><span><kbd>W</kbd>Tuck</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Spin</span><span><kbd>P</kbd>Pause</span><span><kbd>R</kbd>Restart</span></div>
@@ -84,7 +84,7 @@
   <ol id="end-missions" class="missions" aria-label="Missions"></ol>
   <div class="doors"><button id="again" class="action" type="button">Try again</button><button id="over" class="action quiet" type="button" aria-label="Start over from lap 1" title="Start over (R)" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path class="turn" d="M24.6 20A9.5 9.5 0 1 1 22.7 9.3"/><path class="tip" d="M27.6 14.2L26.7 4.3L17.7 13.3Z"/></svg></button><button class="action quiet to-menu" type="button">Main menu</button></div>
   <p id="end-hint" class="hint for-keys"></p>
-  <button class="gear open-settings for-touch" type="button" aria-label="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button>
+  <button class="gear open-settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.6"/><circle class="teeth" cx="16" cy="16" r="12.2"/></svg></button>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>
 <div id="lesson" hidden>
@@ -103,7 +103,7 @@
 <section id="rest" class="sheet scrolls" role="dialog" aria-modal="true" aria-labelledby="rest-title" hidden>
   <div><h1 id="rest-title">Paused</h1><svg id="rest-line" class="line" viewBox="0 0 1000 140" aria-hidden="true"></svg><p id="rest-text"></p></div>
   <div class="stack"><button id="resume" class="action first" type="button">Resume</button>
-    <div class="pair"><button class="action quiet restart" type="button">Restart</button><button class="action quiet open-settings for-touch" type="button">Settings</button><button class="action quiet to-menu" type="button">Main menu</button></div>
+    <div class="pair"><button class="action quiet restart" type="button">Restart</button><button class="action quiet open-settings" type="button">Settings</button><button class="action quiet to-menu" type="button">Main menu</button></div>
     <p class="hint for-keys">Or press P or Esc to go on, R to restart</p></div>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>
 </section>
@@ -120,6 +120,9 @@
       <div id="meter" aria-hidden="true"><b></b><i id="meter-at"><u></u></i></div>
       <div id="level-part"><button id="recalibrate" class="action quiet" type="button">Recalibrate</button><p>Hold the phone the way you play, then tap.</p></div>
     </div>
+    <fieldset id="audio"><legend>Audio</legend>
+      <div class="pair"><label><input class="first" id="music-on" type="checkbox" role="switch"><span>Music<i></i></span></label><label><input id="sfx-on" type="checkbox" role="switch"><span>Sound<i></i></span></label></div>
+      <p class="for-keys">The speaker button, or M, turns everything off. Esc goes back.</p></fieldset>
     <button id="settings-done" class="action" type="button">Done</button>
   </div>
   <button class="mute" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="horn" d="M3 11.5H9L17 4.5V27.5L9 20.5H3Z"/><path class="wave" d="M21 11Q24.5 16 21 21M25.5 6.5Q32 16 25.5 25.5"/><path class="off" d="M21 11L31 21M31 11L21 21"/></svg></button>

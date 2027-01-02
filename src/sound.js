@@ -4,8 +4,10 @@
 import { SPEED_MAX, clamp } from './core.js';
 import { load, save } from './store.js';
 
-const RATE = 44100, VOLUME = 0.6;
-export const sound = { muted: load().muted, ctx: null, ready: {}, mixer: null, master: null, out: null, played: {} };
+const RATE = 44100, VOLUME = 0.6, TUNES = 0.67;      // TUNES: the music, a little below the sounds that tell you something
+const kept = load();
+// muted: the speaker button, for everything. music and sfx: the two switches in Settings.
+export const sound = { muted: kept.muted, music: kept.music, sfx: kept.sfx, ctx: null, ready: {}, mixer: null, effects: null, tunes: null, master: null, out: null, played: {} };
 const noiseOf = (ctx, seconds, soft = 0) => {     // soft 0 is a bright hiss, 1 a dull one
   const buffer = ctx.createBuffer(1, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate), d = buffer.getChannelData(0);
   for (let i = 0, low = 0; i < d.length; i++) { const white = Math.random() * 2 - 1; low += (white - low) * 0.06; d[i] = white * (1 - soft) + low * 4 * soft; }
@@ -81,7 +83,7 @@ for (const name in RECIPES) try { cook(name).catch(() => {}); } catch { /* no so
 // loud 0 to 1, pan -1 left to 1 right, pitch 1 as made.
 export function play(name, loud = 1, pan = 0, pitch = 1) {
   const { ctx } = sound, buffer = sound.ready[name];
-  if (!ctx || ctx.state !== 'running' || sound.muted || !buffer || loud < 0.02) return;
+  if (!ctx || ctx.state !== 'running' || sound.muted || !sound.sfx || !buffer || loud < 0.02) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
   s.buffer = buffer; s.playbackRate.value = pitch; g.gain.value = LEVEL[name] * Math.min(loud, 1); p.pan.value = clamp(pan, -1, 1);
   s.connect(g).connect(p).connect(sound.mixer);
@@ -137,13 +139,14 @@ export function startSound() {
   try {
     const ctx = new AudioContext({ latencyHint: 'interactive' }), limit = ctx.createDynamicsCompressor();
     sound.master = ctx.createGain(); sound.master.gain.value = sound.muted ? 0 : VOLUME;
-    sound.mixer = ctx.createGain();
+    sound.mixer = ctx.createGain(); sound.effects = ctx.createGain(); sound.effects.gain.value = +sound.sfx;
+    sound.tunes = ctx.createGain(); sound.tunes.gain.value = sound.music ? TUNES : 0; sound.tunes.connect(sound.master);      // the music goes past the limiter, so a blast never pushes it down
     limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.16;     // many sounds at once never distort
     // The last step rounds off anything that would be too loud, so the sound can never crackle.
     const half = ctx.createGain(), round = sound.out = ctx.createWaveShaper();
     half.gain.value = 0.5;
     round.curve = Float32Array.from({ length: 2049 }, (_, i) => { const v = (i - 1024) / 512, a = Math.abs(v); return Math.sign(v) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); });
-    sound.mixer.connect(limit).connect(sound.master).connect(half).connect(round).connect(ctx.destination);
+    sound.mixer.connect(limit).connect(sound.effects).connect(sound.master).connect(half).connect(round).connect(ctx.destination);
     loops = makeLoops(ctx, sound.mixer);
     sound.ctx = ctx;
     resume();
@@ -158,12 +161,22 @@ function drawMute() {
   document.body.classList.toggle('muted', sound.muted);
   for (const b of buttons) { b.setAttribute('aria-pressed', sound.muted); b.title = sound.muted ? 'Sound is off (M)' : 'Sound is on (M)'; }
 }
+function mute(on) {
+  sound.muted = on; save({ muted: on }); drawMute();
+  if (sound.ctx) { resume(); sound.master.gain.setTargetAtTime(on ? 0 : VOLUME, sound.ctx.currentTime, 0.02); }
+}
 export function toggleMute() {
-  sound.muted = !sound.muted; save({ muted: sound.muted }); drawMute();
-  if (!sound.ctx) return;
-  resume();
-  sound.master.gain.setTargetAtTime(sound.muted ? 0 : VOLUME, sound.ctx.currentTime, 0.02);
+  mute(!sound.muted);
   if (!sound.muted) play('count', 0.7);          // you hear at once that it is back
+}
+// The switches in Settings: 'music' or 'sfx'. Switching one on also ends the mute, or nothing would happen.
+export function switchSound(which, on) {
+  sound[which] = on; save({ [which]: on });
+  startSound();
+  if (on && sound.muted) mute(false);
+  const [bus, full] = which === 'music' ? [sound.tunes, TUNES] : [sound.effects, 1];
+  if (sound.ctx) bus.gain.setTargetAtTime(on ? full : 0, sound.ctx.currentTime, 0.03);
+  if (on && which === 'sfx') play('coin');
 }
 for (const b of buttons) {
   b.addEventListener('mousedown', e => e.preventDefault());      // keeps Space for jumping after a click

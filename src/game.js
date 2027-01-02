@@ -23,6 +23,7 @@ import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dro
 import { motion } from './motion.js';
 import { load, save } from './store.js';
 import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
+import { music, stepMusic } from './music.js';
 
 let warmUp = false;
 /* ---------- Rider ---------- */
@@ -1092,14 +1093,15 @@ function tick() {
   stepFeel();
   stepCamera(CAM_SMOOTH);
 }
-// What the wind, the board and the avalanche sound like right now.
+// What the wind, the board, the avalanche and the music sound like right now.
 const ride = {};
 function listen(now) {
   const r = rider, zone = zoneMix(-r.pos.z);
   ride.on = run.phase === 'ride' && !phone.paused && phone.back <= 0; ride.buried = run.phase === 'ending' && run.how === 'buried';
   ride.speed = countdown > 0 ? 0 : r.speed; ride.air = !r.grounded; ride.zone = zone.t > 0.5 ? zone.bi : zone.ai; ride.gap = avalanche.gap;
   ride.edge = Math.min(Math.abs(pose.lean) / LEAN_MAX, 1); ride.skid = Math.min(Math.abs(r.slip) / 8, 1); ride.brake = input.brake && r.speed > SPEED_MIN + 0.5; ride.slow = feel.slow > 0;
-  hear(now, ride);
+  ride.mode = phone.paused || phone.back > 0 ? 'off' : ride.buried ? 'under' : run.phase !== 'ride' ? 'calm' : countdown > 0 ? 'wait' : 'ride';
+  hear(now, ride); stepMusic(ride);
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1157,7 +1159,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, hear, playSound, pauseRun, leave, startPractice, stepPhone,
+  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;

@@ -23,7 +23,7 @@ export function load() {                         // only values the game can use
   // The daily run: the day it was last ridden, the best score of that day and the days in a row up to it.
   const d = s.daily && typeof s.daily === 'object' ? s.daily : {}, day = whole(d.day, 1, 1e5, 0);
   return { daily: { day, best: day ? whole(d.best, 0, 1e9, 0) : 0, streak: day ? whole(d.streak, 1, day, 1) : 0 }, missions, past: [...new Set(list(s.past))].filter(id => GOALS.some(g => g.id === id)).slice(-10), finished: whole(s.finished, 0, 1e6, 0),
-    best: whole(s.best, 0, 1e9, 0), steer: s.steer === 'touch' ? 'touch' : 'tilt', sense: whole(s.sense, 0, 4, 2), taught: s.taught === true, muted: s.muted === true,
+    best: whole(s.best, 0, 1e9, 0), steer: s.steer === 'touch' ? 'touch' : 'tilt', sense: whole(s.sense, 0, 4, 2), taught: s.taught === true, muted: s.muted === true, music: s.music !== false, sfx: s.sfx !== false,      // both are on until they are switched off
     coins: whole(s.coins, 0, 1e9, 0), owned, suit: worn(SUITS, s.suit), board: worn(BOARDS, s.board) };
 }
 export function save(changes) {

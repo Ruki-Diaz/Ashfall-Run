@@ -180,12 +180,42 @@ After the bridge, **Next lap** starts at the crater again, on the same mountain.
 - **Starting:** the Play tap switches the sound on, before an iPhone asks for motion access. After a call or a switch to another app, the next touch brings it back. It is silent while paused or hidden.
 - **Mute:** a speaker button in the shape of the pause button, or M. On a phone it is on every screen except the ride itself, where a thumb could hit it by accident, and the Locker on phones under 740 px high, where the wallet needs the room. The choice is remembered.
 
+## Music
+
+Made in code, without audio files. 120 beats a minute, always in or around D minor, so any zone can follow any other.
+
+| Where | Chords, one bar each | Lead | Mood |
+|---|---|---|---|
+| Lava field | Dm, Dm, Bb, C | Plucked saw wave | Restless |
+| Dead forest | Gm, Dm, Gm, A | Wooden keys with a long echo, snare half as often | Few notes, eerie |
+| Ice cave | Bbmaj7, Am7, Bbmaj7, Cadd9 | Glass bells, glassy chords, hardly any snare | Drops of light |
+| Harbor village | F, C, Dm, Bb | Marimba, off the beat | Warm |
+| Ship deck | Bb, C, Dm, F | Broad horn, bass in octaves | Head up, the last stretch |
+| Menus, Locker and results | Bbmaj7, Fsus2, Am7, Cadd9 | A few wooden keys, no drums | Calm |
+
+- **Tune:** eight bars per zone, 16 s. A new zone begins with the next bar, so at most 2 s later, with a soft cymbal.
+- **The avalanche sets the intensity,** from 0 at 100 m to 1 at 12 m. It rises within about 1 s and lets go within about 3 s. Above 0.18, 0.42 and 0.70 the next level begins:
+
+| Level | Drums | Bass | More |
+|---|---|---|---|
+| 0 | Kick twice a bar, soft hat | Few notes | |
+| 1 | Kick on every beat, snare | More notes | |
+| 2 | Hat twice as often, a short roll every four bars | Galloping | Short strings |
+| 3 | Full, with deep drums | 16th notes | Strings in 16ths that rub against the chord |
+
+- **Brighter too:** filters on chords and lead open with the intensity, so the change is gradual and not only in steps.
+- **3, 2, 1:** one chord and a bass that grows. GO is the first beat.
+- **Slow motion** makes it dull for that moment. **Buried:** it sinks under the snow, and the calm music follows behind the result.
+- **When it plays:** only after the first tap or key that starts something. It stops in Pause, while 3, 2, 1 counts you back in, and when the page is hidden. After a pause it goes on from the start of the bar.
+- **Louder too:** at full intensity the chords play at 2 times their normal level, the lead at 2.2, the strings at 4 (from a quiet start), the bass at 1.5 and the drums at 1.35. Without this the roar drowned the music exactly when it matters.
+- **Loudness, measured at 30 m/s and weighted like the ear:** far from the avalanche about 7 to 9 dB below wind and board, between 60 and 15 m at most 4 dB below everything else, at 5 m about 4 to 5 dB below the roar. Coins, near misses and blasts stay at least 5 dB above its loudest notes in the range where you hear them. It does not go through the limiter of the other sounds, so a blast never pushes it down.
+
 ## Screens
 
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
-- **Pause:** Resume, Restart and Main menu, and on a phone also Settings. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, and on a computer when another window or tab comes to the front. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
+- **Pause:** Resume, Restart, Settings and Main menu. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, and on a computer when another window or tab comes to the front. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
 - **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
-- **Settings (phone):** Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause.
+- **Settings:** two switches, Music and Sound. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Daily run says "New today" or today's best, and shows the streak next to a flame, which is only an outline until you have ridden today. Locker shows the coins you have. On a tall screen the Daily button has a row of its own above the other two.
@@ -209,7 +239,8 @@ After the bridge, **Next lap** starts at the crater again, on the same mountain.
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap, or try again | Space or Enter on the result screen. R starts over from lap 1 | Buttons on the result screen |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
-| Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
+| All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
+| Music or sounds alone | Settings: the gear, or its button in Pause | The same |
 | Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
 
 ### Phone rules
@@ -233,13 +264,14 @@ After the bridge, **Next lap** starts at the crater again, on the same mountain.
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, the day of the last daily run with its best score and the streak, steering choice, tilt sensitivity, mute and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three. Days are stored as a whole number, the days since 1970 by the local calendar. A day, best or streak that cannot be right counts as never ridden.
+- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, the day of the last daily run with its best score and the streak, steering choice, tilt sensitivity, mute, the Music and Sound switches and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three. Days are stored as a whole number, the days since 1970 by the local calendar. A day, best or streak that cannot be right counts as never ridden.
 - **Chance:** `src/course.js` decides where bombs and daily coins go, with its own generator (Mulberry32). Its seed is the day and the lap, or a random number on a normal run. Sparks, snow and sound keep `Math.random()`, so how much is drawn never changes the game.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
 - Downloaded assets are CC0 only and listed in CREDITS.md. Everything else is built in code.
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
 - **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
+- **Music:** `src/music.js`. 12 instruments and 10 chords are worked out once after loading, hall included (11 MB of memory). During a run a small player only strikes them, 0.2 s ahead of time, so a late picture never makes the beat stumble. It does nothing while the music is off.
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, coins, popups and 72 track chunks are fixed pools that get reused.
 - **Looks** are numbers in `src/looks.js`: colors and a pattern, painted per pixel by the shaders in `src/figure.js`. There are no extra models, pictures or draw calls, and a change of look compiles nothing.
@@ -273,7 +305,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 2 | Locker with a live 3D preview: suits and boards as colors and patterns | Suits 0, 300, 600, 1000, 1500, 2500. Boards 0, 400, 800, 1400, 2200 | Done |
 | 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of 28, 100 to 250 coins each | Done |
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap: avalanche 4 points faster, bombs 0.25 times more | Done |
-| 5 | Music made in code that follows the avalanche and the zone | Separate Music and Sound switches | |
+| 5 | Music made in code that follows the avalanche and the zone | 120 beats a minute, 6 moods, 4 levels. Separate Music and Sound switches | Done |
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | |
 | 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Text 11 px or more. Auto lowers under 40 fps | |
 | 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames` | |
@@ -302,7 +334,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | A faster avalanche makes laps harder (step 4) | A simulated rider who jumps and spins without a break holds 38 m/s in every zone, scores about 41,800 and ends 459 m ahead of the avalanche. A careful one scores about 2,700 | Done: with 4 points more in every lap it catches that rider in lap 6 to 8 |
 | The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | Done: in the daily run, bombs fall at places set by the seed, and all hazards have their own generator. Normal runs keep aimed bombs. Bombs that fall where the coins lead are still a reason to steer: a rider who follows the coins and never dodges gets 10 hits, 12 on a normal run |
 | Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | Done: a next lap keeps score, coins and statistics. Best score stays one number and includes laps |
-| Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Settings opens on computers too, without the tilt part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on |
+| Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Done for step 5: Settings opens on computers too, without the steering part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on. Graphics follows in step 7 |
 | Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Keep that first stage. Add a second stage under 40 fps that draws fewer particles and smaller shadows. Low and High turn Auto off |
 | Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Watch for missing data during the run, and ask for a feature only where the page allows it |
 | Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | The CrazyGames build starts with dragging, and asks for tilt only in Settings |
@@ -320,6 +352,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **Everyone can keep a streak:** it asks for a ride, not for a result.
 - **Laps come one at a time** and only after the bridge, so the first run stays as easy as it was.
 - **The streak pays nothing** for now. Coins for it would be a decision of their own.
+- **Music is struck note by note**, not played as finished loops. So it can change with the avalanche inside a bar, and it needs less memory than four layers for six moods.
+- **The music is quieter than the signals:** a bomb, a near miss and the roar of the avalanche tell you something, so they stay on top.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

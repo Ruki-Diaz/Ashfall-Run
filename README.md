@@ -20,7 +20,8 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap | Space, after you reached the bridge | Its button, after you reached the bridge |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
-| Sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
+| All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
+| Music or sounds alone | Settings, the gear next to the speaker | The same |
 
 **Points:** near miss 50, jump 100, spin 300. Anything you score within 3 seconds of the last points counts double.
 
@@ -34,7 +35,7 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens.
 
-**Sound:** it starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
+**Music and sound:** every zone has its own tune, and drums and bass build up as the avalanche comes closer. It starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
 
 On a phone, use "Add to Home Screen" to play full screen. The best score, daily run, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
 
