@@ -8,6 +8,7 @@ export const FLIGHT = 132, WARNING = 60;         // updates a bomb is in the air
 const GAP = [[95, 150], [100, 165], null, [85, 145], [75, 125]];   // updates between bombs in each zone, none inside the cave
 const LEAD = [0.25, 0.95];                       // a bomb lands this many seconds before you get there
 const FIRST = 100;                               // updates after GO until the first one is thrown
+const CALM = 72;                                 // meters without a bomb of the daily run at the start, and after digging out
 const SPREAD = 4.2;                              // meters to both sides of where you are heading
 const RIM_FIRST = 3, RIM_EVERY = 5;              // bombs 3, 8, 13, 18, 23 and 28 of a lap carry coins
 /* ---------- Laps ---------- */
@@ -33,6 +34,12 @@ export function setCourse(day, lap) {            // before every lap
   Object.assign(course, { day, lap, push: pushAt(lap), often: oftenAt(lap), next: 0, wait: FIRST, thrown: 0, bombs: [], coins: null });
   course.chance = dice(day ? seedOf(day, lap, 1) : Math.random() * 2 ** 32);
   if (day) { course.coins = layCoins(dice(seedOf(day, lap, 2))); course.bombs = layBombs(course.chance, course.often, course.coins); }
+}
+
+// Dug out of the snow at d: the first bomb comes as late as after the start. On the daily run the same ones fall again.
+export function resumeCourse(d) {
+  const c = course, first = c.bombs.findIndex(b => b.d > d + CALM);
+  c.wait = FIRST; c.next = first < 0 ? c.bombs.length : first;
 }
 
 /* ---------- The daily run ---------- */
@@ -79,7 +86,7 @@ function lineAt(track, d) {
 const dry = d => (d > CAVE_FROM - 14 && d < CAVE_TO + 12) || d > RUN_END - 8;      // no bomb comes through the roof of the cave, or past the bridge
 function layBombs(chance, often, track) {
   const list = [];
-  for (let d = chance(72, 96); d <= RUN_END - 8;) {
+  for (let d = chance(CALM, 96); d <= RUN_END - 8;) {
     zoneMix(d);
     const gap = GAP[mix.t > 0.5 ? mix.bi : mix.ai], room = blend('limit') - 0.5, slope = blend('slope');
     if (!gap || dry(d)) { d += 4; continue; }
@@ -95,7 +102,7 @@ const rims = () => ++course.thrown % RIM_EVERY === RIM_FIRST;
 export function stepCourse(rider, throwBomb) {
   const c = course, d = -rider.pos.z, down = -rider.vel.z;
   if (c.day) {                                   // the places are fixed. Only the moment depends on how fast you come
-    for (let b; (b = c.bombs[c.next]) && b.d - d < down * (FLIGHT * STEP + b.lead); c.next++) { const rim = rims(); if (b.d > d + 8) throwBomb(b.x, b.d, rim, ...b.way); }
+    for (let b; (b = c.bombs[c.next]) && b.d - d < down * (FLIGHT * STEP + b.lead); c.next++) { const rim = !b.seen && rims(); b.seen = true; if (b.d > d + 8) throwBomb(b.x, b.d, rim, ...b.way); }
     return;
   }
   if (--c.wait > 0) return;

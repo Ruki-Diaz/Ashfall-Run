@@ -16,10 +16,12 @@ import { dust } from './dust.js';
 import { boardPaint, glow, stepLooks, suitPaint } from './looks.js';
 import { bankMissions, drawMissions, missions, resetMissions, showMissions, stepMissions, useMissions } from './missions.js';
 import { closeLocker, drawDoor, locker, lockerKey, openLocker, stepLocker, useLocker } from './locker.js';
-import { FLIGHT, WARNING, course, setCourse, stepCourse } from './course.js';
+import { FLIGHT, WARNING, course, resumeCourse, setCourse, stepCourse } from './course.js';
 import { dateOf, drawDaily, inARow, recordDaily, today, useDaily } from './daily.js';
 import { coins, drawCoins, resetCoins, showCoins, stepCoins, useCoins } from './coins.js';
 import { backNumber, backPart, buzz, clearPause, closeLesson, closeSettings, dropFingers, framePhone, goOn, lesson, pauseRun, phone, playOnPhone, restart, stayAwake, stepPhone, usePhone } from './phone.js';
+import { ads, useProvider } from './ads.js';
+import { closeOffer, offerRevive, revive, reviveKey, useRevive } from './revive.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
 import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
@@ -33,11 +35,11 @@ const KEYS = {
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
 };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('ready') || leaving) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('ready') || leaving || ads.showing) return;
   const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat;
   if (press && button && button !== $('play') && button !== $('again')) return;      // presses that button, nothing else
   if (e.code === 'KeyM') { if (once) toggleMute(); return; }
-  if (lockerKey(e)) return;
+  if (lockerKey(e) || reviveKey(e)) return;
   if (!$('settings').hidden) { if (e.code === 'Escape' && once) closeSettings(); return; }
   if (phone.paused) {
     if (e.code === 'Escape' || e.code === 'KeyP') { if (once) goOn(); e.preventDefault(); }
@@ -417,8 +419,9 @@ function drawCountdown(mix) {
 
 /* ---------- Score ---------- */
 const COMBO_STEPS = 180;                         // any score within 3 s of the last one counts double
+// number: counts the runs, a later lap is the same one. revived: dug out once already. caught: where the snow got you. old: the best score before this lap.
 // daily: true from its button until the menu. day: the date of this daily run, or 0. lap: 1, and one more each time you go on from the bridge.
-const run = { phase: 'menu', daily: false, day: 0, lap: 1, score: 0, combo: 0, nearMisses: 0, tricks: 0, jumps: 0, doubles: 0, hits: 0, coins: 0, fastest: 0, ended: 0, how: '' };
+const run = { phase: 'menu', number: 0, revived: false, caught: { d: 0, x: 0 }, old: null, daily: false, day: 0, lap: 1, score: 0, combo: 0, nearMisses: 0, tricks: 0, jumps: 0, doubles: 0, hits: 0, coins: 0, fastest: 0, ended: 0, how: '' };
 function addScore(points, label) {
   const double = run.combo > 0;
   run.score += points * (double ? 2 : 1);
@@ -757,7 +760,7 @@ function drawLine(svg, id) {
     if (chaser > 0) { parts.head.setAttribute('cx', sx.toFixed(1)); parts.head.setAttribute('cy', lineY(chaser).toFixed(1)); }
   };
 }
-const moveLine = drawLine($('line'), 'hud'), moveEndLine = drawLine($('end-line'), 'end'), moveRestLine = drawLine($('rest-line'), 'rest');
+const moveLine = drawLine($('line'), 'hud'), moveEndLine = drawLine($('end-line'), 'end'), moveRestLine = drawLine($('rest-line'), 'rest'), moveOfferLine = drawLine($('offer-line'), 'offer');
 const written = new Map();
 function write(el, text) { if (written.get(el) !== text) { written.set(el, text); el.textContent = text; } }
 const number = n => Math.round(n).toLocaleString('en-US');
@@ -807,20 +810,28 @@ let best = load().best;                          // kept between visits
 function endRun(how) {
   run.phase = 'ending'; run.how = how; run.ended = 0;
   clearInput(); if (phone.active) dropFingers();
-  if (how === 'buried') { feel.kick = 1; buzz(260); playSound('buried'); }
+  if (how === 'buried') { run.caught = { d: clamp(-rider.pos.z, 0, RUN_END), x: rider.pos.x }; feel.kick = 1; buzz(260); playSound('buried'); }
 }
+// Writes the score down and returns what to compare it with. The page may close while the run can still go on, so this can
+// happen twice in a lap. Then the first answer counts. Another tab may have done better since.
+function keepScore() {
+  best = Math.max(best, load().best);
+  const kept = run.day ? recordDaily(run.day, run.score) : { old: best, best: Math.max(best, run.score) };
+  if (!run.day && run.score > best) save({ best: best = run.score });
+  run.old ??= kept.old;
+  return { ...kept, old: run.old };
+}
+const zoneAt = d => { const z = zoneMix(d); return z.t > 0.5 ? z.bi : z.ai; }, where = d => `${run.lap > 1 ? `in lap ${run.lap}, ` : ''}${PLACES[zoneAt(d)]}, ${number(metersRidden(d))} m down`;
 function showEnd() {
-  const buried = run.how === 'buried', d = clamp(-rider.pos.z, 0, RUN_END), zone = zoneMix(d), lap = run.lap;
+  const buried = run.how === 'buried', d = buried ? run.caught.d : RUN_END, lap = run.lap;
   run.phase = 'over'; settlePace(); stayAwake(false);
-  // The daily run has a best score of its own. Another tab may have done better since.
-  const mine = run.day ? recordDaily(run.day, run.score) : { old: best = Math.max(best, load().best), best: Math.max(best, run.score) };
-  if (!run.day && run.score > best) { best = run.score; save({ best }); }
+  const mine = keepScore();                      // the daily run has a best score of its own
   write($('again'), buried ? 'Try again' : 'Next lap'); $('over').hidden = buried;
   write($('end-hint'), buried ? 'Or press Space or R' : 'Space for the next lap, R to start over');
   $('end').className = 'scrolls ' + (buried ? 'buried' : 'safe');
   write($('end-title'), buried ? 'Buried' : lap > 1 ? `Lap ${lap} done` : 'You made it');
-  const daily = run.day ? `Daily run, ${dateOf(run.day)}. ` : '', where = `${lap > 1 ? `in lap ${lap}, ` : ''}${PLACES[zone.t > 0.5 ? zone.bi : zone.ai]}, ${number(metersRidden(d))} m down.`;
-  write($('end-text'), buried ? `${daily}The avalanche caught you ${where}${daily || lap > 1 ? '' : ` ${phone.active ? 'Swipe down' : 'Tuck'} to pull away from it.`}`
+  const daily = run.day ? `Daily run, ${dateOf(run.day)}. ` : '';
+  write($('end-text'), buried ? `${daily}The avalanche caught you ${where(d)}.${daily || lap > 1 ? '' : ` ${phone.active ? 'Swipe down' : 'Tuck'} to pull away from it.`}`
     : `${daily || `All ${number(RUN_METERS)} m, down to the ship’s bridge. `}The next avalanche is faster, and more bombs fall.`);
   write($('end-score'), number(run.score));
   const better = run.score > mine.old && run.score > 0;
@@ -898,6 +909,9 @@ usePhone({
 useCoins({ rider, run, bombs, normal, emit, any, share: SHARE, markAt: FLIGHT - WARNING, clock: () => clock });
 useMissions({ rider, run, avalanche, buzz });
 useDaily();
+// Meters are measured along the slope, d is not. This is the d that lies so many meters behind.
+const behind = (d, meters) => { let back = meters; for (let i = 0; i < 5; i++) back *= meters / (metersRidden(d) - metersRidden(d - back)); return d - back; };
+useRevive({ run, zoneAt, where, behind, keepScore, showEnd, digOut, leave, leaving: () => leaving, restart: () => reset(), line: (d, chaser) => moveOfferLine(d, chaser) });
 
 /* ---------- World: everything that follows the rider's position ---------- */
 let worldTime = 0;
@@ -968,26 +982,38 @@ function record(s) {
 // Where a zone starts once its 80 m fade is over.
 const zoneEntry = n => n > 1 ? FADES[n - 2][1] + 4 : 0;
 function reset(from = 0, lap = 1) {      // from the top there is a countdown; further down it starts moving at once. A later lap goes on with the score
-  clearPause();
-  Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
-    crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: from ? SPEED_MIN : 0 });
-  countdown = from ? 0 : 3 * COUNT_STEP; going = 0; countText.textContent = '';      // empty, so a restart during 3 beeps again
-  Object.assign(rider, { spun: false, spoiled: false, safe: 0, hurt: 0 });
-  if (lap === 1) Object.assign(run, { score: 0, nearMisses: 0, tricks: 0, jumps: 0, doubles: 0, hits: 0, fastest: 0, day: run.daily ? today() : 0 });
-  Object.assign(run, { phase: 'ride', lap, combo: 0, ended: 0, how: '', practice: false });
+  if (lap === 1) Object.assign(run, { score: 0, nearMisses: 0, tricks: 0, jumps: 0, doubles: 0, hits: 0, fastest: 0, day: run.daily ? today() : 0, revived: false, number: run.number + (from !== MENU_AT) });      // the start screen is no run
+  Object.assign(run, { lap, practice: false, old: null });
   setCourse(run.day, lap);
   write($('lap'), lap > 1 ? `Lap ${lap}` : run.day ? 'Daily' : ''); $('lap').className = run.day ? 'daily' : '';
+  putRider(from, CENTER, from > 0);
+  resetCoins(lap > 1); resetMissions(lap > 1);
+}
+// Out of the snow again, where it caught you. Score, coins, missions and everything else of the run go on.
+function digOut() {
+  const { d, x } = run.caught;
+  run.revived = true;
+  resumeCourse(d);
+  putRider(d, x, false);
+  avalanche.d = avalanche.was = behind(d, HEAD_START); avalanche.gap = HEAD_START;
+}
+function putRider(from, x, moving) {             // on the track at a standstill with a countdown, or already moving. Nothing is left over from before
+  clearPause(); closeOffer();
+  Object.assign(rider, { yaw: 0, steer: 0, grip: GRIP, slip: 0, grounded: true, drifting: false, airTime: 0, liftOffs: 0,
+    crouch: 0, spinNext: false, spinStep: -1, spinAngle: 0, impact: 0, leftGround: false, slowest: moving ? SPEED_MIN : 0 });
+  countdown = moving ? 0 : 3 * COUNT_STEP; going = 0; countText.textContent = '';      // empty, so a restart during 3 beeps again
+  Object.assign(rider, { spun: false, spoiled: false, safe: 0, hurt: 0 });
+  Object.assign(run, { phase: 'ride', combo: 0, ended: 0, how: '' });
   Object.assign(feel, { slow: 0, ease: 0, flash: 0, hurt: 0, kick: 0, dip: 0, dipSpeed: 0 });
   Object.assign(avalanche, { d: from - HEAD_START, was: from - HEAD_START, gap: HEAD_START, speed: SPEED_MIN });
   for (const b of bombs) b.state = 'idle';
   $('end').hidden = true; $('start').hidden = true; $('hud').classList.remove('away');
   for (const p of pops) p.el.className = 'pop';
-  rider.pos.set(CENTER, 0, -from);
-  resetCoins(lap > 1); resetMissions(lap > 1);
+  rider.pos.set(x, 0, -from);
   readGround();
   rider.pos.y = ground.h;
   rider.vel.copy(forward).multiplyScalar(rider.slowest);
-  if (from) limitSpeed(); else rider.speed = 0;
+  if (moving) limitSpeed(); else rider.speed = 0;
   basis.makeBasis(side, normal, tmp.copy(forward).negate());
   rider.quat.setFromRotationMatrix(basis);
   input.jumpAsked = input.jumpHeld = false; input.spin = 0; if (phone.active) { dropFingers(); stayAwake(run.phase === 'ride'); }
@@ -1100,7 +1126,7 @@ function listen(now) {
   ride.on = run.phase === 'ride' && !phone.paused && phone.back <= 0; ride.buried = run.phase === 'ending' && run.how === 'buried';
   ride.speed = countdown > 0 ? 0 : r.speed; ride.air = !r.grounded; ride.zone = zone.t > 0.5 ? zone.bi : zone.ai; ride.gap = avalanche.gap;
   ride.edge = Math.min(Math.abs(pose.lean) / LEAN_MAX, 1); ride.skid = Math.min(Math.abs(r.slip) / 8, 1); ride.brake = input.brake && r.speed > SPEED_MIN + 0.5; ride.slow = feel.slow > 0;
-  ride.mode = phone.paused || phone.back > 0 ? 'off' : ride.buried ? 'under' : run.phase !== 'ride' ? 'calm' : countdown > 0 ? 'wait' : 'ride';
+  ride.mode = phone.paused || phone.back > 0 || ads.showing ? 'off' : ride.buried ? 'under' : run.phase !== 'ride' ? 'calm' : countdown > 0 ? 'wait' : 'ride';
   hear(now, ride); stepMusic(ride);
 }
 function frame(now) {
@@ -1109,19 +1135,19 @@ function frame(now) {
   const real = Math.min((now - last) / 1000, 0.1);   // after a long pause, carry on instead of catching up
   const share = framePhone(real);
   listen(now);
-  if (phone.paused) {                            // a still picture, drawn again now and then in case the browser dropped it
+  if (phone.paused || ads.showing) {             // a still picture, drawn again now and then in case the browser dropped it
     last = now;
     if (now - stillAt > 400) { stillAt = now; draw(owed / STEP, 0); }
     return;
   }
   let passed = share && gameTime(real) * share;
   if (run.phase === 'ride' && countdown === 0 && share) watchPace(now - last);
-  if (run.phase === 'ending' || run.phase === 'over') {
+  if (run.phase === 'ending' || run.phase === 'offer' || run.phase === 'over') {
     run.ended += real;
     // Reaching the bridge: time slows to a stop behind the results. Buried: the snow rolls over first.
     if (run.how === 'finished') passed *= Math.pow(clamp(1 - run.ended / 1.3, 0, 1), 2);
     else if (run.ended > 1.6) passed = 0;
-    if (run.phase === 'ending' && run.ended > 0.95) showEnd();
+    if (run.phase === 'ending' && run.ended > 0.95) { if (run.how === 'buried' && offerRevive()) { run.phase = 'offer'; settlePace(); stayAwake(false); } else showEnd(); }
   }
   clock += run.phase === 'ride' || run.phase === 'menu' ? passed : Math.max(passed, real * 0.3);
   owed += passed;
@@ -1159,7 +1185,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
+  const values = { ads, useProvider, revive, offerRevive, digOut, behind, putRider, THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;

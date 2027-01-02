@@ -7,7 +7,7 @@ import { load, save } from './store.js';
 const RATE = 44100, VOLUME = 0.6, TUNES = 0.67;      // TUNES: the music, a little below the sounds that tell you something
 const kept = load();
 // muted: the speaker button, for everything. music and sfx: the two switches in Settings.
-export const sound = { muted: kept.muted, music: kept.music, sfx: kept.sfx, ctx: null, ready: {}, mixer: null, effects: null, tunes: null, master: null, out: null, played: {} };
+export const sound = { muted: kept.muted, music: kept.music, sfx: kept.sfx, hushed: false, ctx: null, ready: {}, mixer: null, effects: null, tunes: null, master: null, out: null, played: {} };
 const noiseOf = (ctx, seconds, soft = 0) => {     // soft 0 is a bright hiss, 1 a dull one
   const buffer = ctx.createBuffer(1, Math.ceil(seconds * ctx.sampleRate), ctx.sampleRate), d = buffer.getChannelData(0);
   for (let i = 0, low = 0; i < d.length; i++) { const white = Math.random() * 2 - 1; low += (white - low) * 0.06; d[i] = white * (1 - soft) + low * 4 * soft; }
@@ -83,7 +83,7 @@ for (const name in RECIPES) try { cook(name).catch(() => {}); } catch { /* no so
 // loud 0 to 1, pan -1 left to 1 right, pitch 1 as made.
 export function play(name, loud = 1, pan = 0, pitch = 1) {
   const { ctx } = sound, buffer = sound.ready[name];
-  if (!ctx || ctx.state !== 'running' || sound.muted || !sound.sfx || !buffer || loud < 0.02) return;
+  if (!ctx || ctx.state !== 'running' || sound.muted || sound.hushed || !sound.sfx || !buffer || loud < 0.02) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
   s.buffer = buffer; s.playbackRate.value = pitch; g.gain.value = LEVEL[name] * Math.min(loud, 1); p.pan.value = clamp(pan, -1, 1);
   s.connect(g).connect(p).connect(sound.mixer);
@@ -132,13 +132,14 @@ export function hear(now, r) {                   // r: on, speed, air, edge, ski
 }
 
 /* ---------- On, off and mute ---------- */
+const volume = () => sound.muted || sound.hushed ? 0 : VOLUME;
 const resume = () => { const { ctx } = sound; if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
 // Call this directly inside a tap or a key press, before any await. An iPhone allows sound at no other moment.
 export function startSound() {
   if (sound.ctx) return resume();
   try {
     const ctx = new AudioContext({ latencyHint: 'interactive' }), limit = ctx.createDynamicsCompressor();
-    sound.master = ctx.createGain(); sound.master.gain.value = sound.muted ? 0 : VOLUME;
+    sound.master = ctx.createGain(); sound.master.gain.value = volume();
     sound.mixer = ctx.createGain(); sound.effects = ctx.createGain(); sound.effects.gain.value = +sound.sfx;
     sound.tunes = ctx.createGain(); sound.tunes.gain.value = sound.music ? TUNES : 0; sound.tunes.connect(sound.master);      // the music goes past the limiter, so a blast never pushes it down
     limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.16;     // many sounds at once never distort
@@ -163,7 +164,12 @@ function drawMute() {
 }
 function mute(on) {
   sound.muted = on; save({ muted: on }); drawMute();
-  if (sound.ctx) { resume(); sound.master.gain.setTargetAtTime(on ? 0 : VOLUME, sound.ctx.currentTime, 0.02); }
+  if (sound.ctx) { resume(); sound.master.gain.setTargetAtTime(volume(), sound.ctx.currentTime, 0.02); }
+}
+// Silence while an ad plays. What the player chose stays as it is.
+export function hush(on) {
+  sound.hushed = on;
+  if (sound.ctx) sound.master.gain.setTargetAtTime(volume(), sound.ctx.currentTime, 0.02);
 }
 export function toggleMute() {
   mute(!sound.muted);

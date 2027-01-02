@@ -424,6 +424,29 @@
   @media (max-height: 340px) { #end-streak { display: none !important; } }
   @media (max-height: 740px) and (orientation: portrait) { .touch #start .doors { gap: 9px 12px; } .touch #start .doors #daily { min-height: 44px; } .touch #start .doors .action:not(#daily) { min-height: 62px; } }
   @media (max-width: 340px) { .touch #start .doors #daily { gap: 9px; padding: 0 12px; font-size: 20px; } #daily-note { font-size: 16px; } #streak b { font-size: 20px; } .touch #score-n { font-size: 40px; } }
+  /* ---------- Dig out ---------- */
+  /* Under the snow: the light comes from above. All the buttons are the same, whether you go on or not. */
+  #offer { outline: none; z-index: 3; background: radial-gradient(ellipse 90% 46% at 62% 0, rgba(196, 178, 224, .5), transparent), linear-gradient(#5b4380, #3a2450 38%, var(--plum) 72%); } #offer[hidden] { display: none; }
+  #roof { position: absolute; left: 0; top: 0; width: 100%; height: clamp(34px, 9vh, 92px); }
+  #offer h1 { animation: dig .6s .05s cubic-bezier(.2, .8, .3, 1) both; } @keyframes dig { from { opacity: 0; transform: translateY(.5em); } }
+  #offer h1 { padding-bottom: .16em; } #offer-text { max-width: 30em; text-wrap: pretty; } #offer-line { display: block; width: 100%; margin: 18px 0 14px; overflow: visible; }
+  #offer-cost { font-variant-numeric: lining-nums tabular-nums; } #offer-cost, #offer-note { margin-top: 8px !important; }
+  .touch #offer { padding-top: calc(var(--top) + 84px); }      /* clear of the speaker button */ #offer-note:empty { display: none; } #offer-note { color: #ffd257; font-weight: 600; }
+  #choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } #choices .action { display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; } #choices [hidden] { display: none; }
+  #choices span { display: flex; align-items: center; gap: 7px; } #choices .coin { width: .95em; height: .95em; transform: skewX(10deg); } #choices b { font: inherit; font-variant-numeric: lining-nums; }
+  body:not(.touch) #offer { align-content: center; gap: 30px; padding-inline: max(24px, calc(50vw - 430px)); } body:not(.touch) #offer h1 { font-size: clamp(84px, 19vmin, 190px); } body:not(.touch) #offer-line { max-width: 680px; }
+  body:not(.touch) #choices, .touch #choices { justify-content: start; } #offer .hint { font-size: 18px; opacity: .82; }
+  body:not(.touch) #choices { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; width: max-content; max-width: 100%; } body:not(.touch) #choices .action { min-height: 60px; padding: 0 30px; font-size: 28px; }
+  @media (max-width: 900px) { body:not(.touch) #choices .action { padding: 0 12px; font-size: min(28px, 3.5vw); gap: 10px; } }
+  @media (max-height: 560px) { body:not(.touch) #offer { gap: 18px; padding-top: 44px; } body:not(.touch) #offer h1 { font-size: 72px; } #offer-line { display: none; } }
+  @media (max-height: 740px) and (orientation: portrait) { #offer { font-size: 18px; } #choices { gap: 11px; } .touch #choices .action { min-height: 62px; font-size: 31px; } .touch #offer { gap: 14px; } #offer:has(#offer-note:not(:empty)) #offer-line { display: none; } }
+  @media (max-height: 600px) and (orientation: portrait) { .touch #offer { gap: 14px; padding-top: calc(var(--top) + 62px); font-size: 17px; } .touch #offer h1 { font-size: 64px; } .touch #choices .action { min-height: 54px; font-size: 28px; } }
+  @media (max-height: 480px) and (orientation: landscape) { .touch #offer { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 36px; padding-top: calc(var(--top) + 30px); font-size: min(19px, 5.2vh); } .touch #offer .stack { margin-top: 34px; } .touch #choices { gap: 10px; } .touch #choices .action { min-height: 58px; font-size: 28px; } }
+  @media (prefers-reduced-motion: reduce) { #offer h1 { animation: none; } }
+  /* While an ad loads. The ad itself appears on top of this. */
+  #ad-wait { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; gap: 16px; color: #fff; background: var(--plum); font: italic 800 34px/1 var(--face); } #ad-wait[hidden] { display: none; } #ad-wait p { margin: 0; }
+  #ad-wait i { width: min(260px, 60vw); height: 8px; transform: skewX(-24deg); background: linear-gradient(90deg, #ff5a1f 20%, #dfe4ff 0 40%, #2fd3c7 0 60%, #ffc53d 0 80%, #ea3b52 0); animation: wait 1.1s ease-in-out infinite alternate; transform-origin: 0 50%; } @keyframes wait { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @media (prefers-reduced-motion: reduce) { #ad-wait i { animation: none; } }
   /* Shown until every file is in and every zone has been drawn once: the whole run from the side, at dusk. */
   #loading { position: fixed; inset: 0; z-index: 8; overflow: hidden; color: #fff; font: 600 20px/1.3 var(--face); transition: opacity .5s, visibility .5s;
     background: radial-gradient(circle at 78% 30%, #ffe9c4 0 3.2vmax, rgba(255, 196, 120, .5) 3.4vmax, transparent 24vmax), linear-gradient(#3b2350, #8d4f7c 30%, #f08f5e 56%, #ffb673 66%); }

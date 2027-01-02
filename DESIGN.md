@@ -170,6 +170,33 @@ After the bridge, **Next lap** starts at the crater again, on the same mountain.
 - **Starting over:** the round arrow next to Next lap, R, or Restart in Pause. That is always lap 1.
 - **Measured** with simulated riders, 10 each per lap. Always tucking and dodging everything: through laps 1 to 3, mostly through lap 4, never through lap 5. Tucking two thirds of the time: caught in lap 3. Never dodging: mostly through lap 1, rarely through lap 2. Spinning without a break, the fastest way to ride: through lap 5, never through lap 8. So every run ends.
 
+## Digging out
+
+After "Buried", the screen **Dig out?** can let the run go on, before the result.
+
+- **What happens:** you stand where the snow caught you, with the avalanche 110 m back. 3, 2, 1, GO, as at the start. Score, coins, missions, statistics and lap go on. The combo is over, and the rocks on the track are gone.
+- **Price:** 200 coins, or one ad where there are ads.
+- **Once per run,** all laps together.
+- **Offered only** past the lava field (from lap 2 on, everywhere), not in two runs in a row, and only with 200 coins or an ad at hand. Otherwise the result comes at once. A run that was restarted counts as a run, the start screen does not.
+- **All the buttons are the same** in size, type and color, and all are there at once: Continue, Watch an ad (only where there is one) and End run. Nothing counts down.
+- **No accidents:** no button is chosen at first, so somebody still pressing Space neither pays nor leaves. C continues, Esc ends the run, R restarts.
+- **The score counts when the run is over.** Only if the page closes on this screen is it written down early.
+- **First bomb** 100 updates after GO, as at the start. In the daily run the same bombs fall again, except those in the first 72 m.
+- **Measured** in all zones: tucking from GO on, the avalanche never comes closer than 93 m. Only cruising, it is 44 to 71 m behind after 20 s.
+
+## Ads
+
+There are none. `src/ads.js` is the one door for them, and the game knows nothing else about ads:
+
+| Question | Answer without a provider |
+|---|---|
+| `available()` | `false`, so no button for an ad is ever shown |
+| `rewarded()` | `false`. True only if an ad was watched to its end |
+| `interstitial()` | Nothing happens. The game does not ask for one yet |
+
+- **During an ad** the game stands still, takes no input, and waits behind a dark screen. Sound stops when the ad appears and comes back when it is over. The player's own mute stays as it was.
+- **When something goes wrong** there is no reward, and the game goes on: an error, a skipped ad, one that does not appear within 15 s, or one that is not over after 150 s.
+
 ## Sound
 
 - **Wind:** rises in loudness and pitch with speed, louder in the air, with a whistle above 27 m/s.
@@ -222,6 +249,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - **Locker:** the name and the wallet, a switch for suits and boards, a row of slanted samples with their prices, and one big button. The panel is on the left of a wide screen and at the bottom of a tall one.
 - **During the ride:** a small slanted tag next to the name of the zone says "Daily" or the lap, yellow in the daily run and white otherwise. A normal first lap has none.
 - **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. At the bridge the big button is Next lap, and a round arrow starts over. After a daily run it shows today's best and the streak. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
+- **Dig out?:** seen from under the snow: the surface with its light is at the top, the dark below. The slope shows where you are, and the snow on it slides 110 m back. The buttons are where the thumb is on a tall phone, and next to the text on one held sideways.
 - **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high.
 
 ## Controls
@@ -238,6 +266,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 | Restart | R, or the restart button | Pause, then Restart |
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap, or try again | Space or Enter on the result screen. R starts over from lap 1 | Buttons on the result screen |
+| Dig out after being buried | C continues, Esc ends the run | Buttons |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 | Music or sounds alone | Settings: the gear, or its button in Pause | The same |
@@ -272,6 +301,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - Game rules and physics run at a fixed 60 updates a second and never depend on the graphics.
 - **Sound:** made with the Web Audio API in `src/sound.js`, without audio files. Short sounds are worked out once while the game loads. Everything runs through a limiter and a soft ceiling, so it cannot distort.
 - **Music:** `src/music.js`. 12 instruments and 10 chords are worked out once after loading, hall included (11 MB of memory). During a run a small player only strikes them, 0.2 s ahead of time, so a late picture never makes the beat stumble. It does nothing while the music is off.
+- **Digging out:** `src/revive.js` is the screen and its rules, `digOut()` in `src/game.js` puts the rider back. `putRider()` is shared with the start of a run.
 - Target 60 fps on a mid-range phone.
 - Nothing is created during a run. Trees, particles, bombs, coins, popups and 72 track chunks are fixed pools that get reused.
 - **Looks** are numbers in `src/looks.js`: colors and a pattern, painted per pixel by the shaders in `src/figure.js`. There are no extra models, pictures or draw calls, and a change of look compiles nothing.
@@ -306,7 +336,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 3 | Missions on the start and result screens, with a toast during the run | 3 active, pool of 28, 100 to 250 coins each | Done |
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap: avalanche 4 points faster, bombs 0.25 times more | Done |
 | 5 | Music made in code that follows the avalanche and the zone | 120 beats a minute, 6 moods, 4 levels. Separate Music and Sound switches | Done |
-| 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | |
+| 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | Done |
 | 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Text 11 px or more. Auto lowers under 40 fps | |
 | 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames` | |
 | 9 | Android app with Capacitor and AdMob test ads | Target API 36. Interstitial at most every third run, never in the first two | |
@@ -354,6 +384,9 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **The streak pays nothing** for now. Coins for it would be a decision of their own.
 - **Music is struck note by note**, not played as finished loops. So it can change with the avalanche inside a bar, and it needs less memory than four layers for six moods.
 - **The music is quieter than the signals:** a bomb, a near miss and the roar of the avalanche tell you something, so they stay on top.
+- **Digging out comes before the result,** not as a button on it. So a score is written down, and a daily run counted, only once.
+- **200 coins** is a little less than two careful runs bring, and one to two missions.
+- **"Not in two runs in a row"** counts from the run it was offered in, taken or not. So it stays something special.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

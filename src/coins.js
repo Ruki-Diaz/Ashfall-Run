@@ -197,11 +197,17 @@ export function bank() {
   return load().coins;
 }
 export function earn(n) { owed += n; coins.bonus += n; bank(); }      // a finished mission pays at once
+export function spend(n) {                       // false, and nothing happens, when there are not enough
+  const has = bank();
+  if (has < n) return false;
+  save({ coins: has - n });
+  return true;
+}
 // The result: the coins of this run and its missions tick over into the wallet.
 export function showCoins() {
-  const got = game.run.coins + coins.bonus, total = bank(), before = Math.max(0, total - got), mine = counting = performance.now();
+  const got = game.run.coins + coins.bonus, total = bank(), mine = counting = performance.now();
   const box = $('haul'), full = total > 99999 ? 'long full ' : total > 9999 ? 'long ' : '', long = clamp(0.5 + got * 0.014, 0.6, 2) * 1000, wait = 550;
-  const write = n => { $('haul-n').textContent = '+' + number(got); $('wallet-n').textContent = number(before + n); };
+  const write = n => { $('haul-n').textContent = '+' + number(got); $('wallet-n').textContent = number(Math.max(0, total - got + n)); };      // some of them may be spent already
   box.setAttribute('aria-label', `${number(got)} coins this run, ${number(total)} in your wallet`);
   box.className = full;                         // five or six digits need the room of a label
   if (!got || calm.matches) return write(got);

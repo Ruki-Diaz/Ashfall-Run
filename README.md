@@ -19,6 +19,7 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Restart | R, or the restart button | Pause, then Restart |
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap | Space, after you reached the bridge | Its button, after you reached the bridge |
+| Dig out after being buried | C to continue, Esc to end the run | Buttons |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 | Music or sounds alone | Settings, the gear next to the speaker | The same |
@@ -28,6 +29,8 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 **Daily run:** bombs and coins lie at places that change every day at midnight and are the same for everyone. It has its own best score for the day, and a flame counts the days in a row.
 
 **Laps:** after the ship's bridge you can go on with the next lap. Score and coins carry over, the avalanche gets faster and more bombs fall.
+
+**Dig out:** when the avalanche buries you past the lava field, you can sometimes continue from the same place for 200 coins, once per run. The avalanche starts 110 m back again.
 
 **Coins:** up to 150 in a lap. Some hang so high that you have to jump, some lie at the edge of the track, and some appear on the ring of a bomb's mark. You keep every coin you touch, also when the avalanche gets you.
 
