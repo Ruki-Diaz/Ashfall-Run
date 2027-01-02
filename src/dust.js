@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PHONE, rnd } from './core.js';
 import { glowMaterial, scene } from './view.js';
+import { graphics, onGraphics } from './graphics.js';
 
 // One cloud of points that wraps around the camera. Color and movement blend between zones.
 const DUST_BOX = new THREE.Vector3(46, 26, 64);
@@ -25,7 +26,7 @@ export const dust = new THREE.Points(new THREE.BufferGeometry(), glowMaterial(`
   const count = 1500, rand = Float32Array.from({ length: count * 4 }, () => rnd());
   dust.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   dust.geometry.setAttribute('aRand', new THREE.BufferAttribute(rand, 4));
-  if (PHONE) dust.geometry.setDrawRange(0, 700);
+  onGraphics(() => dust.geometry.setDrawRange(0, (PHONE ? 700 : count) * (graphics.low ? 0.5 : 1)));
   dust.frustumCulled = false; dust.renderOrder = 7;
   scene.add(dust);
 }

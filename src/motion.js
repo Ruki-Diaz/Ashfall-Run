@@ -2,8 +2,16 @@
 // held flat, upright, sideways or lying on a sofa.
 import { DEG, clamp } from './core.js';
 
+// Inside a frame, the page around the game decides what it may use. Asking for something it keeps back only logs errors.
+export const framed = window.self !== window.top;
+export function allowed(feature) {
+  const rules = document.permissionsPolicy || document.featurePolicy;      // not in every browser: then only trying tells
+  try { return !rules || rules.allowsFeature(feature); } catch { return true; }
+}
+const sensors = () => allowed('accelerometer') && allowed('gyroscope');
+
 const DEAD = 2, FULL = 20;                       // degrees: no steering below the first, full steering at the second
-export const motion = { state: 'unknown', angle: 0, steer: 0, sense: 1, seen: false };   // state: unknown, on, denied, missing
+export const motion = { state: 'unknown', angle: 0, steer: 0, sense: 1, seen: false, fresh: false };   // state: unknown, on, denied, missing, framed. fresh: something came in since the last look
 const up = { x: 0, y: 0.7, z: 0.7 }, rest = { ...up }, level = { ...up }, toRight = { x: -1, y: 0, z: 0 };
 
 function read(e) {
@@ -11,6 +19,7 @@ function read(e) {
   const b = e.beta / DEG, g = e.gamma / DEG, turned = (screen.orientation ? screen.orientation.angle : window.orientation || 0) / DEG;
   const x = -Math.cos(b) * Math.sin(g), y = Math.sin(b), c = Math.cos(turned), s = Math.sin(turned);
   up.x = x * c - y * s; up.y = x * s + y * c; up.z = Math.cos(b) * Math.cos(g);      // which way is up, seen from the screen
+  motion.fresh = true;
   if (!motion.seen) { motion.seen = true; Object.assign(rest, up); calibrate(); }
 }
 
@@ -36,12 +45,15 @@ const listen = () => addEventListener('deviceorientation', read);
 // Call this inside a tap: an iPhone only asks for motion access as the answer to one.
 export async function startMotion() {
   if (motion.state === 'on') return 'on';
+  if (framed && !sensors()) return motion.state = 'framed';
   if (!window.DeviceOrientationEvent || !isSecureContext) return motion.state = 'missing';
   let answer = 'granted';
   try { if (needsAsking()) answer = await DeviceOrientationEvent.requestPermission(); } catch { answer = 'denied'; }
-  if (answer !== 'granted') return motion.state = 'denied';
+  if (answer !== 'granted') return motion.state = framed ? 'framed' : 'denied';
   listen();
   for (let i = 0; i < 16 && !motion.seen; i++) await new Promise(done => setTimeout(done, 50));
-  return motion.state = motion.seen ? 'on' : 'missing';
+  return motion.state = motion.seen ? 'on' : framed ? 'framed' : 'missing';
 }
-export const listenEarly = () => { if (window.DeviceOrientationEvent && isSecureContext && !needsAsking()) listen(); };   // other phones need no permission
+// It was on, but nothing comes in any more. The next start asks again.
+export function loseMotion() { motion.seen = false; motion.state = framed ? 'framed' : 'missing'; }
+export const listenEarly = () => { if (window.DeviceOrientationEvent && isSecureContext && !needsAsking() && sensors()) listen(); };   // other phones need no permission

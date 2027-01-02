@@ -42,9 +42,10 @@ sky.add(dome);
 // They always face the camera, rise, grow and fade. Everything moves on the graphics card.
 const puffMaterial = o => glowMaterial(`
   attribute vec3 aFrom; attribute vec4 aRand;
-  uniform float uRise, uSize0, uSize1, uSpeed, uLean, uFlat;
+  uniform float uRise, uSize0, uSize1, uSpeed, uLean, uFlat, uThin;
   varying vec2 vUv; varying float vAge, vHigh; varying vec3 vRay; varying vec4 vRand;
   void main() {
+    if (uThin > .5 && gl_InstanceID % 2 == 1) { gl_Position = vec4(2., 2., 2., 1.); return; }
     float age = fract(aRand.x + uTime * uSpeed * (.8 + .4 * aRand.y));
     vec3 at = aFrom + uUp * (uRise * age) + vec3(-uLean * age * age + (aRand.z - .5) * uSize0, 0., (aRand.w - .5) * uSize0);
     vec4 world = bend(modelMatrix * vec4(at, 1.)), eye = viewMatrix * world;

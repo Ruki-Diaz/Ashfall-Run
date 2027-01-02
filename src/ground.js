@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PHONE, CELLS, CENTER, CHUNK, COLS_SIDE, DECK_START, DEG, RUN_END, ROWS_AHEAD, ROWS_BEHIND, ZONES, baseY, landY } from './core.js';
 import { GLSL, SHAFT_COUNT, VENT_COUNT, camera, renderer, scene, shared, standard } from './view.js';
+import { graphics } from './graphics.js';
 import { files } from './assets.js';
 
 const g = files.ground;
@@ -262,7 +263,7 @@ const flip = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Ve
 const mirrored = new THREE.Matrix4(), turnY = new THREE.Matrix4().makeScale(1, 1, 1);
 export function resizeMirror() {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const share = PHONE ? 0.3 : 0.4;
+  const share = PHONE || graphics.low ? 0.3 : 0.4;
   target.setSize(Math.max(4, Math.round(size.x * share)), Math.max(4, Math.round(size.y * share)));
 }
 addEventListener('resize', resizeMirror); resizeMirror();

@@ -82,7 +82,9 @@
     font-size: 18px; text-shadow: 0 1px 8px rgba(42, 24, 52, .95); transition: opacity .6s;
   }
   /* Two rows when the window is too narrow for the speed, the keys and the buttons side by side. */
-  @media (max-width: 1240px) { #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } }
+  @media (max-width: 1240px) { #keys { flex-wrap: wrap; justify-content: center; gap: 8px 18px; width: max-content; max-width: calc(100vw - 510px); } #keys span:nth-child(n + 6) { display: none; } }      /* pause and restart have buttons right next to it */
+  /* Narrower still: smaller, and without the brake. */
+  @media (max-width: 960px) { #keys { flex-wrap: nowrap; gap: 12px; max-width: none; left: calc(50% - 6px); font-size: 15px; } #keys kbd { margin-right: 3px; padding: 1px 5px; font-size: 13px; } #keys span:nth-child(3) { display: none; } #points { margin-left: 56px; } .pop { font-size: 18px; } .pop b { font-size: 32px; } }
   kbd { display: inline-block; min-width: 1.1em; margin-right: 5px; padding: 2px 7px; text-align: center; font: 700 16px/1.25 var(--face); color: var(--plum); background: #fff; border-radius: 4px; text-shadow: none; }
 
   #end { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; overflow: auto; touch-action: pan-y; z-index: 2; padding: 24px max(24px, calc(50vw - 430px)); font: 500 21px/1.4 var(--face); color: var(--plum); background: var(--snow); overflow-x: hidden; animation: arrive .35s both; }
@@ -184,11 +186,11 @@
   #trace.a { animation: trace-a .42s ease-out; } #trace.b { animation: trace-b .42s ease-out; }
   @keyframes trace-a { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
   @keyframes trace-b { from { opacity: 1; transform: scaleX(.35); } 45% { opacity: 1; } to { opacity: 0; transform: translateX(46px); } }
-  @media (orientation: portrait) { .touch #count { top: 38%; } .touch #note { top: calc(var(--top) + 218px); } }
+  @media (orientation: portrait) { .touch #count { top: 38%; } .touch #note { top: calc(38% + clamp(75px, 13.5vmin, 125px) + 16px); } }      /* the message stays clear of the countdown: below it here, left of it on a phone held sideways */
   /* Narrow phones: the warning moves to the left, clear of the coins on the right. */
   @media (max-width: 400px) and (orientation: portrait) { .touch #chase { left: 0; transform: none; font-size: 18px; } .touch #chase.danger { left: 5px; transform: skewX(-10deg); } .touch #coins { font-size: 29px; gap: 7px; } .touch #coins .coin { width: 25px; height: 25px; } }
-  @media (max-height: 600px) and (orientation: portrait) { .touch #points { top: 42%; } }
-  #note { position: fixed; z-index: 6; left: var(--left); right: var(--right); top: calc(var(--top) + 196px); margin: 0 auto; width: fit-content; max-width: 26em; padding: 11px 18px 12px; font: 600 19px/1.3 var(--face); color: var(--plum); background: var(--snow); transform: skewX(-10deg) translateY(-10px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; }
+  @media (orientation: portrait) { .touch #points { top: max(37%, calc(var(--top) + 266px)); } }      /* below a finished mission */
+  #note { position: fixed; z-index: 6; left: var(--left); right: var(--right); top: calc(var(--top) + 196px); margin: 0 auto; width: fit-content; max-width: 26em; text-wrap: balance; padding: 11px 18px 12px; font: 600 19px/1.3 var(--face); color: var(--plum); background: var(--snow); transform: skewX(-10deg) translateY(-10px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; pointer-events: none; }
   #note.on { opacity: 1; visibility: visible; transform: skewX(-10deg); }
 
   /* ---------- Phone: tutorial ---------- */
@@ -283,10 +285,15 @@
   @media (max-height: 480px) and (orientation: landscape) {
     #end { padding-block: 14px; } #end-title { font-size: min(72px, 16vh); } #haul { height: 46px; margin-bottom: 14px; } .touch #start h1 br { display: none; } .touch #end .doors { display: flex; } .touch #end .doors .action { min-height: 54px; padding: 0 26px; font-size: 24px; } .touch #end .doors #again { font-size: 28px; }
     .touch #way { left: calc(var(--left) + 150px); right: calc(var(--right) + 250px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 76px); } .touch #chase { top: 110%; }
-    #note { top: calc(var(--top) + 84px); left: calc(var(--left) + 120px); right: calc(var(--right) + 170px); } .touch #points { top: 43%; } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
+    #note { top: calc(var(--top) + 84px); right: calc(50% + 92px); margin: 0; } .touch #points { top: 43%; } #lesson-card { bottom: var(--low); margin: 0; right: 54%; } #lesson { background: radial-gradient(ellipse 62% 74% at 0 100%, rgba(42, 24, 52, .9), rgba(42, 24, 52, .5) 60%, transparent); } .touch .pop { font-size: 18px; } .touch .pop b { font-size: 32px; } .touch #points { margin-left: 64px; } #lesson h2 { font-size: 32px; } #steps { left: calc(var(--left) + 150px); }
     .touch #start { padding-inline: calc(var(--left) + 14px) calc(var(--right) + 14px); } .sheet { padding: calc(var(--top) + 4px) calc(var(--right) + 12px) var(--low) calc(var(--left) + 12px); } #rest { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 40px; }
     .sheet h1, #settings h1 { font-size: 64px; } #settings { gap: 6px; font-size: 17px; } #settings h1 { font-size: 52px; } #settings .stack { grid-template-columns: 1fr 1fr; gap: 10px 40px; } #tilt-part { grid-row: span 2; gap: 8px; } #settings-done { align-self: end; }
     #settings .action { min-height: 54px; font-size: 22px; } #settings .action:not(.quiet) { min-height: 62px; font-size: 30px; } #levels label { height: 50px; } legend { font-size: 19px; margin-bottom: 6px; } .ends { font-size: 16px; margin-top: 2px !important; }
+  }
+  /* A tablet, or a phone in a large frame, on its side: the numbers in one row at the top, as on a phone, and Settings in two columns. */
+  @media (min-height: 481px) and (orientation: landscape) {
+    .touch #way { left: calc(var(--left) + 170px); right: calc(var(--right) + 330px); } .touch #speed { top: var(--top); } .touch #tally { top: var(--top); right: calc(var(--right) + 80px); } .touch #chase { top: 105%; }
+    .touch #note { top: calc(var(--top) + 130px); right: calc(50% + 120px); margin: 0; } .touch #steps { left: calc(var(--left) + 170px); } .touch #settings { align-content: center; gap: 30px; padding-inline: max(28px, calc(50vw - 430px)); } .touch #settings .stack { align-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 22px 44px; width: 100%; max-width: 900px; } .touch #tilt-part { grid-column: 2; grid-row: 1 / span 2; } .touch #picture { grid-column: 2; grid-row: 3; align-self: start; min-height: 66px; } .touch #settings-done { grid-column: 1; grid-row: 3; align-self: start; }
   }
   @media (max-height: 560px) { #start { font-size: 18px; } #start h1 { font-size: 30vh; } #start p { margin-bottom: 12px; } #play { font-size: 30px; padding: 11px 36px 12px; } #start .how { margin-top: 12px; font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) { #curtain { transition: none; } .sheet { animation: none; } #trace.a { animation-name: fade-a; } #trace.b { animation-name: fade-b; } }
@@ -397,6 +404,22 @@
   @media (max-width: 760px) and (max-height: 440px) { .touch #tilt-part { grid-row: span 3; } .touch #level-part { grid-template-columns: 1fr; } .touch #level-part p { display: none; } }
   @media (max-height: 340px) { #settings h1 { font-size: 36px; } .touch #steer-with span, .touch #audio span { min-height: 44px; } #settings .action:not(.quiet) { min-height: 48px; font-size: 25px; } .touch #rest .stack { margin-top: 34px; } }
   @media (prefers-reduced-motion: reduce) { #audio i, #audio i::after { transition: none; } }
+  /* ---------- Settings: graphics ---------- */
+  #picture div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #picture span { display: grid; place-items: center; min-height: 54px; font: italic 800 25px/1 var(--face); transform: skewX(-10deg); background: rgba(250, 247, 253, .13); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); } #picture label:hover span { background: rgba(250, 247, 253, .2); }
+  #picture input:checked + span { background: #fff; color: var(--plum); } #picture-note { margin-top: 12px; font-size: 18px; opacity: .82; }
+  /* A computer: music and graphics side by side when there is little height. */
+  @media (max-height: 700px) { body:not(.touch) #settings { gap: 22px; } body:not(.touch) #settings .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; gap: 24px 34px; } body:not(.touch) #settings-done { grid-column: 1; } body:not(.touch) #audio span, body:not(.touch) #picture span { min-height: 54px; font-size: 23px; } body:not(.touch) #audio span { padding: 0 11px 0 14px; } body:not(.touch) :is(#audio p, #picture-note) { font-size: 17px; text-wrap: balance; } }
+  /* A phone: one row with its name in front, and no second heading for the switches. */
+  .touch #audio legend, .touch #picture-note { display: none; } .touch #picture { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; } .touch #picture legend { float: left; margin: 0; } .touch #picture span { min-height: 48px; font-size: 22px; } .touch #picture div { gap: 7px; }
+  @media (orientation: portrait) { .touch #settings .stack { gap: clamp(9px, 1.7vh, 26px); } .touch #steer-note { min-height: 0; } }
+  @media (max-height: 740px) and (orientation: portrait) { .touch #steer-note:not(.why) { display: none; } .touch #picture span { min-height: 44px; } .touch #level-part p { font-size: 15px; } .touch #settings .stack { gap: 10px; } }
+  @media (max-height: 480px) and (orientation: landscape) { .touch #settings .stack { grid-template-rows: auto auto 1fr; } .touch #settings-done { grid-column: 1; grid-row: 3; } .touch #tilt-part { grid-column: 2; grid-row: 1 / span 2; } .touch #picture { grid-column: 2; grid-row: 3; align-self: end; min-height: 62px; } }
+  @media (max-height: 480px) and (orientation: landscape) { .touch #toast { top: calc(var(--top) + 142px); } } @media (max-width: 620px) and (orientation: landscape) { .touch #chase { font-size: 18px; left: 56%; } } @media (max-width: 760px) and (orientation: landscape) { .touch #points { left: 50%; right: auto; margin-left: 42px; justify-items: start; } .touch #points .pop { font-size: 15px; } .touch #points .pop b { font-size: 26px; } .touch #toast { height: 36px; font-size: 15px; } .touch #toast b { font-size: 18px; } }      /* below the warning */
+  /* Without tilt there is nothing to calibrate, and the reason needs the room. */
+  .touch #settings:has(#steer-note.why) :is(#meter, #level-part) { display: none; } @media (max-width: 760px) and (orientation: landscape) { .touch #steer-note.why { font-size: 14px; line-height: 1.15; } }
+  @media (max-height: 600px) and (orientation: portrait) { .touch #level-part { grid-template-columns: 1fr; } .touch #level-part p { display: none; } .touch #levels label { height: 42px; } .touch #settings { gap: 8px; } .touch #settings .stack { gap: 8px; } }
+  @media (max-height: 340px) { .touch #meter { display: none; } .touch #levels label { height: 40px; } .touch #recalibrate { min-height: 44px; } }
   /* A large wallet takes the room of its labels, so the missions beside it are never cut. */
   #haul.long em { display: none; } @media (max-width: 960px) and (orientation: landscape) { #haul.long span { display: none; } } @media (max-width: 760px) and (orientation: landscape) { #haul span { display: none; } }
   @media (min-width: 961px) { #haul.full #haul-n + span { display: none; } }
@@ -441,7 +464,7 @@
   @media (max-height: 560px) { body:not(.touch) #offer { gap: 18px; padding-top: 44px; } body:not(.touch) #offer h1 { font-size: 72px; } #offer-line { display: none; } }
   @media (max-height: 740px) and (orientation: portrait) { #offer { font-size: 18px; } #choices { gap: 11px; } .touch #choices .action { min-height: 62px; font-size: 31px; } .touch #offer { gap: 14px; } #offer:has(#offer-note:not(:empty)) #offer-line { display: none; } }
   @media (max-height: 600px) and (orientation: portrait) { .touch #offer { gap: 14px; padding-top: calc(var(--top) + 62px); font-size: 17px; } .touch #offer h1 { font-size: 64px; } .touch #choices .action { min-height: 54px; font-size: 28px; } }
-  @media (max-height: 480px) and (orientation: landscape) { .touch #offer { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 36px; padding-top: calc(var(--top) + 30px); font-size: min(19px, 5.2vh); } .touch #offer .stack { margin-top: 34px; } .touch #choices { gap: 10px; } .touch #choices .action { min-height: 58px; font-size: 28px; } }
+  @media (max-height: 700px) and (orientation: landscape) { .touch #offer { grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 36px; padding-top: calc(var(--top) + 30px); font-size: min(19px, 5.2vh); } .touch #offer .stack { margin-top: 34px; } .touch #choices { gap: 10px; } .touch #choices .action { min-height: 58px; font-size: 28px; } }
   @media (prefers-reduced-motion: reduce) { #offer h1 { animation: none; } }
   /* While an ad loads. The ad itself appears on top of this. */
   #ad-wait { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; gap: 16px; color: #fff; background: var(--plum); font: italic 800 34px/1 var(--face); } #ad-wait[hidden] { display: none; } #ad-wait p { margin: 0; }

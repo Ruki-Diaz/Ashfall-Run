@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { PHONE, CENTER, DEG, FADES, FOV_MIN, ZONES, baseY, blend, clamp, mix, rnd, zoneMix } from './core.js';
+import { graphics, onGraphics } from './graphics.js';
 
 /* ---------- Renderer ---------- */
 export const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -109,7 +110,7 @@ const many = (n, make) => Array.from({ length: n }, make);
 export const shared = {
   uNoise: { value: noiseTexture }, uTime: { value: 0 },
   uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 0, -1) },
-  uHaze: { value: new THREE.Color() }, uBend: { value: 0 }, uDensity: { value: 0.005 }, uGlowFog: { value: 0.5 },
+  uHaze: { value: new THREE.Color() }, uBend: { value: 0 }, uDensity: { value: 0.005 }, uGlowFog: { value: 0.5 }, uThin: { value: 0 },      // uThin: 1 leaves out every second puff of smoke and mist
   uFades: { value: FADES.map(f => new THREE.Vector2(f[0], f[1])) },
   uShafts: { value: many(SHAFT_COUNT, () => new THREE.Vector4()) },
   uVents: { value: many(VENT_COUNT, () => new THREE.Vector4(0, 0, 0, 1)) },
@@ -204,8 +205,14 @@ const LIGHT_SIDE = 34 / DEG, LIGHT_HEIGHT = 17 / DEG;
 export const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
 export const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.60, 0.36), 4);
 sun.castShadow = true;
-const SHADOW_BOX = { left: -52, right: 52, top: 31, bottom: -27, near: 1, far: 320 }, SHADOW_X = PHONE ? 1024 : 2048, SHADOW_Y = PHONE ? 640 : 1280;
-sun.shadow.mapSize.set(SHADOW_X, SHADOW_Y);
+const SHADOW_BOX = { left: -52, right: 52, top: 31, bottom: -27, near: 1, far: 320 }, SHADOW_X = PHONE ? 1024 : 2048, SHADOW_Y = PHONE ? 640 : 1280, shadowSize = sun.shadow.mapSize;
+onGraphics(() => {
+  const share = graphics.low ? 0.5 : 1;
+  shared.uThin.value = graphics.low ? 1 : 0;
+  if (shadowSize.x === SHADOW_X * share) return;
+  shadowSize.set(SHADOW_X * share, SHADOW_Y * share);
+  sun.shadow.map?.dispose(); sun.shadow.map = null;      // the next picture makes a new one
+});
 Object.assign(sun.shadow.camera, SHADOW_BOX);
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2;
 export const fireLight = new THREE.PointLight(new THREE.Color(1, 0.30, 0.07), 0, 75, 1.6);      // the nearest lava fountain or bomb
@@ -227,7 +234,7 @@ export function updateLight(d, tilt, now) {
   towards(lightDir, LIGHT_SIDE, LIGHT_HEIGHT, tilt);
   aimAt.set(CENTER, baseY(d + 24) + 3, -(d + 24));
   lightX.crossVectors(THREE.Object3D.DEFAULT_UP, lightDir).normalize(); lightY.crossVectors(lightDir, lightX);
-  const sx = (SHADOW_BOX.right - SHADOW_BOX.left) / SHADOW_X, sy = (SHADOW_BOX.top - SHADOW_BOX.bottom) / SHADOW_Y, px = aimAt.dot(lightX), py = aimAt.dot(lightY);
+  const sx = (SHADOW_BOX.right - SHADOW_BOX.left) / shadowSize.x, sy = (SHADOW_BOX.top - SHADOW_BOX.bottom) / shadowSize.y, px = aimAt.dot(lightX), py = aimAt.dot(lightY);
   aimAt.addScaledVector(lightX, Math.round(px / sx) * sx - px).addScaledVector(lightY, Math.round(py / sy) * sy - py);
   sun.target.position.copy(aimAt);
   sun.position.copy(aimAt).addScaledVector(lightDir, 170);
@@ -282,39 +289,26 @@ const screenQuad = new FullScreenQuad(grade);
 export const post = { target, bloom, grade };
 
 const MOST_PIXELS = 3.2e6;                            // large sharp screens get a slightly softer 3D picture; the HUD and menus stay sharp
-const SHARPEST = PHONE ? 1.5 : 2, GLOW_SIZE = PHONE ? 1 / 4 : 1 / 2;      // phones: fewer pixels, and the glow is blurred in a smaller picture
-let sharpness = 1;
+const SHARPEST = PHONE ? 1.5 : 2;                     // phones and the Low setting: fewer pixels, and the glow is blurred in a smaller picture
 export function resize() {
-  const ratio = Math.min(devicePixelRatio, SHARPEST, Math.max(1, Math.sqrt(MOST_PIXELS / (innerWidth * innerHeight)))) * sharpness;
+  const { low, sharp } = graphics, glow = PHONE || low ? 1 / 4 : 1 / 2;
+  const ratio = Math.min(devicePixelRatio, low ? 1.25 : SHARPEST, Math.max(1, Math.sqrt(MOST_PIXELS / (innerWidth * innerHeight)))) * sharp;
   renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight);
-  const samples = devicePixelRatio >= 1.5 ? 2 : 4;   // sharp screens need less edge smoothing
+  const samples = low || devicePixelRatio >= 1.5 ? 2 : 4;   // sharp screens need less edge smoothing
   if (target.samples !== samples) { target.samples = samples; target.dispose(); }
   target.setSize(Math.floor(innerWidth * ratio), Math.floor(innerHeight * ratio));
-  bloom.setSize(innerWidth * ratio * GLOW_SIZE, innerHeight * ratio * GLOW_SIZE);
+  bloom.setSize(innerWidth * ratio * glow, innerHeight * ratio * glow);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-resize();
-
-// Keeps 60 fps on slower or warm machines: when more than 1 in 50 frames of a run came late, the next
-// runs are drawn a little softer. On a computer it only changes between runs, so a run never stutters for
-// it. Phones differ much more, so there it also looks every 3 seconds and helps when 1 in 10 came late.
-const pace = { frames: 0, late: 0, capped: false };
-export function watchPace(ms) {
-  pace.frames++; if (ms > 21 && ms < 200) pace.late++;
-  if (PHONE && pace.frames >= 180) settlePace(10);
-}
-export function settlePace(allowed = 50) {
-  const late = pace.late / Math.max(pace.frames, 1), before = sharpness;
-  if (pace.frames >= 180 && !pace.capped) {
-    if (late > 0.9 && PHONE) {                   // every frame late: battery saving may hold the phone at 30 fps
-      if (sharpness > 0.6) sharpness = 0.6; else { sharpness = 0.85; pace.capped = true; }      // softer did not help, so stop trying
-    } else if (late > 1 / allowed && sharpness > 0.6) sharpness *= 0.85;
-  }
-  pace.frames = pace.late = 0;
-  if (sharpness !== before) dispatchEvent(new Event('resize'));
-}
+let drawnWith = '';
+onGraphics(() => {
+  const now = `${graphics.low} ${graphics.sharp}`;
+  if (now === drawnWith) return;
+  if (drawnWith) dispatchEvent(new Event('resize')); else resize();      // the mirror on the deck listens to this too
+  drawnWith = now;
+});
 
 export function render(now) {
   const u = grade.uniforms;

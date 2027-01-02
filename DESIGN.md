@@ -240,9 +240,9 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 ## Screens
 
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
-- **Pause:** Resume, Restart, Settings and Main menu. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, and on a computer when another window or tab comes to the front. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
+- **Pause:** Resume, Restart, Settings and Main menu. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, on a computer when another window or tab comes to the front, and when the game or the page around it leaves full screen. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
 - **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
-- **Settings:** two switches, Music and Sound. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
+- **Settings:** two switches, Music and Sound, and Graphics: Auto, Low or High. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. Without tilt, the calibration makes way for the reason. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Daily run says "New today" or today's best, and shows the streak next to a flame, which is only an outline until you have ridden today. Locker shows the coins you have. On a tall screen the Daily button has a row of its own above the other two.
@@ -250,7 +250,8 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - **During the ride:** a small slanted tag next to the name of the zone says "Daily" or the lap, yellow in the daily run and white otherwise. A normal first lap has none.
 - **Game over:** score, best score, top speed, near misses, tricks, hits and the coins going into the wallet, with Try again and Main menu buttons. At the bridge the big button is Next lap, and a round arrow starts over. After a daily run it shows today's best and the streak. The missions show how far this run got. A finished one has a tick and its reward, and after 3.2 s the new one slides into its place. They stand right of the coins on a wide screen and below them on a tall one.
 - **Dig out?:** seen from under the snow: the surface with its light is at the top, the dark below. The slope shows where you are, and the snow on it slides 110 m back. The buttons are where the thumb is on a tall phone, and next to the text on one held sideways.
-- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high.
+- **Small screens:** the line under the title is left out on phones and under 560 px of height. The drawing of the slope on the result screen is left out on phones under 740 px high, and on wide windows under 590 px. Wide screens under 620 px leave out the text next to Daily run, and the streak is left out of results under 340 px high. On a computer, the key hints under the board are one row: they leave out pause and restart up to 1240 px of width, because their buttons are next to it, and the brake up to 960 px.
+- **Sizes:** everything fits without scrolling at 800x450, 1080x607, 360x640 and 390x844, with the smallest text at 13 px. Phones and tablets on their side have the speed, the line and the score in one row at the top.
 
 ## Controls
 
@@ -262,14 +263,14 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 | Jump | Hold Space, then release | Swipe up |
 | Spin 360 (0.7 s) | Shift, in the air or from the snow | Swipe left or right in the air |
 | Grab (not built) | Hold Space in the air | To be decided |
-| Pause and go on | P or Esc, or the pause button | Pause button |
+| Pause and go on | P or Esc, or the pause button. P always works. Esc may leave full screen first, and that pauses too | Pause button |
 | Restart | R, or the restart button | Pause, then Restart |
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap, or try again | Space or Enter on the result screen. R starts over from lap 1 | Buttons on the result screen |
 | Dig out after being buried | C continues, Esc ends the run | Buttons |
 | Main menu | In Pause and on the result screen | In Pause and on the result screen |
 | All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
-| Music or sounds alone | Settings: the gear, or its button in Pause | The same |
+| Music or sounds alone, and the graphics | Settings: the gear, or its button in Pause | The same |
 | Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
 
 ### Phone rules
@@ -280,6 +281,8 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - **Tuck swipe:** adds an extra push, so 1 second is worth it. Speed never passes 38 m/s. About one tuck every 7 seconds outruns the avalanche.
 - **Late spins:** a sideways swipe late in the jump spins faster, down to 0.32 s, so it can still finish before the landing.
 - **Motion access:** an iPhone asks for it from the Play tap. Without access or without a sensor, the game switches to dragging and says so.
+- **Tilt that stops:** after 4 s of riding without any data, dragging takes over and a message says so. The choice stays Tilt, and the next Play tries it again.
+- **In a frame on another page:** browsers only pass the tilt on when that page allows it. If not, the game never asks for it, starts with dragging and says so. Settings give the reason.
 - **Camera:** in portrait it stands up to 8 m back and 6.2 m up, and turns half as far as the rider, so every bomb mark is in the picture from its first moment.
 
 ## Scoring
@@ -293,7 +296,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 ## Technical rules
 
 - Built with Vite, with Three.js from npm. `npm run dev` starts it and `npm run build` makes the version to publish.
-- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, the day of the last daily run with its best score and the streak, steering choice, tilt sensitivity, mute, the Music and Sound switches and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three. Days are stored as a whole number, the days since 1970 by the local calendar. A day, best or streak that cannot be right counts as never ridden.
+- **Storage:** the best score, the coins, what you own and wear, the three missions with their progress, the last 10 finished ones and how many were finished, the day of the last daily run with its best score and the streak, steering choice, tilt sensitivity, mute, the Music and Sound switches, the Graphics choice and "tutorial done" are kept in localStorage under `ashfall-run`. Every access is in a try/catch: if storage is blocked, the game works and simply forgets. Looks are saved by a fixed id, like `magma`, that must never change. A saved look that you do not own is ignored. Missions have fixed ids too. Unknown or double ones are dropped, progress that cannot be right starts at zero, and the list is filled up to three. Days are stored as a whole number, the days since 1970 by the local calendar. A day, best or streak that cannot be right counts as never ridden.
 - **Chance:** `src/course.js` decides where bombs and daily coins go, with its own generator (Mulberry32). Its seed is the day and the lap, or a random number on a normal run. Sparks, snow and sound keep `Math.random()`, so how much is drawn never changes the game.
 - **Publishing:** Netlify builds `dist`. Game files live in `src/assets`, so the build puts a fingerprint in each name and browsers can keep them for a year. Files in `public` keep their names and are always checked for a newer version.
 - **Download:** under 20 MB for a first visit (3.7 MB today). Models use meshopt compression and WebP textures. Vertex positions stay unrounded, because the code reads them in meters.
@@ -308,11 +311,28 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - Coins cost two draw calls, and one more where the ship's deck mirrors them. They spin, appear and fly to the rider in the shader.
 - Shadows fade out between 50 and 60 m. Trees past 150 m use a simple 20-triangle shape. Pixel ratio is at most 2, and the 3D picture at most 3.2 million pixels. The HUD and menus are always fully sharp.
 - **Lighter picture on phones and tablets:** pixel ratio at most 1.5, a quarter of the shadow pixels, glow blurred at quarter size, half the smoke, sparks, snow and dust, and simple trees from 95 m.
-- On phones the speed check also looks every 3 seconds during a run, and softens the picture if 1 in 10 frames came late.
-- The screen stays awake during a run.
+- The screen stays awake during a run, where the page around the game allows it.
+- **Graphics** (`src/graphics.js`): everything that can be drawn with less listens to one setting, so a change works in the middle of a run. No shader is compiled for it, and the rules of the game never change.
+
+| | High, and Auto at first | Low |
+|---|---|---|
+| Pixel ratio, at most | 2, phones 1.5 | 1.25, and then 80% of it |
+| Shadow pixels | 2048x1280, phones 1024x640 | Half along each side |
+| Snow, sparks, dust, smoke and mist | All, phones half | Half of that, the cloud of the avalanche 60% |
+| Full trees up to | 150 m, phones 95 m | 80 m, phones 60 m |
+| Shadows of trees up to | 100 m, phones 70 m | 60 m, phones 45 m |
+| Glow | Blurred at half size, phones a quarter | A quarter |
+| Edge smoothing | 4 samples, 2 on sharp screens | 2 samples |
+| Mirror on the deck | 40% size, phones 30% | 30% |
+
+- **Auto** looks every 3 seconds of riding. Under 40 fps in two looks in a row it takes everything from Low. Still under 40, it goes down to 60% of the pixels along each side. It stays lowered until the page is loaded again or the setting is changed, so the picture does not jump back and forth.
+- **A device that saves battery** draws 30 fps whatever it is given. If it ran at 28 to 31.5 fps before the lower steps and still does after them, they did not help. Then Auto gives the full effects back, with 85% of the pixels, and stops trying.
+- **The first stage of Auto** only changes the number of pixels, by 15% at a time. Computers do it between runs, when more than 1 in 50 frames came late. Phones also do it during a run, when more than 1 in 10 did.
+- **High** is never lowered, also when it gets slow.
+- **Measured** on the development Mac, in the forest. Low takes 1.4 ms a picture instead of 2.1 at phone size, and 2.6 to 3.0 ms instead of 4.3 to 4.8 at 1440x810. The game's own code is under 1 ms of that. With the processor slowed down about 15 times (a fixed calculation took 92 ms instead of 6), High and Low both hold 60 fps. So a slow phone will be limited by its graphics chip, and only a real phone can show that. Auto was tested with pictures held back to about 20 and 30 fps.
+- **In a frame:** the game asks for tilt and for a screen that stays awake only where the page around it allows that, so it logs no errors. Play gives the game the keyboard, and arrows, Space and the wheel never scroll the page around it.
 - The bloom works at half size. Edge smoothing uses 2 samples on sharp screens and 4 on others.
-- If more than 1 in 50 frames of a run came late, the next runs are drawn a little softer. This only changes between runs.
-- The deck's mirror picture is drawn at 40% size, and only near the ship.
+- The deck's mirror picture is only drawn near the ship.
 
 ## Build order
 
@@ -337,7 +357,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 4 | Daily run with its own best and a day streak. Next lap after the bridge | One seed per local date. Each lap: avalanche 4 points faster, bombs 0.25 times more | Done |
 | 5 | Music made in code that follows the avalanche and the zone | 120 beats a minute, 6 moods, 4 levels. Separate Music and Sound switches | Done |
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | Done |
-| 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Text 11 px or more. Auto lowers under 40 fps | |
+| 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Smallest text 13 px. Drag after 4 s without tilt. Auto lowers under 40 fps | Done |
 | 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames` | |
 | 9 | Android app with Capacitor and AdMob test ads | Target API 36. Interstitial at most every third run, never in the first two | |
 | 10 | Play Store kit: privacy page, app-ads.txt, pictures, texts, checklist | Target age 13+ | |
@@ -364,9 +384,9 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | A faster avalanche makes laps harder (step 4) | A simulated rider who jumps and spins without a break holds 38 m/s in every zone, scores about 41,800 and ends 459 m ahead of the avalanche. A careful one scores about 2,700 | Done: with 4 points more in every lap it catches that rider in lap 6 to 8 |
 | The same hazards all day (step 4) | Bombs follow the rider, and `any()` feeds hazards and spray from one `Math.random()` | Done: in the daily run, bombs fall at places set by the seed, and all hazards have their own generator. Normal runs keep aimed bombs. Bombs that fall where the coins lead are still a reason to steer: a rider who follows the coins and never dodges gets 10 hits, 12 on a normal run |
 | Lap 2 and later (step 4) | Reaching the bridge ends the run, and `reset()` clears the score | Done: a next lap keeps score, coins and statistics. Best score stays one number and includes laps |
-| Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Done for step 5: Settings opens on computers too, without the steering part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on. Graphics follows in step 7 |
-| Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Keep that first stage. Add a second stage under 40 fps that draws fewer particles and smaller shadows. Low and High turn Auto off |
-| Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Watch for missing data during the run, and ask for a feature only where the page allows it |
+| Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Done for step 5: Settings opens on computers too, without the steering part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on. Graphics came in step 7, as `graphics` |
+| Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Done: the first stage stayed. A second one under 40 fps takes the Low setting. Low and High turn Auto off |
+| Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Done: 4 s without data switches to dragging, and a feature is asked for only where the page allows it |
 | Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | The CrazyGames build starts with dragging, and asks for tilt only in Settings |
 | No links or leftovers (step 8) | `?zone`, `?speed`, `?debug` and `?test` work on the public site | From step 1, runs started with `?zone` or `?speed` save nothing. Store builds leave all four out |
 
@@ -387,6 +407,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **Digging out comes before the result,** not as a button on it. So a score is written down, and a daily run counted, only once.
 - **200 coins** is a little less than two careful runs bring, and one to two missions.
 - **"Not in two runs in a row"** counts from the run it was offered in, taken or not. So it stays something special.
+- **Auto never goes back up** during a visit. A picture that keeps changing is worse than one that stays a little softer.
+- **Dragging because of a missing tilt is not saved** as your choice, so tilt is back on a page that allows it.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027
@@ -394,4 +416,4 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - Build: no errors, 4.5 MB in `dist`. First visit downloads 3.66 MB.
 - Every screen works at 390x844, 800x450 and 1440x810, without console errors. The smallest text is 16 px.
 - 60 fps on the development Mac, also with the processor slowed down 4 times. This says little about real phones.
-- At 800x450 with a keyboard, the key hints wrap to three rows and cover the board's path. The longest points label also runs off the right edge there. Both to fix in step 7.
+- At 800x450 with a keyboard, the key hints wrap to three rows and cover the board's path. The longest points label also runs off the right edge there. Both are fixed since step 7.

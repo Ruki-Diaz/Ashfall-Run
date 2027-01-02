@@ -15,7 +15,7 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 | Brake | S or down | |
 | Jump | Hold Space, then let go | Swipe up |
 | Spin | Shift | Swipe left or right in the air |
-| Pause and go on | P or Esc, or the pause button | Pause button |
+| Pause and go on | P or Esc, or the pause button. In full screen use P, because Esc may leave it | Pause button |
 | Restart | R, or the restart button | Pause, then Restart |
 | Daily run | D, or its button on the start screen | Its button on the start screen |
 | Next lap | Space, after you reached the bridge | Its button, after you reached the bridge |
@@ -39,6 +39,10 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 **Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens.
 
 **Music and sound:** every zone has its own tune, and drums and bass build up as the avalanche comes closer. It starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
+
+**Graphics:** in Settings you can choose Auto, Low or High. Auto starts with the full picture and lowers it when the game stays under 40 frames a second. Low is easier on old phones and batteries.
+
+**Inside another page:** when the game runs in a frame on another site, that site decides whether it gets the tilt of your phone. If not, you steer by dragging, and the game tells you.
 
 On a phone, use "Add to Home Screen" to play full screen. The best score, daily run, coins, missions, suits, boards, settings and mute are kept in your browser. Nothing is sent anywhere.
 

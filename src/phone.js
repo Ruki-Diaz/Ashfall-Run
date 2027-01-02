@@ -1,7 +1,8 @@
 // Playing on a phone: tilt or drag to steer, swipes for the rest, the tutorial and settings. Pause is here too, for every device.
 // It only sets the same inputs the keyboard sets, so the physics is one and the same.
 import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } from './core.js';
-import { calibrate, listenEarly, motion, startMotion, stepMotion } from './motion.js';
+import { allowed, calibrate, listenEarly, loseMotion, motion, startMotion, stepMotion } from './motion.js';
+import { graphics, setGraphics } from './graphics.js';
 import { forgetFingers, watchFingers } from './swipe.js';
 import { load, save } from './store.js';
 import { sound, startSound, switchSound } from './sound.js';
@@ -11,9 +12,10 @@ const $ = id => document.getElementById(id);
 const SENSE = [0.6, 0.8, 1, 1.25, 1.6];          // tilt sensitivity, 1 is the middle of five
 const HEADING = 0.6;                             // full tilt points the board 34 degrees to the side
 const DRAG_REACH = 64, DRAG_DEAD = 5;            // pixels of thumb travel for full steering, and for none
+const NO_TILT = 240;                             // updates without any tilt data until dragging takes over: 4 s
 const TUCK_STEPS = 60, BACK_STEP = 0.6;          // a swiped tuck lasts 1 s; seconds per number when a paused run goes on
 const kept = load();
-export const phone = { active: PHONE, steer: kept.steer, sense: kept.sense, aim: 0, taught: kept.taught, paused: false, back: 0, slow: 1 };
+export const phone = { active: PHONE, steer: kept.steer, sense: kept.sense, aim: 0, taught: kept.taught, paused: false, back: 0, slow: 1, left: 0 };     // left: when full screen ended
 export const lesson = { on: false, step: 0, left: false, right: false, flew: false, spun: false, tucked: false, wait: 0 };
 let game;                                        // rider, run, input and a few functions, handed over by game.js
 
@@ -28,9 +30,18 @@ function steerTowards(aim) {
 export function stepPhone(waiting) {             // with every update of a run
   stepMotion();
   if (waiting) { if (waiting === 1) calibrate(); return; }
-  if (phone.steer === 'tilt') phone.aim = motion.steer;
+  if (phone.steer === 'tilt') { watchTilt(); phone.aim = phone.steer === 'tilt' ? motion.steer : 0; }
   game.input.drag = steerTowards(phone.aim);
   if (lesson.on) stepLesson();
+}
+
+// Some phones, and some pages around the game, stop sending the tilt in the middle of a run.
+let quiet = 0, lost = false;
+function watchTilt() {
+  if (motion.fresh || motion.state !== 'on') { motion.fresh = false; quiet = 0; return; }
+  if (++quiet < NO_TILT) return;
+  quiet = 0; lost = true; loseMotion();
+  phone.steer = 'touch'; say('No more tilt from the phone, so drag to steer.');
 }
 
 function drag(f) {
@@ -75,6 +86,7 @@ export function dropFingers() { forgetFingers(); letGo(); game.input.drag = 0; g
 /* ---------- Tilt or touch ---------- */
 const WHY = {
   denied: ['Motion access is off, so drag to steer.', 'Motion access is off for this page. Close the browser completely, open the game again and tap Allow.'],
+  framed: ['No tilt in this window, so drag to steer.', 'The page around the game keeps the tilt of the phone to itself. Open the game on a page of its own to tilt.'],
   missing: ['No tilt sensor found, so drag to steer.', 'This phone or browser shares no tilt with the page. It also needs a secure address that starts with https.'],
 };
 // Called from a tap, because that is the only moment an iPhone will ask for motion access.
@@ -94,6 +106,7 @@ export async function playOnPhone() {
   startSound();                                  // before the question below: after it, the tap no longer counts
   if (asking) return;
   asking = true;
+  if (lost) { lost = false; phone.steer = load().steer; }      // tries once more
   if (phone.steer === 'tilt') await useTilt();
   asking = false;
   game.leave(phone.taught ? () => game.reset() : startLesson);
@@ -214,6 +227,8 @@ function drawSettings() {
   for (const el of document.getElementsByName('steer')) el.checked = el.value === phone.steer;
   for (const el of document.getElementsByName('sense')) el.checked = +el.value === phone.sense;
   $('music-on').checked = sound.music; $('sfx-on').checked = sound.sfx;
+  for (const el of document.getElementsByName('graphics')) el.checked = el.value === graphics.choice;
+  $('picture-note').textContent = graphics.choice === 'low' ? 'Fewer pixels and less snow, for a smooth ride.' : graphics.choice === 'high' ? 'The full picture, also when it gets slow.' : graphics.low ? 'Lowered now, because the game ran slowly.' : 'Full, and less when the game gets slow.';
   $('tilt-part').classList.toggle('off', !tilt);
   for (const el of $('tilt-part').querySelectorAll('input, button')) el.disabled = !tilt;
   $('steer-note').textContent = !tilt && why ? why[1] : tilt ? 'Tilt the phone to steer. Swipe to jump, tuck and spin.' : 'Drag anywhere to steer. Swipe to jump, tuck and spin.';
@@ -232,7 +247,7 @@ export function buzz(pattern) { if (phone.active && navigator.vibrate) navigator
 let awake = null, wanted = false;
 export async function stayAwake(on) {
   wanted = on;
-  if (on && !phone.active) return;
+  if (on && (!phone.active || !allowed('screen-wake-lock'))) return;
   try {
     if (on && !awake && navigator.wakeLock) {
       awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; });
@@ -252,6 +267,7 @@ export function usePhone(hooks) {
   for (const b of document.querySelectorAll('.open-settings')) b.addEventListener('click', openSettings);
   $('settings-done').addEventListener('click', closeSettings);
   for (const which of ['music', 'sfx']) $(which + '-on').addEventListener('change', e => { switchSound(which, e.target.checked); if (which === 'music' && e.target.checked) music.taste(); });
+  for (const el of document.getElementsByName('graphics')) el.addEventListener('change', () => { setGraphics(el.value); save({ graphics: el.value }); drawSettings(); });
   $('recalibrate').addEventListener('click', async () => {
     if (await useTilt()) { calibrate(); $('meter').animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], 500); }
     drawSettings();
@@ -265,6 +281,12 @@ export function usePhone(hooks) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRun(); });
   addEventListener('pagehide', pauseRun);
   screen.orientation?.addEventListener?.('change', pauseRun);
+  // Esc also leaves full screen, and then the key may never arrive here. So leaving it pauses the run. When the page
+  // around the game was full screen, its size is the only sign of it that some browsers give.
+  const filled = () => Boolean(document.fullscreenElement) || wide.matches || (innerWidth >= screen.width && innerHeight >= screen.height);
+  const wide = matchMedia('(display-mode: fullscreen)'), look = () => { const now = filled(); if (full && !now) { pauseRun(); phone.left = performance.now(); } full = now; };
+  let full = filled();
+  wide.addEventListener?.('change', look); document.addEventListener('fullscreenchange', look); addEventListener('resize', look);
   // No scrolling, pinching or double-tap zoom. Long sheets may still scroll.
   addEventListener('touchmove', e => { if (!e.target.closest('.scrolls') && e.cancelable) e.preventDefault(); }, { passive: false });
   for (const type of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(type, e => { if (phone.active) e.preventDefault(); });

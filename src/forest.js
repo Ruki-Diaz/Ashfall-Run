@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHONE, CENTER, DEG, FADES, ZONES, blend, landY, noise, noiseOut, rnd, zoneMix } from './core.js';
 import { scene, standard } from './view.js';
+import { graphics, onGraphics } from './graphics.js';
 import { matrix, place, scatter } from './world.js';
 import { puffs } from './sky.js';
 
@@ -65,7 +66,8 @@ const bark = standard({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide 
 
 // The trees stand in a table sorted by distance. Fixed pools show the ones near the rider: full trees
 // that cast shadows, full trees without, and simple ones. Nothing is created in a run.
-const TREE_SHADOW = PHONE ? 70 : 100, TREE_FULL = PHONE ? 95 : 150, TREE_FAR = 300;    // a shadow is up to 40 m long, so trees to 100 m can reach the 60 m where shadows end
+let TREE_SHADOW, TREE_FULL;                      // a shadow is up to 40 m long, so trees to 100 m can reach the 60 m where shadows end
+const TREE_FAR = 300;
 export const trees = { m: new Float32Array(TREE_COUNT * 16), c: new Float32Array(TREE_COUNT * 3), x: new Float32Array(TREE_COUNT), d: new Float32Array(TREE_COUNT), kind: new Uint8Array(TREE_COUNT), shownAt: NaN };
 const shapes = Array.from({ length: KINDS }, (_, k) => [deadTree(k, false), deadTree(k, true)]);
 // forest[kind * 3 + level]: 0 casts shadows, 1 full without shadow, 2 simple.
@@ -93,6 +95,7 @@ export const forest = shapes.flatMap(([full, plain]) => [full, full, plain].map(
   }
   list.sort((a, b) => a.d - b.d).forEach((t, i) => { trees.x[i] = t.x; trees.d[i] = t.d; trees.kind[i] = i % KINDS; trees.m.set(t.m.elements, i * 16); trees.c.set(t.c, i * 3); });
 }
+onGraphics(() => { const { low } = graphics; TREE_SHADOW = PHONE ? low ? 45 : 70 : low ? 60 : 100; TREE_FULL = PHONE ? low ? 60 : 95 : low ? 80 : 150; trees.shownAt = NaN; });
 export function showTrees(d) {                   // runs again every 3 m
   if (Math.abs(d - trees.shownAt) < 3) return;
   trees.shownAt = d;

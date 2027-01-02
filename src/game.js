@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { PHONE, BRAKE, CAM_BACK, CAM_SMOOTH, CAM_UP, CENTER, CHUNK, CROUCH_TIME, CRUISE_AT_18, CRUISE_AT_32, DECK_START, DEG, DRIFT_AT, DRIFT_GRIP, FADES, FOV_MAX, FOV_MIN, GRAVITY, GRIP, HEADING_MAX, JUMP_SPEED,
   LEAN_MAX, LEAN_SPRING, ROWS_AHEAD, RUN_END, SPEED_MAX, SPEED_MIN, SPIN_STEPS, STEER_RATE, STEP, TUCK_BONUS, TUCK_PUSH, TURN_FAST, TURN_SLOW, ZONES, baseY, blend, clamp, gradeAt, landY, lerp, metersRidden, mix, rnd, terrain, zoneMix } from './core.js';
-import { camera, glowMaterial, look as lookNow, mixLook, post, render, renderer, scene, settlePace, shared, softDot, standard, updateLight, watchPace } from './view.js';
+import { camera, glowMaterial, look as lookNow, mixLook, post, render, renderer, scene, shared, softDot, standard, updateLight } from './view.js';
+import { graphics, onGraphics, setGraphics, settlePace, watchPace } from './graphics.js';
 import { chunks, drawMirror, drawnY, groundMaterial } from './ground.js';
 import { updateSky } from './sky.js';
 import { placed, updateLamps } from './world.js';
@@ -27,6 +28,7 @@ import { load, save } from './store.js';
 import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
 import { music, stepMusic } from './music.js';
 
+setGraphics(load().graphics);
 let warmUp = false;
 /* ---------- Rider ---------- */
 const input = { left: false, right: false, tuck: false, brake: false, jumpHeld: false, jumpAsked: false, jumpAge: 0, spin: 0, spinWay: 0, drag: 0, dash: 0 };
@@ -34,7 +36,11 @@ const KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   KeyW: 'tuck', ArrowUp: 'tuck', KeyS: 'brake', ArrowDown: 'brake',
 };
+// In a frame, arrows, Space and the wheel would also scroll the page around the game.
+const scrollsHere = e => { const box = e.target.closest?.('.scrolls'); return !!box && box.scrollHeight > box.clientHeight + 1; };
+addEventListener('wheel', e => { if (!e.ctrlKey && !scrollsHere(e)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
+  if (((e.code.startsWith('Arrow') && !e.target.closest?.('input')) || (e.code === 'Space' && !e.target.closest?.('input, button'))) && !scrollsHere(e)) e.preventDefault();
   if (e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('ready') || leaving || ads.showing) return;
   const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat;
   if (press && button && button !== $('play') && button !== $('again')) return;      // presses that button, nothing else
@@ -42,7 +48,7 @@ addEventListener('keydown', e => {
   if (lockerKey(e) || reviveKey(e)) return;
   if (!$('settings').hidden) { if (e.code === 'Escape' && once) closeSettings(); return; }
   if (phone.paused) {
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (once) goOn(); e.preventDefault(); }
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (once && !(e.code === 'Escape' && performance.now() - phone.left < 400)) goOn(); e.preventDefault(); }      // not with the Esc that just left full screen
     else if (e.code === 'KeyR') { if (once) restart(); }
     else if (KEYS[e.code]) input[KEYS[e.code]] = true;      // a key held down here counts as soon as the run goes on
     return;
@@ -271,7 +277,7 @@ function stepFigure() {
 
 /* ---------- Snow spray and trails ---------- */
 const SPRAY_COLOR = [0xb9a29a, 0xffffff, 0xd2fffa, 0xf3e2d8, 0xffe9d6].map(c => new THREE.Color(c));   // one per zone
-const SPRAY_MAX = PHONE ? 1100 : 2600, SHARE = PHONE ? 0.5 : 1;     // phones throw half as much snow and sparks
+const SPRAY_MAX = PHONE ? 1100 : 2600, SHARE = PHONE ? 0.5 : 1, thrown = () => SHARE * (graphics.low ? 0.5 : 1);     // phones throw half as much snow and sparks, and the Low setting half of that
 const spray = { at: new Float32Array(SPRAY_MAX * 3), v: new Float32Array(SPRAY_MAX * 3), life: new Float32Array(SPRAY_MAX), fade: new Float32Array(SPRAY_MAX), size: new Float32Array(SPRAY_MAX), fall: new Float32Array(SPRAY_MAX), next: 0, owed: 0 };
 {
   const g = new THREE.BufferGeometry();
@@ -323,7 +329,7 @@ function stepSpray() {
   snowColor.copy(SPRAY_COLOR[zone.ai]).lerp(SPRAY_COLOR[zone.bi], zone.t);
   if (!r.grounded || countdown > 0) return;
   const fast = clamp(r.speed / SPEED_MAX, 0, 1), edge = Math.abs(pose.lean) / LEAN_MAX, skid = Math.min(Math.abs(r.slip) / 8, 1), s = Math.sign(pose.lean) || 1;
-  spray.owed += (fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0)) * SHARE;
+  spray.owed += (fast * 0.7 + edge * edge * 12 * fast + skid * 9 + (input.brake && r.speed > SPEED_MIN + 0.5 ? 4 : 0) + (r.spinStep >= 0 ? 5 : 0)) * thrown();
   for (; spray.owed >= 1; spray.owed--) {
     // Snow leaves the edge that is cutting and flies to the outside of the turn.
     const power = 0.25 + edge + skid * 0.6;
@@ -331,7 +337,7 @@ function stepSpray() {
   }
 }
 function landingSpray(impact) {
-  for (let i = 0, n = Math.min(90, impact * 9) * SHARE; i < n; i++) throwSnow(any(-0.8, 0.7), any(-0.15, 0.15), any(-3.6, 3.6), any(0.6, 3.4), any(0.5, 0.95));
+  for (let i = 0, n = Math.min(90, impact * 9) * thrown(); i < n; i++) throwSnow(any(-0.8, 0.7), any(-0.15, 0.15), any(-3.6, 3.6), any(0.6, 3.4), any(0.5, 0.95));
 }
 
 // Two glowing lines left by the board's edges. Each keeps its last points and fades with distance.
@@ -613,7 +619,7 @@ const avalanche = { d: -HEAD_START, was: -HEAD_START, gap: HEAD_START, speed: SP
   const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
   g.index = plane.index; g.attributes.position = plane.attributes.position;
   g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: PUFFS * 4 }, () => rnd()), 4));
-  g.instanceCount = PHONE ? 260 : PUFFS;
+  onGraphics(() => { g.instanceCount = (PHONE ? 260 : PUFFS) * (graphics.low ? 0.6 : 1) | 0; });
   avalanche.cloud = new THREE.Mesh(g, glowMaterial(`
     attribute vec4 aRand; uniform vec3 uFront; uniform float uGrade, uWidth, uReach; varying vec2 vUv; varying float vAge, vDist, vHigh; varying vec4 vRand;
     void main() {
@@ -710,7 +716,7 @@ const wind = (() => {
   const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(), n = PHONE ? 50 : 90;
   g.index = plane.index; g.attributes.position = plane.attributes.position;
   g.setAttribute('aRand', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, () => rnd()), 4));
-  g.instanceCount = n;
+  onGraphics(() => { g.instanceCount = graphics.low ? n / 2 : n; });
   const m = new THREE.Mesh(g, glowMaterial(`
     attribute vec4 aRand; uniform float uWind, uAspect; varying float vA; varying vec2 vUv;
     void main() {
@@ -884,7 +890,7 @@ function leave(next) {                           // the jump to the start of a r
   }, calm.matches ? 0 : 260);
 }
 function play(daily = false) {
-  startSound();
+  startSound(); window.focus();                  // in a frame, the keys belong to the page around it until then
   if (run.phase !== 'menu' || leaving) return;
   run.daily = daily;
   if (phone.active) playOnPhone(); else leave(() => reset());
@@ -906,7 +912,7 @@ usePhone({
   whereNow: () => { const zone = zoneMix(-rider.pos.z); return `${run.day ? 'Daily run, ' : ''}${run.lap > 1 ? `${run.day ? 'lap' : 'Lap'} ${run.lap}, ` : ''}${(zone.t > 0.5 ? zone.b : zone.a).name}, ${number(run.score)} points`; },
   restLine: () => moveRestLine(clamp(-rider.pos.z, 0, RUN_END), avalanche.d),
 });
-useCoins({ rider, run, bombs, normal, emit, any, share: SHARE, markAt: FLIGHT - WARNING, clock: () => clock });
+useCoins({ rider, run, bombs, normal, emit, any, get share() { return thrown(); }, markAt: FLIGHT - WARNING, clock: () => clock });
 useMissions({ rider, run, avalanche, buzz });
 useDaily();
 // Meters are measured along the slope, d is not. This is the d that lies so many meters behind.
@@ -1185,7 +1191,7 @@ const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.g
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
 if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
-  const values = { ads, useProvider, revive, offerRevive, digOut, behind, putRider, THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
+  const values = { graphics, setGraphics, ads, useProvider, revive, offerRevive, digOut, behind, putRider, THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };
   Object.assign(window, values); window.game = values;
