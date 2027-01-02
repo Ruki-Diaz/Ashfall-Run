@@ -8,7 +8,7 @@ export function allowed(feature) {
   const rules = document.permissionsPolicy || document.featurePolicy;      // not in every browser: then only trying tells
   try { return !rules || rules.allowsFeature(feature); } catch { return true; }
 }
-const sensors = () => allowed('accelerometer') && allowed('gyroscope');
+export const sensors = () => allowed('accelerometer') && allowed('gyroscope');
 
 const DEAD = 2, FULL = 20;                       // degrees: no steering below the first, full steering at the second
 export const motion = { state: 'unknown', angle: 0, steer: 0, sense: 1, seen: false, fresh: false };   // state: unknown, on, denied, missing, framed. fresh: something came in since the last look

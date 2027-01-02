@@ -3,6 +3,7 @@
 import { clamp } from './core.js';
 import { available, rewarded } from './ads.js';
 import { bank, spend } from './coins.js';
+import { shortcut } from './keys.js';
 import { play as playSound, startSound } from './sound.js';
 
 export const PRICE = 200, BACK = 110;            // coins, and meters to the avalanche when you ride on
@@ -26,7 +27,7 @@ export function offerRevive() {
 }
 function draw() {
   const has = bank(), pays = has >= PRICE, ad = available();
-  $('go-on').hidden = !pays; $('go-ad').hidden = !ad;
+  $('go-on').hidden = !pays; if ($('go-ad')) $('go-ad').hidden = !ad;      // the package for CrazyGames has no such button
   $('offer-cost').textContent = pays ? `You have ${number(has)} coins. Once per run.` : 'Once per run.';
   $('offer-keys').hidden = !pays;
   return pays || ad;
@@ -65,12 +66,13 @@ function end() { if (ready()) { closeOffer(); game.showEnd(); } }
 export function reviveKey(e) {                   // true: the key was for this screen
   if (!revive.open) return false;
   if (e.repeat) return true;
-  if (e.code === 'KeyC') pay(); else if (e.code === 'Escape') end(); else if (e.code === 'KeyR') game.restart();
+  const code = shortcut(e);
+  if (code === 'KeyC') pay(); else if (code === 'Escape') end(); else if (code === 'KeyR') game.restart();
   return true;
 }
 export function useRevive(hooks) {
   game = hooks;
-  $('go-on').addEventListener('click', pay); $('go-ad').addEventListener('click', watch); $('go-end').addEventListener('click', end);
+  $('go-on').addEventListener('click', pay); $('go-ad')?.addEventListener('click', watch); $('go-end').addEventListener('click', end);
   // A page that closes here must not lose the score.
   addEventListener('pagehide', () => { if (revive.open) game.keepScore(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && revive.open) game.keepScore(); });

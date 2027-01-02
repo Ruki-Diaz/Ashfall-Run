@@ -1,10 +1,11 @@
 // Playing on a phone: tilt or drag to steer, swipes for the rest, the tutorial and settings. Pause is here too, for every device.
 // It only sets the same inputs the keyboard sets, so the physics is one and the same.
 import { PHONE, STEER_RATE, SPEED_MAX, SPEED_MIN, TURN_FAST, TURN_SLOW, clamp } from './core.js';
-import { allowed, calibrate, listenEarly, loseMotion, motion, startMotion, stepMotion } from './motion.js';
+import { allowed, calibrate, framed, listenEarly, loseMotion, motion, sensors, startMotion, stepMotion } from './motion.js';
 import { graphics, setGraphics } from './graphics.js';
 import { forgetFingers, watchFingers } from './swipe.js';
 import { load, save } from './store.js';
+import { PORTAL } from './build.js';
 import { sound, startSound, switchSound } from './sound.js';
 import { music } from './music.js';
 
@@ -86,7 +87,7 @@ export function dropFingers() { forgetFingers(); letGo(); game.input.drag = 0; g
 /* ---------- Tilt or touch ---------- */
 const WHY = {
   denied: ['Motion access is off, so drag to steer.', 'Motion access is off for this page. Close the browser completely, open the game again and tap Allow.'],
-  framed: ['No tilt in this window, so drag to steer.', 'The page around the game keeps the tilt of the phone to itself. Open the game on a page of its own to tilt.'],
+  framed: ['No tilt in this window, so drag to steer.', PORTAL ? 'The tilt of the phone doesn’t reach the game here.' : 'The page around the game keeps the tilt of the phone to itself. Open the game on a page of its own to tilt.'],
   missing: ['No tilt sensor found, so drag to steer.', 'This phone or browser shares no tilt with the page. It also needs a secure address that starts with https.'],
 };
 // Called from a tap, because that is the only moment an iPhone will ask for motion access.
@@ -258,6 +259,7 @@ export async function stayAwake(on) {
 
 export function usePhone(hooks) {
   game = hooks; motion.sense = SENSE[phone.sense];
+  if (PORTAL && framed && !sensors()) { $('steer-with').hidden = $('tilt-part').hidden = true; document.body.classList.add('no-tilt'); phone.steer = 'touch'; }      // nothing to choose: the site never passes the tilt on
   listenEarly();
   $('pause').addEventListener('click', pauseRun);
   $('resume').addEventListener('click', goOn);
@@ -289,5 +291,5 @@ export function usePhone(hooks) {
   wide.addEventListener?.('change', look); document.addEventListener('fullscreenchange', look); addEventListener('resize', look);
   // No scrolling, pinching or double-tap zoom. Long sheets may still scroll.
   addEventListener('touchmove', e => { if (!e.target.closest('.scrolls') && e.cancelable) e.preventDefault(); }, { passive: false });
-  for (const type of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(type, e => { if (phone.active) e.preventDefault(); });
+  for (const type of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(type, e => { if (phone.active || PORTAL) e.preventDefault(); });      // on CrazyGames also no menu on a right click
 }

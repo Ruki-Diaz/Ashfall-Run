@@ -38,6 +38,8 @@ Reach the ship's bridge before the avalanche reaches you. Cruising is too slow, 
 
 **Missions:** three at a time, for example 25 coins in one run or the harbor without a hit. Each pays 100 to 250 coins as soon as you finish it, and a new one takes its place for the next run or lap. They are on the start and result screens.
 
+**Other keyboards:** steering stays at the same place on every keyboard, and the hints show your letters. On a French one that is Q, D and Z.
+
 **Music and sound:** every zone has its own tune, and drums and bass build up as the avalanche comes closer. It starts when you press Play. All of it is made in code with the Web Audio API, so there are no audio files. An iPhone in silent mode may stay quiet.
 
 **Graphics:** in Settings you can choose Auto, Low or High. Auto starts with the full picture and lowers it when the game stays under 40 frames a second. Low is easier on old phones and batteries.
@@ -63,6 +65,14 @@ npm run preview
 ```
 
 Tilt steering on a phone needs an address that starts with `https`, so test it on the published site.
+
+## Make the CrazyGames package
+
+```sh
+npm run build:crazygames
+```
+
+This makes the folder `dist-crazygames`, without ads, links or anything that only the website needs. The texts, the covers and the checklist for the submission are in [store/crazygames](store/crazygames/SUBMISSION.md).
 
 ## Publish on Netlify
 

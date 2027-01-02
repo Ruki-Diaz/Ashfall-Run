@@ -5,6 +5,7 @@ import { DEG, clamp } from './core.js';
 import { BOARDS, SUITS, rideBoard, wearSuit } from './looks.js';
 import { bank } from './coins.js';
 import { load, save } from './store.js';
+import { shortcut } from './keys.js';
 import { play as playSound, startSound } from './sound.js';
 
 const $ = id => document.getElementById(id), number = n => n.toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,7 +121,7 @@ export function lockerKey(e) {
   if (way) { playSound('count', 0.35, 0, 1.5); pick(locker.at[locker.kind] + way, true); }
   else if (other) { if (!e.repeat) showKind(locker.kind === 'suit' ? 'board' : 'suit', true); }
   else if (e.code === 'Space' || e.code === 'Enter') { if (!e.repeat) deal(); }
-  else if (e.code === 'Escape' || e.code === 'KeyL') { if (!e.repeat) closeLocker(); }
+  else if (e.code === 'Escape' || shortcut(e) === 'KeyL') { if (!e.repeat) closeLocker(); }
   else return true;
   e.preventDefault();
   return true;

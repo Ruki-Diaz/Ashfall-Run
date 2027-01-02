@@ -242,7 +242,7 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - **Tutorial (phone, first play):** a practice ride without bombs or avalanche. Three steps: steer, jump and spin, tuck. Each waits until you have done it, and Skip ends it. It shows once per browser.
 - **Pause:** Resume, Restart, Settings and Main menu. Going on counts 3, 2, 1 first. The run pauses by itself when the page is hidden, when a phone is turned, on a computer when another window or tab comes to the front, and when the game or the page around it leaves full screen. A key held down during the pause counts as soon as the run goes on, and a half-made jump is dropped.
 - **Buttons in the run:** pause, restart and mute sit bottom right on a computer. A phone shows only pause, top right.
-- **Settings:** two switches, Music and Sound, and Graphics: Auto, Low or High. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. Without tilt, the calibration makes way for the reason. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
+- **Settings:** two switches, Music and Sound, and Graphics: Auto, Low or High. On a phone also Tilt or Touch, tilt sensitivity with a live meter, and Recalibrate. Without tilt, the calibration makes way for the reason. In the CrazyGames version, a phone that gets no tilt shows only audio and graphics, larger and over the mountain. It opens with the gear next to the speaker on the start and result screens, and with a button in Pause. Switching Music on plays four notes, switching Sound on plays a coin. The speaker button stays the switch for everything, and turning on one of the two also ends the mute. Esc closes it.
 - **Loading:** the side view of the mountain at dusk. The rider goes down the five-color line as the files arrive, with the real percentage.
 - **Cannot start:** a plain message and a Reload button when WebGL 2 is missing or a file did not load.
 - **Start:** the title rides down a five-color slope over the live game, with the rider at the crater and the bay below. The three missions stand above the buttons as slanted strips that fill with teal as you get further. Play starts the countdown. Daily run says "New today" or today's best, and shows the streak next to a flame, which is only an outline until you have ridden today. Locker shows the coins you have. On a tall screen the Daily button has a row of its own above the other two.
@@ -272,6 +272,12 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 | All sound on or off | M, or the speaker button | Speaker button, in the menus and in Pause |
 | Music or sounds alone, and the graphics | Settings: the gear, or its button in Pause | The same |
 | Locker | L, or its button on the start screen. Left and right choose, up and down switch between suits and boards, Enter or Space buys or equips, Esc goes back | Tap. Drag the rider to turn them |
+
+### Other keyboards
+
+- **Steering goes by the place of a key, shortcuts by its letter.** On a French keyboard you steer with Q and D and tuck with Z, and M still mutes, wherever it is.
+- The hints show the letters of your keyboard: at once in Chrome and Edge, if the page around the game allows it, and otherwise from the first key you press.
+- A keyboard without Latin letters goes by the place for both.
 
 ### Phone rules
 
@@ -334,6 +340,24 @@ Made in code, without audio files. 120 beats a minute, always in or around D min
 - The bloom works at half size. Edge smoothing uses 2 samples on sharp screens and 4 on others.
 - The deck's mirror picture is only drawn near the ship.
 
+### One game, several versions
+
+One constant, `__TARGET__`, is fixed while building. `src/build.js` turns it into names, and whatever does not belong to a version is left out of its files.
+
+| | Website | CrazyGames |
+|---|---|---|
+| Command | `npm run build` | `npm run build:crazygames` |
+| Folder | `dist` | `dist-crazygames`, 15 files, 4.5 MB |
+| First steering on a phone | Tilt, after the iPhone asks for motion access | Dragging, so one tap starts the ride |
+| Tilt in Settings | Always | Only where the page passes it on |
+| Button for an ad | Hidden until there is a provider | Not in the page |
+| `?zone`, `?speed`, `?debug`, `?test` | Work. Such rides save nothing | Left out |
+| Share pictures, icons, manifest | Yes | Left out |
+| Right click | The browser's menu | Nothing |
+
+- **Tests** of a store version set `ASHFALL_TEST=1` while building. It puts the test hook back and must never be published.
+- **Covers and videos** for CrazyGames are in `store/crazygames`, with the texts and the checklist. The covers are one moment of the real game with the camera in front of the rider, and the title as on the start screen. The videos are scripted rides at real speed, 60 pictures a second, without sound. They are not in git because of their size.
+
 ## Build order
 
 1. **Page and scene:** add the camera, light, fog and game loop. *Done when a colored slope renders on desktop and phone.*
@@ -358,7 +382,7 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | 5 | Music made in code that follows the avalanche and the zone | 120 beats a minute, 6 moods, 4 levels. Separate Music and Sound switches | Done |
 | 6 | Continue after being buried, and one ad interface in `src/ads.js` with no ads behind it | 200 coins, once per run, avalanche 110 m back | Done |
 | 7 | Small landscape screens, iframes, Graphics setting | 800x450, 1080x607, 360x640, 390x844. Smallest text 13 px. Drag after 4 s without tilt. Auto lowers under 40 fps | Done |
-| 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames` | |
+| 8 | CrazyGames Basic Launch package, without ads or SDK | `npm run build:crazygames`. 4.5 MB, one tap to the ride, 3 covers, 2 videos of 19 s | Done |
 | 9 | Android app with Capacitor and AdMob test ads | Target API 36. Interstitial at most every third run, never in the first two | |
 | 10 | Play Store kit: privacy page, app-ads.txt, pictures, texts, checklist | Target age 13+ | |
 | 11 | CrazyGames SDK and ads, only after an invitation | | |
@@ -387,8 +411,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 | Music and Sound switches, Graphics (steps 5 and 7) | Settings is only for phones. There is one `muted` value | Done for step 5: Settings opens on computers too, without the steering part. `muted` stays the speaker button for everything; `music` and `sfx` are new and start switched on. Graphics came in step 7, as `graphics` |
 | Auto graphics under 40 fps (step 7) | The picture already gets softer when 1 in 50 frames is late. Particle counts are fixed when the page loads | Done: the first stage stayed. A second one under 40 fps takes the Low setting. Low and High turn Auto off |
 | Switch to drag without tilt data (step 7) | Works when you press Play, also in an iframe. Not when tilt stops during a run. Blocked wake lock and sensors log errors in an iframe | Done: 4 s without data switches to dragging, and a feature is asked for only where the page allows it |
-| Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | The CrazyGames build starts with dragging, and asks for tilt only in Settings |
-| No links or leftovers (step 8) | `?zone`, `?speed`, `?debug` and `?test` work on the public site | From step 1, runs started with `?zone` or `?speed` save nothing. Store builds leave all four out |
+| Ride in one tap (step 8) | The first Play on a phone asks for motion access on an iPhone, then starts the practice ride | Done: the CrazyGames build starts with dragging, and asks for tilt only in Settings |
+| No links or leftovers (step 8) | `?zone`, `?speed`, `?debug` and `?test` work on the public site | From step 1, runs started with `?zone` or `?speed` save nothing. Done: store builds leave all four out |
 
 ### Decisions
 
@@ -409,6 +433,8 @@ The goal is to publish on CrazyGames and Google Play and earn from ads. One step
 - **"Not in two runs in a row"** counts from the run it was offered in, taken or not. So it stays something special.
 - **Auto never goes back up** during a visit. A picture that keeps changing is worse than one that stays a little softer.
 - **Dragging because of a missing tilt is not saved** as your choice, so tilt is back on a page that allows it.
+- **CrazyGames players on a phone start with dragging.** Its pages keep the tilt to themselves today, and a question about motion would be a second tap. If nothing passes the tilt on, Settings shows only audio and graphics.
+- **No SDK in the first CrazyGames version.** It is optional there, and nothing in the game needs it yet.
 - **Continue and laps** also work in the daily run. Nothing is compared with other players.
 
 ### Baseline, 1 January 2027

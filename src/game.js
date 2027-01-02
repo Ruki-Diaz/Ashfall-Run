@@ -25,6 +25,8 @@ import { ads, useProvider } from './ads.js';
 import { closeOffer, offerRevive, revive, reviveKey, useRevive } from './revive.js';
 import { motion } from './motion.js';
 import { load, save } from './store.js';
+import { asked } from './build.js';
+import { shortcut } from './keys.js';
 import { hear, play as playSound, sound, startSound, toggleMute } from './sound.js';
 import { music, stepMusic } from './music.js';
 
@@ -42,32 +44,32 @@ addEventListener('wheel', e => { if (!e.ctrlKey && !scrollsHere(e)) e.preventDef
 addEventListener('keydown', e => {
   if (((e.code.startsWith('Arrow') && !e.target.closest?.('input')) || (e.code === 'Space' && !e.target.closest?.('input, button'))) && !scrollsHere(e)) e.preventDefault();
   if (e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('ready') || leaving || ads.showing) return;
-  const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat;
+  const button = e.target.closest?.('button'), press = e.code === 'Space' || e.code === 'Enter', once = !e.repeat, code = shortcut(e);
   if (press && button && button !== $('play') && button !== $('again')) return;      // presses that button, nothing else
-  if (e.code === 'KeyM') { if (once) toggleMute(); return; }
+  if (code === 'KeyM') { if (once) toggleMute(); return; }
   if (lockerKey(e) || reviveKey(e)) return;
   if (!$('settings').hidden) { if (e.code === 'Escape' && once) closeSettings(); return; }
   if (phone.paused) {
-    if (e.code === 'Escape' || e.code === 'KeyP') { if (once && !(e.code === 'Escape' && performance.now() - phone.left < 400)) goOn(); e.preventDefault(); }      // not with the Esc that just left full screen
-    else if (e.code === 'KeyR') { if (once) restart(); }
+    if (code === 'Escape' || code === 'KeyP') { if (once && !(e.code === 'Escape' && performance.now() - phone.left < 400)) goOn(); e.preventDefault(); }      // not with the Esc that just left full screen
+    else if (code === 'KeyR') { if (once) restart(); }
     else if (KEYS[e.code]) input[KEYS[e.code]] = true;      // a key held down here counts as soon as the run goes on
     return;
   }
   touching(false);
   if (run.phase === 'menu') {
-    if (press) { if (once) play(); e.preventDefault(); } else if (e.code === 'KeyL' && once) openLocker(); else if (e.code === 'KeyD' && once) play(true);
+    if (press) { if (once) play(); e.preventDefault(); } else if (code === 'KeyL' && once) openLocker(); else if (code === 'KeyD' && once) play(true);
     return;
   }
   if (run.phase === 'over') {
-    if (press || e.code === 'KeyR') { if (once) press ? goAgain() : reset(); e.preventDefault(); }
+    if (press || code === 'KeyR') { if (once) press ? goAgain() : reset(); e.preventDefault(); }
     return;
   }
   if (run.phase === 'ending') return;
   if (KEYS[e.code]) input[KEYS[e.code]] = true;
   else if (e.code === 'Space') { if (once) { input.jumpHeld = input.jumpAsked = true; input.jumpAge = 0; } }
   else if (e.key === 'Shift') { if (once) input.spin = 8; }   // remembered for 8 updates, about 0.13 s
-  else if (e.code === 'Escape' || e.code === 'KeyP') { if (once) pauseRun(); }
-  else if (e.code === 'KeyR') { if (once) restart(); }
+  else if (code === 'Escape' || code === 'KeyP') { if (once) pauseRun(); }
+  else if (code === 'KeyR') { if (once) restart(); }
   else return;
   e.preventDefault();
 });
@@ -82,7 +84,7 @@ const touching = on => { phone.active = on; document.body.classList.toggle('touc
 touching(phone.active);
 
 // Add ?speed=38 to the address to hold a fixed speed while testing.
-const askedSpeed = parseFloat(new URLSearchParams(location.search).get('speed'));
+const askedSpeed = parseFloat(asked.get('speed'));
 const rider = {
   pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(),
   yaw: 0, steer: 0, grip: GRIP, speed: SPEED_MIN, slip: 0, slope: 0,
@@ -1075,7 +1077,7 @@ function draw(mix, dt = 0) {
 }
 
 const readout = document.getElementById('readout'), cells = {};
-readout.hidden = !new URLSearchParams(location.search).has('debug');
+readout.hidden = !asked.has('debug');
 for (const name of ['Zone', 'Frames/s', 'Speed', 'Slope', 'Steering', 'Board', 'Chunks ahead', 'Distance']) {
   const label = document.createElement('span'), value = document.createElement('span');
   label.textContent = name;
@@ -1187,10 +1189,10 @@ for (let n = 5; n >= 1; n--) {
   window.showLoading(0.90 + 0.02 * (6 - n));
   await new Promise(done => setTimeout(done, 20));       // lets the loading screen draw in between
 }
-const asked = new URLSearchParams(location.search), askedZone = parseInt(asked.get('zone'), 10);
+const askedZone = parseInt(asked.get('zone'), 10);
 $('slope').innerHTML = ZONES.map((z, i) => `<i style="flex:${z.length};background:${ZONE_COLORS[i]}"></i>`).join('');
 if (askedZone >= 1 && askedZone <= 5) reset(zoneEntry(askedZone)); else showMenu();
-if (asked.has('test')) {                         // ?test lets the test scripts reach into the game
+if ((__TARGET__ === 'web' || __TEST__) && asked.has('test')) {                         // ?test lets the test scripts reach into the game
   const values = { graphics, setGraphics, ads, useProvider, revive, offerRevive, digOut, behind, putRider, THREE, rider, chunks, view, stats, terrain, input, reset, renderer, scene, camera, figure, leaner, spinner, pose, shown, ground, run, feel, bombs, coins, missions, stepMissions, bankMissions, course, setCourse, goAgain, drawDaily, today, avalanche, spray, trails, forest, trees, placed, phone, lesson, locker, suitPaint, boardPaint, glow, motion, sound, music, stepMusic, hear, playSound, pauseRun, leave, startPractice, stepPhone,
     post, look: lookNow, tick, draw, frame, throwBomb, hitRider, nearMiss, endRun, showEnd, showMenu, play, zoneEntry, zoneMix, baseY, landY, drawnY, gradeAt, metersRidden, record, before, after, chunkAt: chunks,
     ZONES, FADES, RUN_END, CENTER, STEP, DECK_START, SPEED_MAX, LEAN_MAX, BOARD_HALF, BOARD_EDGE, FLIGHT, WARNING, BOMB_RADIUS, MENU_AT, stepBombs, stepAvalanche, stepRider, readGround, clearInput, topSpeedAt, cruiseAt, gameTime, updateWorld, $, CHUNK, bonesByName, scoreLanding, addScore, drawHud, poseFigure, groundMaterial, stepCamera };

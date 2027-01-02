@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-*/
+dist-*.zip
 .netlify/
 .DS_Store
 
@@ -8,3 +10,6 @@ reference/
 reference.*
 reference-*
 screenshots/*compare*
+
+# The preview videos are about 37 MB each. They stay on this computer, next to the covers.
+store/**/*.mp4
